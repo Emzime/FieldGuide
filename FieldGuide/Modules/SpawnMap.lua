@@ -1,6 +1,7 @@
 -- FieldGuide - spawn points of the selected herb or ore on the world map
 -- Sources: bundled Forever database (from GatherLite, MIT), nodes recorded by FieldGuide,
--- and the nodes already recorded by GatherLite or GatherMate2 when they are installed.
+-- and the nodes recorded by GatherLite or GatherMate2, copied into FieldGuide once at login
+-- (those addons are not needed afterwards).
 -- Pins go through HereBeDragons-Pins, which keeps the world map free of taint.
 local ADDON, ns = ...
 local L = ns.L
@@ -152,6 +153,46 @@ local function FromGatherMate(points, key, r)
     end
 end
 
+-- Copy the nodes recorded with GatherLite or GatherMate2 into FieldGuide's own records,
+-- skipping the ones the bundled database already has: these addons can then be removed
+function SpawnMap:ImportAddons()
+    if not GetAce("GatherLite") and not GetAce("GatherMate2") then return 0 end
+    local all, added = ns.db.global.spawns, 0
+    for _, r in ipairs(ns.Data.Resources) do
+        if (r.type == "herb" or r.type == "ore") and not r.group and not r.inside then
+            local points = {}
+            pcall(FromGatherLite, points, r.key, r)
+            pcall(FromGatherMate, points, r.key, r)
+            local bundled = ns.Data.SPAWNS and ns.Data.SPAWNS[r.key] or {}
+            for mapID, list in pairs(points) do
+                local known = bundled[mapID] or {}
+                local flat = all[r.key] and all[r.key][mapID] or {}
+                for _, p in ipairs(list) do
+                    local x, y, dup = p[1], p[2], false
+                    for _, t in ipairs({ known, flat }) do
+                        for i = 1, #t - 1, 2 do
+                            if math.abs(t[i] - x) < MERGE and math.abs(t[i + 1] - y) < MERGE then dup = true break end
+                        end
+                        if dup then break end
+                    end
+                    if not dup then
+                        all[r.key] = all[r.key] or {}
+                        all[r.key][mapID] = flat
+                        flat[#flat + 1] = math.floor(x * 10000 + 0.5) / 10000
+                        flat[#flat + 1] = math.floor(y * 10000 + 0.5) / 10000
+                        added = added + 1
+                    end
+                end
+            end
+        end
+    end
+    if added > 0 then
+        self.cache = nil
+        ns.FG:Print(L["%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."]:format(added))
+    end
+    return added
+end
+
 function SpawnMap:Collect(r)
     local points = {}
     if r.inside then
@@ -162,10 +203,6 @@ function SpawnMap:Collect(r)
     local opt = ns.db.profile.spawns
     local ok = function(f, ...) pcall(f, ...) end
     if opt.recorded then ok(FromRecorded, points, r.key) end
-    if opt.addons and (r.type == "herb" or r.type == "ore") then
-        ok(FromGatherLite, points, r.key, r)
-        ok(FromGatherMate, points, r.key, r)
-    end
     if opt.bundled then ok(FromBundled, points, r.key, r) end
     return points
 end

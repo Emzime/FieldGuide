@@ -130,6 +130,14 @@ add({ key = "icecap", type = "herb", req = 290, item = 13467, zones = { Z.WINTER
 add({ key = "blacklotus", type = "herb", req = 300, item = 13468, zones = { Z.BURNING, Z.SILITHUS, Z.WINTERSPRING, Z.EPL } })
 -- Forever: Demonsage (248821), found in Mount Hyjal. Skill requirement not published yet (300 assumed, like the zone's Heavy Thorium)
 add({ key = "demonsage", type = "herb", req = 300, item = 248821, zones = { Z.HYJAL } })
+-- Forever herbs listed on Wowhead Forever (object pages, positions published in GatherLite's database);
+-- skill and item from the same pages and from the Forever client item table
+add({ key = "tombweed", type = "herb", req = 1, item = 286204, zones = { Z.TIRISFAL } })
+add({ key = "silphium", type = "herb", req = 1, item = 274979, zones = { Z.HYJAL } })
+add({ key = "nightmaremoss", type = "herb", req = 125, item = 219399, zones = { Z.DUSKWOOD } })
+add({ key = "dreamroot", type = "herb", req = 205, item = 219444, zones = { Z.ASHENVALE } })
+add({ key = "moonroot", type = "herb", req = 250, item = 219514, zones = { Z.FERALAS } })
+add({ key = "starlotus", type = "herb", req = 250, item = 219454, zones = { Z.HINTERLANDS } })
 
 -- Ores
 add({ key = "copper", type = "ore", req = 1, nodes = { "copper" }, item = 2770, extra = { STONE.rough, GEM.malachite, GEM.tigerseye, GEM.shadowgem, RARE.pyrite },
@@ -164,6 +172,17 @@ add({ key = "richthorium", type = "ore", req = 275, nodes = { "richthorium", "ri
     zones = { Z.UNGORO, Z.BURNING, Z.WINTERSPRING, Z.SILITHUS, Z.EPL, Z.AZSHARA } })
 -- Forever: Heavy Thorium Vein, Scourge area of Mount Hyjal (ore 248815)
 add({ key = "heavythorium", type = "ore", req = 300, nodes = { "heavythorium" }, item = 248815, extra = { STONE.dense }, zones = { Z.HYJAL } })
+-- Forever ores listed on Wowhead Forever (same sources as the herbs above); amber chunks give Copper Ore
+add({ key = "amber", type = "ore", req = 1, nodes = { "amber", "largeamber" }, item = 2770, sharedItem = true, zones = { Z.TELDRASSIL } })
+add({ key = "coldiron", type = "ore", req = 125, nodes = { "coldiron" }, item = 219401, zones = { Z.DUSKWOOD } })
+add({ key = "foolsgold", type = "ore", req = 175, nodes = { "foolsgold" }, item = 219445, zones = { Z.ASHENVALE } })
+add({ key = "starsilver", type = "ore", req = 245, nodes = { "starsilver" }, item = 219486, zones = { Z.HINTERLANDS } })
+add({ key = "moonstoneformation", type = "ore", req = 245, nodes = { "moonstoneformation" }, item = 219515, zones = { Z.FERALAS } })
+-- Only inside Ahn'Qiraj: the chunks appear when some creatures die (no fixed spawn point)
+add({ key = "smallobsidian", type = "ore", req = 305, nodes = { "smallobsidian" }, item = 22202, zones = { Z.SILITHUS }, inside = true,
+    where = { { { 247, "Ruins of Ahn'Qiraj" } }, { { 319, "Temple of Ahn'Qiraj" } } } })
+add({ key = "largeobsidian", type = "ore", req = 305, nodes = { "largeobsidian" }, item = 22203, extra = { 22202 }, zones = { Z.SILITHUS }, inside = true,
+    where = { { { 247, "Ruins of Ahn'Qiraj" } }, { { 319, "Temple of Ahn'Qiraj" } } } })
 
 -- Skinning brackets (creature level -> leather)
 local function skin(key, lo, hi, req, gives, extra)
@@ -420,7 +439,8 @@ function Data:Name(r)
             if learned then
                 for name, k in pairs(learned) do if k == r.key then return name end end
             end
-            n = r.item and ns.GetItemInfo(r.item) or n
+            -- (not when the ore belongs to another node: amber chunks give Copper Ore)
+            if not r.sharedItem then n = r.item and ns.GetItemInfo(r.item) or n end
         end
         if n and n ~= "" then return n end
     end

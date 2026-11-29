@@ -223,7 +223,6 @@ L["Spawn points on the world map"] = "Spawn points on the world map"
 L["Show the spawn points of the selected herb or ore"] = "Show the spawn points of the selected herb or ore"
 L["Use the bundled database"] = "Use the bundled database"
 L["Use the nodes I gathered"] = "Use the nodes I gathered"
-L["Use the nodes recorded by GatherLite and GatherMate2"] = "Use the nodes recorded by GatherLite and GatherMate2"
 L["Vendor"] = "Vendor"
 L["Creatures"] = "Creatures"
 L["Creatures and dungeons"] = "Creatures and dungeons"
@@ -255,6 +254,14 @@ Node("incendicite", "Incendicite Mineral Vein")
 Node("bloodstone", "Lesser Bloodstone Deposit")
 Node("indurium", "Indurium Mineral Vein")
 Node("hakkarithorium", "Hakkari Thorium Vein")
+Node("amber", "Chunk of Amber")
+Node("largeamber", "Large Chunk of Amber")
+Node("coldiron", "Cold Iron Deposit")
+Node("foolsgold", "Fool's Gold Vein")
+Node("starsilver", "Starsilver Vein")
+Node("moonstoneformation", "Greater Moonstone Formation")
+Node("smallobsidian", "Small Obsidian Chunk")
+Node("largeobsidian", "Large Obsidian Chunk")
 
 -- Crafting professions, window themes
 L["PROF_cook"] = "Cooking" -- replaced by the client's own name at load
@@ -321,3 +328,36 @@ L["Open your profession window once so trainer recipes are taken into account."]
 L["Skill-ups"] = "Skill-ups"
 L["World drop"] = "World drop"
 L["%d monsters, level %d to %d"] = "%d monsters, level %d to %d"
+L["BAND_grey"] = "grey"
+L["Orange at %d"] = "Orange at %d"
+L["%s from %d"] = "%s from %d"
+L["%s until %d"] = "%s until %d"
+L["Chance of a point"] = "Chance of a point"
+
+-- Option tooltips
+L["OPT_tooltip_nodes"] = "Adds FieldGuide information (required skill, skill-up) to the tooltip of herbs, ore veins and other gathering nodes."
+L["OPT_tooltip_mobs"] = "Adds skinning information (required skill, skill-up) to the tooltip of creatures that can be skinned."
+L["OPT_tooltip_req"] = "Shows in the tooltip the skill level needed to gather the node or skin the creature."
+L["OPT_tooltip_gain"] = "Shows in the tooltip whether gathering still gives skill points (orange, yellow, green or grey). Only shown for professions you know."
+L["OPT_tooltip_reagents"] = "In recipe tooltips, puts a \"Reagents needed\" label in front of the reagent list so it is easier to spot."
+L["OPT_alerts_newNode"] = "Pops up an alert when your skill becomes high enough to gather a new herb, ore or creature."
+L["OPT_alerts_grey"] = "Pops up an alert when a herb, ore or creature turns grey and no longer gives skill points."
+L["OPT_alerts_tool"] = "Warns you when the tool of a learned profession (pick, skinning knife, fishing pole) is not in your bags."
+L["OPT_alerts_trainer"] = "Reminds you to visit the trainer when you reach the maximum of your current skill tier."
+L["OPT_alerts_questFish"] = "While the Nat Pagle quest is active, warns you when you enter the zone of a quest fish you do not have yet."
+L["OPT_alerts_sound"] = "Plays a sound together with each alert."
+L["OPT_alerts_duration"] = "How long an alert stays on screen before fading out."
+L["OPT_alerts_test"] = "Shows sample alerts so you can check their position and appearance."
+L["OPT_minimap_show"] = "Shows the FieldGuide button around the minimap. Left-click opens the window, right-click the options."
+L["OPT_minimap_lock"] = "Prevents the minimap button from being moved by dragging it."
+L["OPT_window_layout"] = "Look of the FieldGuide window: sidebar, two sidebars (filters on the right) or classic (everything in the top bar). Applied immediately."
+L["OPT_window_scale"] = "Size of the FieldGuide window."
+L["OPT_window_alpha"] = "Opacity of the FieldGuide window background."
+L["OPT_window_session"] = "Shows the statistics of the current session (number of gathers, skill points gained) in the window."
+L["OPT_window_reset"] = "Sets the session statistics back to zero."
+L["OPT_window_default"] = "Puts the FieldGuide window back to its default size and position in the middle of the screen."
+L["OPT_spawns_enabled"] = "Shows on the world map where the herb or ore selected in the window can be found."
+L["OPT_spawns_bundled"] = "Uses the spawn points shipped with FieldGuide. They include the whole WoW Forever node database of GatherLite: no other addon is needed."
+L["OPT_spawns_recorded"] = "Also uses the nodes you gathered yourself, recorded automatically by FieldGuide. If GatherLite or GatherMate2 is installed, the nodes you recorded with it are imported automatically at login."
+L["OPT_reset_all"] = "Puts every FieldGuide setting back to its default value, as well as the window size and position."
+L["%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."] = "%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."

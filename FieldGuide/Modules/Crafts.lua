@@ -16,6 +16,7 @@ local entries = {}      -- [recipeItemID] = entry in ns.Data.Resources
 local knownCache = {}   -- [recipeItemID] = true / false (cleared when a recipe is learned)
 local usedStatic = {}   -- [reagentItemID] = { [prof] = { [craftSpellID] = true } }
 local preloaded = {}    -- [prof] = true once its recipe items were requested
+local spellsWork = {}   -- [prof] = true when IsPlayerSpell answers for its crafts
 local trainerCrafts = {} -- [prof] = { { spell, req }, ... } recipes taught by the profession trainers
 
 ---------------------------------------------------------------------------
@@ -232,8 +233,25 @@ function Crafts:Init()
             if d[5] > 0 then r.product = d[5] end
         end
     end
-    for _, list in pairs(trainerCrafts) do
-        for _, t in ipairs(list) do t.levels = Crafts.Levels(t.spell, t.req) end
+    -- Crafts of the game data taught by no recipe item and missing from the catalogue (Forever additions):
+    -- learned at the trainers as well
+    local taught, inCatalogue = {}, {}
+    for _, sp in pairs(ns.RECIPE_TEACHES or {}) do taught[sp] = true end
+    for _, list in pairs(ns.CRAFT_DATA or {}) do for _, c in ipairs(list) do inCatalogue[c[1]] = true end end
+    for spell, d in pairs(CS) do
+        if not taught[spell] and not inCatalogue[spell] then
+            trainerCrafts[d[1]] = trainerCrafts[d[1]] or {}
+            table.insert(trainerCrafts[d[1]], { spell = spell, req = d[2] > 1 and d[2] or 0 })
+        end
+    end
+    for prof, list in pairs(trainerCrafts) do
+        local keep = {}
+        for _, t in ipairs(list) do
+            t.levels = Crafts.Levels(t.spell, t.req)
+            -- Forever additions are only kept with known colours (some are quest or event crafts)
+            if t.levels or inCatalogue[t.spell] then keep[#keep + 1] = t end
+        end
+        trainerCrafts[prof] = keep
     end
     -- Ingredients to gather: the gathered resources among the reagents
     for _, r in pairs(entries) do
@@ -267,7 +285,7 @@ function Crafts:Init()
     -- A recipe was learned: its "known" state may have changed
     for _, e in ipairs({ "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED", "SKILL_LINES_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
     ev:SetScript("OnEvent", function(_, e)
-        if delayed[e] then C_Timer.After(0.3, delayed[e]) else wipe(knownCache) end
+        if delayed[e] then C_Timer.After(0.3, delayed[e]) else wipe(knownCache) wipe(spellsWork) end
     end)
 end
 
@@ -292,17 +310,49 @@ local function TooltipLines(itemID)
     scanTip:SetItemByID(itemID)
     for i = 1, scanTip:NumLines() do
         local fs = _G["FieldGuideScanTipTextLeft" .. i]
-        out[#out + 1] = fs and fs:GetText()
+        local t = fs and fs:GetText()
+        if t and not ns.IsSecret(t) then out[#out + 1] = t end
     end
     return out
 end
 
 -- true = known, false = not known, nil = not loaded yet
+-- The client lists the recipes the character knows among its spells: IsPlayerSpell(craft spell).
+-- Trusted for a profession once it answers yes for at least one of its crafts (checked again when
+-- the skills change), else the profession window and the recipe tooltips are used.
+function Crafts:SpellsWork(prof)
+    if spellsWork[prof] ~= nil then return spellsWork[prof] end
+    local ok = false
+    if IsPlayerSpell and FG:Skill(prof) then
+        for spell, d in pairs(ns.CRAFT_SPELLS or {}) do
+            if d[1] == prof and IsPlayerSpell(spell) then ok = true break end
+        end
+    end
+    spellsWork[prof] = ok
+    return ok
+end
+
+-- Known state of a craft spell: true / false, or nil when nothing can tell
+function Crafts:SpellKnown(prof, spell)
+    local name = ns.GetSpellName(spell)
+    local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
+    if name and set and set[name] then return true end
+    if self:SpellsWork(prof) then return IsPlayerSpell(spell) and true or false end
+    if set and next(set) then return false end
+    return nil
+end
+
 function Crafts:IsKnown(r)
     local v = knownCache[r.item]
     if v ~= nil then return v end
     -- Profession not learned: nothing is known
     if not FG:Skill(r.type) then return false end
+    -- The character's spells
+    if r.spell and self:SpellsWork(r.type) then
+        v = IsPlayerSpell(r.spell) and true or false
+        knownCache[r.item] = v
+        return v
+    end
     -- Read in the profession window
     local name = r.spell and ns.GetSpellName(r.spell)
     local set = name and ns.db.char.knownCrafts and ns.db.char.knownCrafts[r.type]
@@ -417,7 +467,8 @@ local function MerchantLines(i)
     scanTip:SetMerchantItem(i)
     for n = 1, scanTip:NumLines() do
         local fs = _G["FieldGuideScanTipTextLeft" .. n]
-        out[#out + 1] = fs and fs:GetText()
+        local t = fs and fs:GetText()
+        if t and not ns.IsSecret(t) then out[#out + 1] = t end
     end
     return out
 end
@@ -619,7 +670,7 @@ local function Known(prof, name)
 end
 
 local function ProfFromName(name)
-    for _, p in ipairs(ns.CRAFTS) do if name == L["PROF_" .. p] then return p end end
+    return ns.NameToProf(name, ns.CRAFTS)
 end
 
 function Crafts:ScanTradeSkill()
@@ -719,6 +770,8 @@ function Crafts.Levels(spell, req)
     if not d then return nil end
     local orange, yellow, grey = d[2], d[3], d[4]
     if orange <= 1 and (req or 0) > 1 then orange = req end
+    -- Orange start unknown (left at 1 by the game, no recipe requirement): only plausible at the very start
+    if orange <= 1 and yellow > 25 then return nil end
     if orange > yellow then orange = yellow end
     return { orange, yellow, math.floor((yellow + grey) / 2), grey }
 end
@@ -731,6 +784,15 @@ function Crafts.Difficulty(levels, rank)
     if rank < levels[3] then return "yellow" end
     if rank < levels[4] then return "green" end
     return "grey"
+end
+
+-- Chance that one craft gives a skill point: 1 while orange, then (grey - skill) / (grey - yellow)
+-- through yellow and green, 0 from grey; nil while the recipe cannot be learned yet
+function Crafts.Chance(levels, rank)
+    if not levels or not rank or rank < levels[1] then return nil end
+    if rank < levels[2] then return 1 end
+    if rank >= levels[4] or levels[4] <= levels[2] then return 0 end
+    return math.min(1, (levels[4] - rank) / (levels[4] - levels[2]))
 end
 
 -- Artisan rank (skill 225): where to train it. { name, mapID, x, y, kind } per faction, Neutral for both.
@@ -748,9 +810,10 @@ local ARTISAN = {
 }
 
 -- Next skill rank when the cap is (almost) reached: text and { name, mapID, x, y } for a map pin
-function Crafts:TrainerStep(prof)
+-- (force: also further from the cap, when the next recipe is beyond it)
+function Crafts:TrainerStep(prof, force)
     local rank, max = FG:Skill(prof)
-    if not rank or max >= ns.MaxCap or rank < max - 10 then return nil end
+    if not rank or max >= ns.MaxCap or (rank < max - 10 and not force) then return nil end
     if max == 225 then
         local t = ARTISAN[prof]
         local who = t and (t[UnitFactionGroup("player") or "Horde"] or t.Neutral)
@@ -780,26 +843,24 @@ function Crafts:NextRecipe(prof)
                 score = 100 - (levels[2] - rank)
             elseif diff == "yellow" then
                 score = 300 + (rank - levels[2])
-            elseif diff == "red" and levels[1] <= max then
-                score = 600 + (levels[1] - rank)
+            elseif diff == "red" then
+                -- Beyond the current cap: only when nothing else is left (the next rank comes first)
+                score = (levels[1] <= max and 600 or 2000) + (levels[1] - rank)
             end
-        elseif req <= max then
-            -- No game colours: the requirement closest to the skill (below it first)
-            score = req <= rank and (rank - req < 40 and 800 + rank - req) or (req > rank and 900 + req - rank) or nil
+        else
+            -- No game colours: the requirement closest to the skill (below it first), beyond the cap last
+            score = req <= rank and (rank - req < 40 and 800 + rank - req) or (req > rank and (req <= max and 900 or 2000) + req - rank) or nil
         end
         if score then
             score = score + (extra or 0)
             if not bestScore or score < bestScore then best, bestScore = cand, score end
         end
     end
-    -- Trainer recipes: known ones are read from the profession window (skipped until it was opened)
-    local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
-    if set and next(set) then
-        for _, t in ipairs(trainerCrafts[prof] or {}) do
-            local name = ns.GetSpellName(t.spell)
-            if name and not set[name] then
-                consider({ trainer = true, spell = t.spell, req = t.req, name = name, type = prof, levels = t.levels }, t.levels, t.req, 0.1)
-            end
+    -- Trainer recipes not known yet (character's spells, or the profession window once opened)
+    for _, t in ipairs(trainerCrafts[prof] or {}) do
+        local name = ns.GetSpellName(t.spell)
+        if name and self:SpellKnown(prof, t.spell) == false then
+            consider({ trainer = true, spell = t.spell, req = t.req, name = name, type = prof, levels = t.levels }, t.levels, t.req, 0.1)
         end
     end
     -- Vendor recipes: a vendor of this faction (or one not recorded yet), not sold only to the other faction
@@ -809,11 +870,13 @@ function Crafts:NextRecipe(prof)
             if located or #self:Vendors(r) == 0 then consider(r, r.levels, r.req or 0, located and 0 or 0.5) end
         end
     end
+    if best then best.beyondCap = ((best.levels and best.levels[1]) or best.req or 0) > max or nil end
     return best
 end
 
 -- True once the profession window was read (known trainer recipes available)
 function Crafts:WindowRead(prof)
+    if self:SpellsWork(prof) then return true end
     local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
     return set and next(set) ~= nil
 end

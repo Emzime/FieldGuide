@@ -153,42 +153,69 @@ function ns.InitProfNames()
     end
 end
 
-local function NameToProf(name)
+-- Skill line names as the skill list shows them (SkillLine DB2, DisplayName_lang): some differ from the
+-- profession spell name used for display (frFR "Secourisme" / "Premiers soins", "Ingénierie" / "Ingénieur")
+local SKILL_NAMES = {
+    enUS = { herb = "Herbalism", ore = "Mining", skin = "Skinning", fish = "Fishing", cook = "Cooking", alch = "Alchemy", bs = "Blacksmithing", tail = "Tailoring", ench = "Enchanting", eng = "Engineering", lw = "Leatherworking", fa = "First Aid" },
+    frFR = { herb = "Herboristerie", ore = "Minage", skin = "Dépeçage", fish = "Pêche", cook = "Cuisine", alch = "Alchimie", bs = "Forge", tail = "Couture", ench = "Enchantement", eng = "Ingénierie", lw = "Travail du cuir", fa = "Secourisme" },
+    deDE = { herb = "Kräuterkunde", ore = "Bergbau", skin = "Kürschnerei", fish = "Angeln", cook = "Kochkunst", alch = "Alchimie", bs = "Schmiedekunst", tail = "Schneiderei", ench = "Verzauberkunst", eng = "Ingenieurskunst", lw = "Lederverarbeitung", fa = "Erste Hilfe" },
+    esES = { herb = "Botánica", ore = "Minería", skin = "Desollar", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Costura", ench = "Encantamiento", eng = "Ingeniería", lw = "Marroquinería", fa = "Primeros auxilios" },
+    esMX = { herb = "Herboristería", ore = "Minería", skin = "Desuello", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Sastrería", ench = "Encantamiento", eng = "Ingeniería", lw = "Peletería", fa = "Primeros auxilios" },
+    ptBR = { herb = "Herborismo", ore = "Mineração", skin = "Esfolamento", fish = "Pesca", cook = "Culinária", alch = "Alquimia", bs = "Ferraria", tail = "Alfaiataria", ench = "Encantamento", eng = "Engenharia", lw = "Couraria", fa = "Primeiros Socorros" },
+    ruRU = { herb = "Травничество", ore = "Горное дело", skin = "Снятие шкур", fish = "Рыбная ловля", cook = "Кулинария", alch = "Алхимия", bs = "Кузнечное дело", tail = "Портняжное дело", ench = "Наложение чар", eng = "Инженерное дело", lw = "Кожевничество", fa = "Первая помощь" },
+    koKR = { herb = "약초 채집", ore = "채광", skin = "무두질", fish = "낚시", cook = "요리", alch = "연금술", bs = "대장기술", tail = "재봉술", ench = "마법부여", eng = "기계공학", lw = "가죽 세공", fa = "응급치료" },
+    zhCN = { herb = "草药学", ore = "采矿", skin = "剥皮", fish = "钓鱼", cook = "烹饪", alch = "炼金术", bs = "锻造", tail = "裁缝", ench = "附魔", eng = "工程学", lw = "制皮", fa = "急救" },
+    zhTW = { herb = "草藥學", ore = "採礦", skin = "剝皮", fish = "釣魚", cook = "烹飪", alch = "煉金術", bs = "鍛造", tail = "裁縫", ench = "附魔", eng = "工程學", lw = "製皮", fa = "急救" },
+}
+
+function ns.NameToProf(name, list)
     if not name or ns.IsSecret(name) then return nil end
-    for _, p in ipairs(ns.ALLPROFS) do
-        if name == L["PROF_" .. p] then return p end
+    local skill = SKILL_NAMES[GetLocale()] or SKILL_NAMES.enUS
+    for _, p in ipairs(list or ns.ALLPROFS) do
+        if name == L["PROF_" .. p] or name == skill[p] or name == SKILL_NAMES.enUS[p] then return p end
     end
 end
+local NameToProf = ns.NameToProf
 
--- Returns a table prof -> { rank = n, max = n } for learned gathering skills
+-- Returns a table prof -> { rank = n, max = n } for learned skills
 function FG:ScanSkills()
     local res = {}
+    -- By skill line ID when the client offers it (no name to compare)
+    if GetProfessions and GetProfessionInfo then
+        for _, idx in pairs({ GetProfessions() }) do
+            if idx then
+                local _, _, rank, maxRank, _, _, skillLine, mod = GetProfessionInfo(idx)
+                for p, id in pairs(SKILLLINE_ID) do
+                    if skillLine == id and rank then
+                        if type(mod) ~= "number" or ns.IsSecret(mod) then mod = 0 end
+                        res[p] = { rank = rank, max = maxRank or rank, mod = mod }
+                    end
+                end
+            end
+        end
+    end
+    -- Classic skill list: it gives names only, matched against the client's own skill line names
     local num = (C_SkillInfo and C_SkillInfo.GetNumSkillLines) or GetNumSkillLines
     local info = (C_SkillInfo and C_SkillInfo.GetSkillLineInfo) or GetSkillLineInfo
     if num and info then
         for i = 1, num() do
             local name, isHeader, _, rank, _, mod, maxRank = info(i)
+            local lineID
             if type(name) == "table" then
                 local t = name
                 name, isHeader = t.name or t.skillName, t.isHeader
                 rank, maxRank = t.rank or t.skillRank, t.maxRank or t.skillMaxRank
                 mod = t.skillModifier or t.modifier
+                lineID = t.skillLineID or t.skillLine or t.id
             end
-            local p = not isHeader and NameToProf(name)
-            if p and rank and not ns.IsSecret(rank) then
+            local p
+            if not isHeader then
+                for k, id in pairs(SKILLLINE_ID) do if lineID == id then p = k end end
+                p = p or NameToProf(name)
+            end
+            if p and not res[p] and rank and not ns.IsSecret(rank) then
                 if type(mod) ~= "number" or ns.IsSecret(mod) then mod = 0 end
                 res[p] = { rank = rank, max = maxRank or rank, mod = mod }
-            end
-        end
-    end
-    -- Modern profession API fallback
-    if next(res) == nil and GetProfessions and GetProfessionInfo then
-        for _, idx in pairs({ GetProfessions() }) do
-            if idx then
-                local _, _, rank, maxRank, _, _, skillLine = GetProfessionInfo(idx)
-                for p, id in pairs(SKILLLINE_ID) do
-                    if skillLine == id then res[p] = { rank = rank, max = maxRank } end
-                end
             end
         end
     end
@@ -277,7 +304,10 @@ do
         if busy or not ns.pin or not ns.pin.label then return end
         local first = _G[tt:GetName() .. "TextLeft1"]
         local text = first and first:GetText()
+        -- Protected tooltips (minimap, units...) give secret strings: never compare them
+        if ns.IsSecret(text) then text = nil end
         local owner = tt:GetOwner()
+        if ns.IsSecret(owner) then owner = nil end
         local isPin = (MAP_PIN_SHARING and text == MAP_PIN_SHARING)
             or (owner and type(owner.pinTemplate) == "string" and owner.pinTemplate:find("Waypoint"))
         if not isPin then return end
@@ -343,7 +373,7 @@ local defaults = {
         alerts = { newNode = true, grey = true, tool = true, trainer = true, questFish = true, sound = true, duration = 6 },
         minimap = { hide = false, lock = false, angle = 215 },
         window = { scale = 1, alpha = 1, session = true, layout = "sidebar" },
-        spawns = { enabled = true, bundled = true, recorded = true, addons = true },
+        spawns = { enabled = true, bundled = true, recorded = true },
     },
     global = {
         learnedZones = {},   -- [resourceKey] = { [mapID] = count }
@@ -376,6 +406,8 @@ function FG:OnEnable()
     ns.Minimap:Init()
     ns.SpawnMap:InitMapButton()
     ns.Options:Init()
+    -- After the other addons have loaded their saved nodes
+    C_Timer.After(5, function() ns.SpawnMap:ImportAddons() end)
 end
 
 function FG:SlashCommand(msg)

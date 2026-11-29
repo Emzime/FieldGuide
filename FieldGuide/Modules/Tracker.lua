@@ -129,12 +129,13 @@ function Tracker:OnSkillsChanged()
     for p, s in pairs(FG.skills or {}) do old[p] = s.rank end
     FG:ScanSkills()
     local a = ns.db.profile.alerts
-    for _, prof in ipairs(ns.PROFS) do
+    -- Every profession counts in the session points; node alerts are for gathering only
+    for _, prof in ipairs(ns.ALLPROFS) do
         local before, now = old[prof], FG:Skill(prof)
         if before and now and now > before then
             self.session.points = self.session.points + (now - before)
             for _, r in ipairs(ns.Data.Resources) do
-                if r.type == prof and not r.group then
+                if not ns.IS_CRAFT[prof] and r.type == prof and not r.group then
                     local th = ns.Data:Thresholds(r)
                     local icon = r.item and ns.GetItemIcon(r.item) or (r.gives and ns.GetItemIcon(r.gives[1]))
                     if a.newNode and before < r.req and now >= r.req then

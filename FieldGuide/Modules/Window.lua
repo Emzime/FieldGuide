@@ -254,7 +254,9 @@ local ACCENTS = {
     ["à"] = "a", ["â"] = "a", ["ä"] = "a", ["á"] = "a", ["ã"] = "a", ["ç"] = "c", ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e",
     ["î"] = "i", ["ï"] = "i", ["í"] = "i", ["ô"] = "o", ["ö"] = "o", ["ó"] = "o", ["õ"] = "o", ["ù"] = "u", ["û"] = "u", ["ü"] = "u",
     ["ú"] = "u", ["ñ"] = "n", ["ß"] = "ss", ["œ"] = "oe", ["É"] = "e", ["È"] = "e", ["Ê"] = "e", ["À"] = "a", ["Â"] = "a", ["Ç"] = "c",
-    ["Î"] = "i", ["Ô"] = "o", ["Ö"] = "o", ["Ü"] = "u", ["Ä"] = "a",
+    ["Î"] = "i", ["Ô"] = "o", ["Ö"] = "o", ["Ü"] = "u", ["Ä"] = "a", ["Ë"] = "e", ["Ï"] = "i", ["Û"] = "u", ["Ù"] = "u",
+    ["Á"] = "a", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ñ"] = "n", ["Œ"] = "oe", ["ò"] = "o", ["ì"] = "i", ["Ò"] = "o",
+    ["Ì"] = "i", ["æ"] = "ae", ["Æ"] = "ae", ["ÿ"] = "y",
 }
 local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rother = 8 }
 local GROUP_LABEL = { special = "Special leathers and scales", quest = "Nat Pagle quest", raidloot = "Raid loot", vendor = "Sold by vendors",
@@ -280,6 +282,14 @@ local function RecipeBand(r)
     return "green", ns.BAND.green
 end
 
+-- Chance of a skill point per craft at the current skill: "100 %", "62 %", "0 %";
+-- "Orange at 5" while the recipe cannot be learned yet
+local function TierText(levels, diff, rank)
+    if diff == "red" then return L["Orange at %d"]:format(levels[1]) end
+    local chance = ns.Crafts.Chance(levels, rank) or 0
+    return ("%d %%"):format(math.floor(chance * 100 + 0.5))
+end
+
 -- The four thresholds in their colours: "1 55 75 95"
 local function LevelsText(levels)
     if not levels then return nil end
@@ -295,6 +305,35 @@ local function SortKey(name)
     return name:lower()
 end
 
+-- Other words a search finds an entry by: what it gives and the recipes of your professions that use it
+-- (gathering), the crafted item and the reagents (recipes). Rebuilt for each list (names load over time).
+local searchCache, searchGen = {}, 0
+local function SearchText(r)
+    local c = searchCache[r]
+    if c and c[1] == searchGen then return c[2] end
+    local words = {}
+    local function addItem(id)
+        local n = id and ns.GetItemInfo(id)
+        if n then words[#words + 1] = n end
+    end
+    if r.craft then
+        addItem(r.product)
+        for i = 1, #(r.reagents or {}), 2 do addItem(r.reagents[i]) end
+    else
+        local ids = {}
+        if r.item then ids[#ids + 1] = r.item end
+        for _, id in ipairs(r.extra or {}) do ids[#ids + 1] = id end
+        for _, id in ipairs(r.gives or {}) do ids[#ids + 1] = id end
+        for _, id in ipairs(ids) do
+            addItem(id)
+            for _, u in ipairs(ns.Crafts:UsedIn(id)) do words[#words + 1] = u[2] end
+        end
+    end
+    local text = SortKey(table.concat(words, "\n"))
+    searchCache[r] = { searchGen, text }
+    return text
+end
+
 local function Matches(r, q, here)
     -- "All" lists the gathering professions; each crafting profession has its own tab
     if state.tab == "all" then
@@ -302,7 +341,7 @@ local function Matches(r, q, here)
     elseif r.type ~= state.tab then
         return false
     end
-    if r.mobs then return q == "" or EntryName(r):lower():find(q, 1, true) end
+    if r.mobs then return q == "" or SortKey(EntryName(r)):find(q, 1, true) end
     local band
     if r.craft then
         band = RecipeBand(r)
@@ -327,17 +366,19 @@ local function Matches(r, q, here)
         if not ok then return false end
     end
     if q ~= "" then
-        if EntryName(r):lower():find(q, 1, true) then return true end
+        if SortKey(EntryName(r)):find(q, 1, true) then return true end
         for _, id in ipairs(zones) do
-            if ns.ZoneName(id):lower():find(q, 1, true) then return true end
+            if SortKey(ns.ZoneName(id)):find(q, 1, true) then return true end
         end
-        return false
+        return SearchText(r):find(q, 1, true) ~= nil
     end
     return true
 end
 
 function Window:BuildList()
-    local q = (state.q or ""):lower()
+    -- Accents and case are ignored: "baton des ames" finds "Bâton des âmes"
+    local q = SortKey(state.q or "")
+    searchGen = searchGen + 1
     local here = ns.CurrentZone()
     local list = {}
     for _, r in ipairs(ns.Data.Resources) do
@@ -820,45 +861,53 @@ function Window:Create()
         c.zone.text = Text(c.zone, 12, MUTED)
         c.zone.text:SetPoint("LEFT", 15, 0)
         c.zone.text:SetPoint("RIGHT")
-        c.zone:EnableMouse(false)
-        -- Next target + zone: click opens its sheet (and shows its spawn points on the map)
-        c.targetBtn = CreateFrame("Button", nil, c)
-        c.targetBtn:SetPoint("TOPLEFT", 6, -38)
-        c.targetBtn:SetPoint("RIGHT", -6, 0)
-        c.targetBtn:SetHeight(30)
-        c.targetBtn:SetScript("OnClick", function(self)
-            -- Trainer of the next rank: map pin
-            local pin = self.pin
-            if pin then
-                Window:PinStatus(pin[2], pin[3], pin[4], ns.PlacePin(pin[2], pin[3], pin[4], pin[1], self.purpose))
-                return
-            end
-            if not self.res then return end
-            Window:Select(self.res)
-            if self.mapID and not c.isCraft then Window:ShowZonePoints(self.res, self.mapID) end
-        end)
-        c.targetBtn:SetScript("OnEnter", function(self)
+        -- A line of a card: the recipe or target opens its sheet, the map line places a map pin
+        -- (or shows the spawn points of a gathering target in its zone)
+        local function LineClick(self)
             if self.pin then
-                c.zone.text:SetTextColor(A[1], A[2], A[3])
-                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                local pin = self.pin
+                Window:PinStatus(pin[2], pin[3], pin[4], ns.PlacePin(pin[2], pin[3], pin[4], pin[1], self.purpose))
+            elseif self.res then
+                Window:Select(self.res)
+                if self.mapID and not c.isCraft then Window:ShowZonePoints(self.res, self.mapID) end
+            elseif self.tab then
+                Window:OpenTab(self.tab)
+            end
+        end
+        local function LineTip(self)
+            if not (self.pin or self.res or self.tab) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            if self.pin then
                 GameTooltip:AddLine(self.purpose, 1, 1, 1, true)
                 GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(self.pin[1], ns.ZoneName(self.pin[2]), self.pin[3], self.pin[4]), P.text[1], P.text[2], P.text[3])
                 GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
-                GameTooltip:Show()
-                return
+            elseif self.res and self.mapID and not c.isCraft then
+                GameTooltip:AddLine(EntryName(self.res), 1, 1, 1)
+                GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
+            else
+                GameTooltip:AddLine(self.res and EntryName(self.res) or self.tabName or L["PROF_" .. prof], 1, 1, 1)
+                GameTooltip:AddLine(L["Click to open its sheet."], MUTED[1], MUTED[2], MUTED[3], true)
             end
-            if not self.res then return end
-            c.zone.text:SetTextColor(A[1], A[2], A[3])
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(EntryName(self.res), 1, 1, 1)
-            GameTooltip:AddLine(c.isCraft and L["Click to open its sheet."]
-                or L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
             GameTooltip:Show()
+        end
+        c.zone:SetScript("OnClick", LineClick)
+        c.zone:SetScript("OnEnter", function(self)
+            if not (self.pin or self.res) then return end
+            c.zone.text:SetTextColor(A[1], A[2], A[3])
+            LineTip(self)
         end)
-        c.targetBtn:SetScript("OnLeave", function()
+        c.zone:SetScript("OnLeave", function()
             c.zone.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
             GameTooltip:Hide()
         end)
+        -- First line: next rank, recipe or target
+        c.targetBtn = CreateFrame("Button", nil, c)
+        c.targetBtn:SetPoint("TOPLEFT", 6, -38)
+        c.targetBtn:SetPoint("RIGHT", -6, 0)
+        c.targetBtn:SetHeight(17)
+        c.targetBtn:SetScript("OnClick", LineClick)
+        c.targetBtn:SetScript("OnEnter", LineTip)
+        c.targetBtn:SetScript("OnLeave", GameTooltip_Hide)
         -- One alert line (all alerts are listed in the card tooltip)
         c.alertBtn = CreateFrame("Button", nil, c)
         c.alertBtn:SetPoint("TOPLEFT", 10, -70)
@@ -869,7 +918,8 @@ function Window:Create()
         c.alert:SetPoint("RIGHT")
         c.alertBtn:SetScript("OnClick", function(self)
             local loc = self.loc
-            if loc then Window:PinStatus(loc[2], loc[3], loc[4], ns.PlacePin(loc[2], loc[3], loc[4], loc[1], self.purpose)) end
+            if loc then Window:PinStatus(loc[2], loc[3], loc[4], ns.PlacePin(loc[2], loc[3], loc[4], loc[1], self.purpose))
+            else LineClick(self) end
         end)
         -- Clickable reminder: "Artisan :" stays coloured, the rest looks like the zone line (grey, accent on hover)
         function c.alertBtn:Render(hover)
@@ -878,6 +928,7 @@ function Window:Create()
             c.alert:SetText(HEX.light .. self.prefix .. "|r" .. rest .. self.rest .. "|r")
         end
         c.alertBtn:SetScript("OnEnter", function(self)
+            if self.res or self.tab then return LineTip(self) end
             self:Render(true)
             local h = c:GetScript("OnEnter")
             if h then h(c) end
@@ -904,6 +955,7 @@ function Window:Create()
     footer:SetPoint("BOTTOMLEFT")
     footer:SetPoint("BOTTOMRIGHT")
     footer:SetHeight(24)
+    self.footer = footer
     self.count = Text(footer, 12, MUTED)
     self.count:SetPoint("LEFT", 10, 0)
     -- Hide or show the spawn points on the world map (visible while a herb or ore has points)
@@ -948,6 +1000,7 @@ function Window:Create()
     split:SetPoint("TOPLEFT", listBg, "TOPRIGHT", -3, 0)
     split:SetPoint("BOTTOMLEFT", listBg, "BOTTOMRIGHT", -3, 0)
     split:SetWidth(7)
+    self.split = split
     split:SetFrameLevel(listBg:GetFrameLevel() + 10)
     split.line = split:CreateTexture(nil, "OVERLAY")
     split.line:SetPoint("TOP")
@@ -1050,7 +1103,10 @@ function Window:Rebuild()
     local old = self.frame
     if not old then return end
     local shown = old:IsShown()
+    local options = self.optionsShown
     self:PinTopLeft()
+    ns.Options:Release()
+    self.optView, self.optionsShown = nil, nil
     old:SetScript("OnShow", nil)
     old:SetScript("OnHide", nil)
     old:SetScript("OnSizeChanged", nil)
@@ -1062,13 +1118,41 @@ function Window:Rebuild()
     self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
     self:Create()
     if shown then self.frame:Show() end
+    if options then self:ShowOptions(true) end
+end
+
+-- Options page in place of the progression strip, the list and the detail
+function Window:ShowOptions(on)
+    if not self.frame then self:Create() end
+    if on == nil then on = not (self.optionsShown and self.frame:IsShown()) end
+    self.optionsShown = on or nil
+    if on and not self.frame:IsShown() then
+        FG:ScanSkills()
+        self.frame:Show()
+    end
+    for _, w in ipairs({ self.prog, self.listBg, self.split, self.detail }) do w:SetShown(not on) end
+    if on then
+        local view = self.optView
+        if not view then
+            view = CreateFrame("Frame", nil, self.main)
+            view:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, 0)
+            view:SetPoint("BOTTOMRIGHT", self.footer, "TOPRIGHT", 0, 0)
+            self.optView = view
+        end
+        view:Show()
+        ns.Options:Fill(view)
+    elseif self.optView then
+        ns.Options:Release()
+        self.optView:Hide()
+    end
+    if self:SetBarTitle() then self:LayoutBar() end
 end
 
 -- Title of the open tab in the toolbar (sidebar themes)
 function Window:SetBarTitle()
     local head = self.barTitle
     if not head then return end
-    head.text:SetText(TabLabel(state.tab))
+    head.text:SetText(self.optionsShown and L["Options"] or TabLabel(state.tab))
     local w = math.ceil(head.text:GetStringWidth() or 80) + 8
     if w ~= head.w then
         head.w = w
@@ -1079,6 +1163,10 @@ end
 
 -- Open a profession tab (filters kept, selection reset to the first entry)
 function Window:OpenTab(key)
+    if self.optionsShown then
+        self:ShowOptions(false)
+        if state.tab == key then return end
+    end
     if state.tab == key then return end
     state.tab = key
     state.sel = nil
@@ -1434,8 +1522,9 @@ function Window:BuildDetail(r)
     local stats = {
         { L["Required skill"], r.loot and L["None needed"] or tostring(r.req), r.loot and MUTED or col },
         { L["Your level"], rank and (rank .. "/" .. max .. ((mod and mod > 0) and (" |cff40c040+" .. mod .. "|r") or "")) or L["Not learned"], P.text },
-        { L["Skill points"], L["GAIN_" .. band], col },
     }
+    -- Skill points: only when the character has the profession
+    if FG:Skill(r.type) then stats[#stats + 1] = { L["Skill points"], L["GAIN_" .. band], col } end
     local cols, sw = Grid(cw, #stats, 130)
     for i, s in ipairs(stats) do
         local b = Acquire("stat", function() return NewStat(content) end)
@@ -1771,9 +1860,12 @@ function Window:BuildRecipeDetail(r, content, cw, y)
         { L["Your level"], rank and (rank .. "/" .. max) or L["Not learned"], P.text },
         { L["Recipe"], status, known and ns.BAND.grey or (known == false and ns.BAND.green or MUTED) },
     }
-    -- Skill-up colours from the game: orange, yellow, green, grey thresholds
-    if r.levels then stats[#stats + 1] = { L["Skill-ups"], LevelsText(r.levels), P.text } end
-    local cols, sw = Grid(cw, #stats, 130)
+    -- Chance of a skill point: only for a recipe the character knows (it can be crafted)
+    if r.levels and known then
+        local diff = rank and ns.Crafts.Difficulty(r.levels, rank)
+        if diff then stats[#stats + 1] = { L["Chance of a point"], TierText(r.levels, diff, rank), ns.BAND[diff] } end
+    end
+    local cols, sw = Grid(cw, #stats, 160)
     for i, s in ipairs(stats) do
         local b = Acquire("stat", function() return NewStat(content) end)
         local c, row = (i - 1) % cols, math.floor((i - 1) / cols)
@@ -2113,53 +2205,85 @@ local function CraftDiffHex(x, prof)
     return diff and ("|c" .. ns.BAND[diff][4]) or HEX.dim
 end
 
+-- Clear the click targets of a card's lines
+local function ResetCardLines(c)
+    c.targetBtn.pin, c.targetBtn.res, c.targetBtn.mapID, c.targetBtn.tab = nil, nil, nil, nil
+    c.zone.pin, c.zone.res, c.zone.mapID = nil, nil, nil
+    c.alertBtn.loc, c.alertBtn.res, c.alertBtn.tab, c.alertBtn.mapID = nil, nil, nil, nil
+    c.alert:SetText("")
+    c.alert:SetTextColor(P.text[1], P.text[2], P.text[3])
+end
+
+-- Map line of a card: "name · zone", a pin on click when coordinates are known
+local function SetMapLine(c, name, mapID, x, y, purpose)
+    if not mapID then c.zone:Hide() return end
+    c.zone.text:SetText((name and (name .. " · ") or "") .. ns.ZoneName(mapID))
+    if x and y then c.zone.pin, c.zone.purpose = { name or "", mapID, x, y }, purpose end
+    c.zone:Show()
+end
+
 local function UpdateCraftCard(c, prof)
     local r = ns.Crafts:NextRecipe(prof)
-    local step, loc = ns.Crafts:TrainerStep(prof)
-    c.alert:SetText("")
-    c.alertBtn.loc = nil
-    c.targetBtn.pin, c.targetBtn.res, c.targetBtn.mapID = nil, nil, nil
+    local step, loc = ns.Crafts:TrainerStep(prof, r and r.beyondCap)
+    ResetCardLines(c)
     local function RecipeName(x)
         if x.trainer then return x.name end
         return EntryName(x)
     end
     local recipeLine = r and (HEX.muted .. L["Next recipe"] .. ns.COLON .. "|r" .. (r.trainer and HEX.text or ns.Hex(QualityColor(r)))
         .. RecipeName(r) .. "|r" .. ((r.req or 0) > 0 and (CraftDiffHex(r, prof) .. " (" .. r.req .. ")|r") or ""))
+    -- The recipe line opens its sheet (trainer recipes: the profession tab)
+    local function RecipeClick(btn)
+        if r.trainer then btn.tab, btn.tabName = prof, RecipeName(r) else btn.res = r end
+    end
+    local v = r and not r.trainer and ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
     if step then
-        -- Skill cap reached: the next rank comes first (trainer or quest, with a map pin)
-        -- "Next rank: Artisan", the trainer and zone on the line under it (full text in the tooltip)
+        -- Next rank first ("Next rank: Artisan"), its trainer or quest giver under it, then the next recipe
         local cut = step:find(":", 1, true)
         local rankName = cut and step:sub(1, cut - 1):gsub("%s+$", "") or step
         c.target:SetText(HEX.muted .. L["Next rank"] .. ns.COLON .. "|r" .. HEX.light .. rankName .. "|r")
-        c.targetBtn.pin, c.targetBtn.purpose = loc, L["PROF_" .. prof] .. " - " .. step
+        local purpose = L["PROF_" .. prof] .. " - " .. step
+        if loc then
+            c.targetBtn.pin, c.targetBtn.purpose = loc, purpose
+            SetMapLine(c, loc[1], loc[2], loc[3], loc[4], purpose)
+        else
+            c.zone:Hide()
+        end
         c.targetBtn:SetShown(loc ~= nil)
-        c.zone.text:SetText(loc and (loc[1] .. " · " .. ns.ZoneName(loc[2])) or "")
-        c.zone:SetShown(loc ~= nil)
         c.tipLines[#c.tipLines + 1] = { step, A[1], A[2], A[3] }
         if recipeLine then
             c.alert:SetText(recipeLine)
+            RecipeClick(c.alertBtn)
             c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), P.text[1], P.text[2], P.text[3] }
         end
     elseif r and r.trainer then
         -- Taught by the profession trainers
         c.target:SetText(recipeLine)
+        RecipeClick(c.targetBtn)
+        c.targetBtn:Show()
         c.zone.text:SetText(L["At your profession trainer"])
         c.zone:Show()
-        c.targetBtn:Hide()
         c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. r.name .. " (" .. r.req .. ")", P.text[1], P.text[2], P.text[3] }
         c.tipLines[#c.tipLines + 1] = { L["At your profession trainer"], MUTED[1], MUTED[2], MUTED[3] }
     elseif r then
-        local v = ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
         c.target:SetText(recipeLine)
-        c.targetBtn.res, c.targetBtn.mapID = r, v and v.map
+        RecipeClick(c.targetBtn)
         c.targetBtn:Show()
-        c.zone.text:SetText(v and v.map and (v.name .. " · " .. ns.ZoneName(v.map)) or L["Vendor not visited yet"])
-        c.zone:Show()
+        if v and v.map then
+            SetMapLine(c, v.name, v.map, v.x, v.y, L["PROF_" .. prof] .. " - " .. EntryName(r))
+        else
+            c.zone.text:SetText(L["Vendor not visited yet"])
+            c.zone:Show()
+        end
         c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. EntryName(r), P.text[1], P.text[2], P.text[3] }
     else
         c.target:SetText(HEX.muted .. L["Next recipe"] .. ns.COLON .. L["none"] .. "|r")
         c.zone:Hide()
         c.targetBtn:Hide()
+    end
+    -- After the next rank: where the recipe is sold
+    if step and v and v.map then
+        c.tipLines[#c.tipLines + 1] = { v.name .. ", " .. ns.ZoneName(v.map), MUTED[1], MUTED[2], MUTED[3] }
     end
     -- Trainer recipes are only compared once the profession window was opened
     if not ns.Crafts:WindowRead(prof) then
@@ -2167,11 +2291,61 @@ local function UpdateCraftCard(c, prof)
     end
     local n, known = ns.Crafts:Count(prof)
     if n > 0 then
-        if c.alert:GetText() == "" or c.alert:GetText() == nil then
-            c.alert:SetText(L["%d of %d recorded recipes known"]:format(known, n))
-            c.alert:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-        end
         c.tipLines[#c.tipLines + 1] = { L["%d of %d recorded recipes known"]:format(known, n), MUTED[1], MUTED[2], MUTED[3] }
+    end
+end
+
+-- Gathering card, laid out like the crafting cards: next rank and its trainer first, then the next target
+local function UpdateGatherCard(c, prof)
+    local t = ns.Tracker:NextTarget(prof)
+    local zone = t and ns.Tracker:BestZone(t)
+    local targetLine = HEX.muted .. L["Next target"] .. ns.COLON .. "|r"
+        .. (t and ns.Colorize(ns.Data:Name(t), ns.Band(t.req, FG:EffSkill(prof), ns.Data:Thresholds(t))) or (HEX.muted .. L["none"] .. "|r"))
+    local trainer, loc = ns.Tracker:TrainerText(prof)
+    local tool = ns.Tracker:MissingTool(prof)
+    ResetCardLines(c)
+    if trainer then
+        -- "Next rank: Artisan", the trainer or quest giver on the line under it (map pin)
+        local cut = trainer:find(":", 1, true)
+        local rankName = cut and trainer:sub(1, cut - 1):gsub("%s+$", "") or trainer
+        local rest = cut and trainer:sub(cut + 1):gsub("^%s+", "") or ""
+        c.target:SetText(HEX.muted .. L["Next rank"] .. ns.COLON .. "|r" .. HEX.light .. rankName .. "|r")
+        local purpose = L["PROF_" .. prof] .. " - " .. trainer
+        c.targetBtn.pin, c.targetBtn.purpose = loc, purpose
+        c.targetBtn:SetShown(loc ~= nil)
+        if loc then
+            SetMapLine(c, loc[1], loc[2], loc[3], loc[4], purpose)
+        else
+            c.zone.text:SetText(rest)
+            c.zone:SetShown(rest ~= "")
+        end
+        c.tipLines[#c.tipLines + 1] = { trainer, A[1], A[2], A[3] }
+        if loc then
+            c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(loc[1], ns.ZoneName(loc[2]), loc[3], loc[4]), P.text[1], P.text[2], P.text[3] }
+        end
+        c.alert:SetText(targetLine)
+        c.alertBtn.res = t
+    else
+        c.target:SetText(targetLine)
+        c.targetBtn.res = t
+        c.targetBtn:SetShown(t ~= nil)
+        -- Zone line: the target's spawn points in that zone
+        c.zone.res, c.zone.mapID = zone and t, zone
+        c.zone.text:SetText(zone and ns.ZoneName(zone) or "")
+        c.zone:SetShown(zone ~= nil)
+        if tool then
+            c.alert:SetText(L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"))
+            c.alert:SetTextColor(1, 0.54, 0.54)
+        end
+    end
+    if t then
+        c.tipLines[#c.tipLines + 1] = { L["Next target"] .. ns.COLON .. ns.Data:Name(t) .. (zone and (" (" .. ns.ZoneName(zone) .. ")") or ""), 0.9, 0.9, 0.9 }
+    end
+    if tool then
+        c.tipLines[#c.tipLines + 1] = { L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"), 1, 0.54, 0.54 }
+    end
+    if trainer and loc then
+        c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3] }
     end
 end
 
@@ -2197,54 +2371,7 @@ function Window:UpdateProgression()
         elseif c.isCraft then
             UpdateCraftCard(c, prof)
         else
-            local t = ns.Tracker:NextTarget(prof)
-            if t then
-                local b = ns.Band(t.req, FG:EffSkill(prof), ns.Data:Thresholds(t))
-                local zone = ns.Tracker:BestZone(t)
-                c.target:SetText(HEX.muted .. L["Next target"] .. ns.COLON .. "|r" .. ns.Colorize(ns.Data:Name(t), b))
-                c.zone.mapID = zone
-                c.targetBtn.res, c.targetBtn.mapID = t, zone
-                c.targetBtn:Show()
-                c.zone.text:SetText(zone and ns.ZoneName(zone) or "")
-                c.zone:SetShown(zone ~= nil)
-                c.tipLines[#c.tipLines + 1] = { L["Next target"] .. ns.COLON .. ns.Data:Name(t) .. (zone and (" (" .. ns.ZoneName(zone) .. ")") or ""), 0.9, 0.9, 0.9 }
-            else
-                c.target:SetText(HEX.muted .. L["Next target"] .. ns.COLON .. L["none"] .. "|r")
-                c.zone:Hide()
-                c.targetBtn.res = nil
-                c.targetBtn:Hide()
-            end
-        end
-        if rank and not c.isCraft then
-            local alerts = {}
-            local tool = ns.Tracker:MissingTool(prof)
-            if tool then alerts[#alerts + 1] = { L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"), 1, 0.54, 0.54 } end
-            local trainer, loc = ns.Tracker:TrainerText(prof)
-            if trainer then alerts[#alerts + 1] = { trainer, A[1], A[2], A[3], loc = loc } end
-            local first = alerts[1]
-            c.alertBtn.loc = nil
-            if first then
-                c.alert:SetText(first[1])
-                c.alert:SetTextColor(first[2], first[3], first[4])
-                if first.loc then
-                    -- Split after the first colon: "Artisan :" | " quête de Nat Pagle..."
-                    local cut = first[1]:find(":", 1, true)
-                    c.alertBtn.loc = first.loc
-                    c.alertBtn.purpose = L["PROF_" .. prof] .. " - " .. first[1]
-                    c.alertBtn.prefix = cut and first[1]:sub(1, cut) or ""
-                    c.alertBtn.rest = cut and first[1]:sub(cut + 1) or first[1]
-                    c.alertBtn:Render(c.alertBtn:IsMouseOver())
-                end
-            else
-                c.alert:SetText("")
-            end
-            for _, a in ipairs(alerts) do
-                c.tipLines[#c.tipLines + 1] = a
-                if a.loc then
-                    c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(a.loc[1], ns.ZoneName(a.loc[2]), a.loc[3], a.loc[4]), P.text[1], P.text[2], P.text[3] }
-                    c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3] }
-                end
-            end
+            UpdateGatherCard(c, prof)
         end
     end
 end
@@ -2310,6 +2437,7 @@ end
 -- Open a resource's sheet from elsewhere (cards): filters are relaxed so it is in the list
 function Window:Select(r)
     if not r then return end
+    if self.optionsShown then self:ShowOptions(false) end
     state.tab = r.type
     state.cont, state.harv, state.grey, state.myZone = "all", false, false, false
     if self.searchBox and (self.searchBox:GetText() or "") ~= "" then self.searchBox:SetText("") end
