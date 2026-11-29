@@ -148,6 +148,90 @@ local function GatherResource(itemID)
 end
 Crafts.GatherResource = GatherResource
 
+-- What makes a reagent: a craft of a profession (craft spell and its recipe item, if any) or Mining smelting
+local madeBy, taughtBy
+local function MadeBy(itemID)
+    if not madeBy then
+        madeBy, taughtBy = {}, {}
+        for item, spell in pairs(ns.RECIPE_TEACHES or {}) do taughtBy[spell] = item end
+        local function add(product, info)
+            local cur = madeBy[product]
+            -- Several crafts may give the same item: the one learned first
+            if not cur or info.yellow < cur.yellow then madeBy[product] = info end
+        end
+        for spell, c in pairs(ns.CRAFT_SPELLS or {}) do
+            if c[5] and c[5] > 0 then add(c[5], { prof = c[1], spell = spell, yellow = c[3], reagents = c[6] }) end
+        end
+        for spell, c in pairs(ns.SMELT_SPELLS or {}) do
+            add(c[4], { prof = "ore", smelt = true, spell = spell, yellow = c[2], reagents = c[5] })
+        end
+    end
+    local m = madeBy[itemID]
+    if m and m.recipe == nil then
+        local item = taughtBy[m.spell]
+        m.recipe = item and entries[item] or false
+    end
+    return m
+end
+Crafts.MadeBy = MadeBy
+
+-- Ore vein of a smelted bar (through the bars it is made of: bronze -> copper bar -> copper ore)
+function Crafts.SmeltOre(itemID, depth)
+    local res = GatherResource(itemID)
+    if res then return res end
+    local m = MadeBy(itemID)
+    if not (m and m.smelt) or (depth or 0) > 3 then return nil end
+    for i = 1, #(m.reagents or {}), 2 do
+        local ore = Crafts.SmeltOre(m.reagents[i], (depth or 0) + 1)
+        if ore then return ore end
+    end
+end
+
+-- Enchanting materials obtained by disenchanting items (dusts, essences, shards, nexus crystal)
+local DISENCHANTED = {}
+for _, id in ipairs({ 10940, 11083, 11137, 11176, 16204, 10938, 10939, 10998, 11082, 11134, 11135, 11174, 11175, 16202, 16203,
+    10978, 11084, 11138, 11139, 11177, 11178, 14343, 14344, 20725 }) do DISENCHANTED[id] = true end
+function Crafts.Disenchanted(itemID) return DISENCHANTED[itemID] end
+
+-- Monsters dropping a reagent: count, level range and the best rates { chance, name, mapID, x, y, min, max }
+function Crafts:ReagentDrops(itemID)
+    local d = ns.CRAFT_REAGENT_DROPS and ns.CRAFT_REAGENT_DROPS[itemID]
+    if not d then return nil end
+    local top = {}
+    for _, m in ipairs(d[4] or {}) do
+        local mapID, x, y = Point(m, 5)
+        top[#top + 1] = { m[1], WName("n", m[2]), mapID, x, y, m[3], m[4] }
+    end
+    return d[1], d[2], d[3], top
+end
+
+-- Nearest vendor (player's faction or neutral) selling a reagent: name, mapID, x, y, faction key
+function Crafts:NearestVendor(itemID)
+    local list = ns.CRAFT_REAGENT_VENDORS and ns.CRAFT_REAGENT_VENDORS[itemID]
+    if not list then return nil end
+    local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    local px, py, pinst
+    if HBD and HBD.GetPlayerWorldPosition then px, py, pinst = HBD:GetPlayerWorldPosition() end
+    local best, bestD, fallback
+    for _, v in ipairs(list) do
+        if v[2] == "" or v[2] == mine then
+            local mapID, x, y = Point(v, 3)
+            fallback = fallback or { v[1], mapID, x, y, v[2] }
+            local wx, wy, inst
+            if px and HBD.GetWorldCoordinatesFromZone and mapID and x then
+                wx, wy, inst = HBD:GetWorldCoordinatesFromZone(x / 100, y / 100, mapID)
+            end
+            if wx and inst == pinst then
+                local d = (wx - px) ^ 2 + (wy - py) ^ 2
+                if not bestD or d < bestD then best, bestD = { v[1], mapID, x, y, v[2] }, d end
+            end
+        end
+    end
+    local v = best or fallback
+    if not v then return nil end
+    return WName("n", v[1]), v[2], v[3], v[4], v[5], #list
+end
+
 function Crafts:Init()
     -- Recipe catalogue: every recipe item, its skill, its sources and the reagents of its craft
     for prof, list in pairs(ns.CRAFT_DATA or {}) do

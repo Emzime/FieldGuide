@@ -1,7 +1,7 @@
-## Interface: 11509, 20506, 50504, 16001
+## Interface: 16001
 ## Title: |cffffffffField|r|cff3aa0e8Guide|r
-## Notes: Gathering field guide: skill tooltips, zones, progression, fishing and alerts.
-## Notes-frFR: Guide de terrain pour la récolte : info-bulles de compétence, zones, progression, pêche et alertes.
+## Notes: Profession field guide: gathering nodes and spawn points, recipes and where to get them, skill-ups, progression and alerts.
+## Notes-frFR: Guide de terrain des métiers : points de récolte, recettes et où les obtenir, gains de points, progression et alertes.
 ## Author: Emzime
 ## X-License: GPL-3.0
 ## Version: 1.0.0

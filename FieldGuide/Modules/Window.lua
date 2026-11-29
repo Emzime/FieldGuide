@@ -1996,25 +1996,79 @@ function Window:BuildRecipeDetail(r, content, cw, y)
     end
     y = y + 8
 
-    -- Reagents of the craft: the gathered ones link back to their gathering sheet
+    -- Reagents of the craft, with where they come from: gathered (link to the gathering sheet), made by a
+    -- profession (link to its tab or recipe), smelted (link to the ore) and sold by vendors (pin on the nearest)
     local reagents = r.reagents or {}
     if #reagents > 0 then
         y = SectionTitle(content, y, L["Reagents"])
+        local function ItemList(list)
+            local t = {}
+            for j = 1, #(list or {}), 2 do
+                t[#t + 1] = (list[j + 1] > 1 and (list[j + 1] .. " x ") or "") .. (ns.GetItemInfo(list[j]) or ("#" .. list[j]))
+            end
+            return table.concat(t, ", ")
+        end
         for i = 1, #reagents, 2 do
             local id, count = reagents[i], reagents[i + 1]
             local res = ns.Crafts.GatherResource(id)
+            local made = not res and ns.Crafts.MadeBy(id)
             local row = Acquire("recipe", function() return NewRecipeRow(content) end)
             row:SetPoint("TOPLEFT", 16, -y)
             row:SetWidth(cw)
             row.itemID = id
             row.icon:SetSize(20, 20)
             row.icon:SetTexture(ns.GetItemIcon(id))
-            row.name:SetText(HEX.muted .. count .. " x|r " .. HEX.text .. (ns.GetItemInfo(id) or ("#" .. id)) .. "|r")
+            local text = HEX.muted .. count .. " x|r " .. HEX.text .. (ns.GetItemInfo(id) or ("#" .. id)) .. "|r"
             if res then
                 row.link:SetText(L["View in %s"]:format(L["PROF_" .. res.type]) .. " \194\187")
                 row.go = function() Window:Select(res) end
+            elseif made and made.smelt then
+                -- Smelted with Mining: what it is made of, link to the ore vein
+                text = text .. "\n" .. HEX.muted .. L["Smelting (%s)"]:format(L["PROF_ore"]) .. ns.COLON .. ItemList(made.reagents) .. "|r"
+                local ore = ns.Crafts.SmeltOre(id)
+                if ore then
+                    row.link:SetText(L["View in %s"]:format(L["PROF_ore"]) .. " \194\187")
+                    row.go = function() Window:Select(ore) end
+                end
+            elseif made then
+                -- Made by a crafting profession: its recipe when a recipe item teaches it, else its tab
+                text = text .. "\n" .. HEX.muted .. L["PROF_" .. made.prof] .. ns.COLON .. ItemList(made.reagents) .. "|r"
+                row.link:SetText(L["View in %s"]:format(L["PROF_" .. made.prof]) .. " \194\187")
+                row.go = function()
+                    if made.recipe then Window:Select(made.recipe) else Window:OpenTab(made.prof) end
+                end
             end
-            y = y + row:Fit() + 4
+            row.name:SetText(text)
+            y = y + row:Fit() + 2
+            -- Sold by vendors: the nearest one, with a map pin
+            local vname, vmap, vx, vy, vfac, n = ns.Crafts:NearestVendor(id)
+            if vname then
+                local where = vmap and ns.ZoneName(vmap) or "?"
+                local fac = (vfac == "H" and (FACTION_HORDE or "Horde")) or (vfac == "A" and (FACTION_ALLIANCE or "Alliance")) or nil
+                SourceRow(HEX.muted .. L["Nearest vendor"] .. ns.COLON .. "|r" .. HEX.text .. vname .. "|r  " .. HEX.muted .. where .. (fac and (" · " .. fac) or "") .. "|r"
+                    .. (vx and ("  " .. HEX.text .. ("%.1f, %.1f"):format(vx, vy) .. "|r") or ""),
+                    vmap, vx, vy, vname, L["Sells %s"]:format(ns.GetItemInfo(id) or ("#" .. id)),
+                    n > 1 and L["Sold by %d vendors"]:format(n) or nil)
+            elseif not (res or made) and ns.Crafts.Disenchanted(id) then
+                -- The client's own name of the Disenchant spell
+                local de = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(13262)) or (GetSpellInfo and GetSpellInfo(13262)) or "Disenchant"
+                Hint(de .. " (" .. L["PROF_ench"] .. ")", 28)
+            elseif not (res or made) then
+                -- Dropped by monsters: the few ones with a map pin, or how many and their levels
+                local count, lo, hi, top = ns.Crafts:ReagentDrops(id)
+                if count and count <= 5 then
+                    for _, m in ipairs(top) do
+                        local detail = {}
+                        if m[1] > 0 then detail[#detail + 1] = ("%s%%"):format(m[1]) end
+                        if m[6] > 0 then detail[#detail + 1] = L["Level %s"]:format(m[6] == m[7] and m[6] or (m[6] .. "-" .. m[7])) end
+                        SourceRow(HEX.text .. L["Drop"] .. ns.COLON .. m[2] .. "|r  " .. Where(m[3], m[4], m[5]),
+                            m[3], m[4], m[5], m[2], L["Drops %s"]:format(ns.GetItemInfo(id) or ("#" .. id)), table.concat(detail, " · "))
+                    end
+                elseif count then
+                    Hint(L["Drop"] .. ns.COLON .. L["%d monsters, level %d to %d"]:format(count, lo, hi), 28)
+                end
+            end
+            y = y + 2
         end
         y = y + 4
     elseif r.from and #r.from > 0 then

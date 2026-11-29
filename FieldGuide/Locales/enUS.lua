@@ -32,9 +32,6 @@ L["GAIN_orange"] = "guaranteed"
 L["GAIN_yellow"] = "likely"
 L["GAIN_green"] = "rare"
 L["GAIN_grey"] = "none"
-L["BAND_orange"] = "orange"
-L["BAND_yellow"] = "yellow"
-L["BAND_green"] = "green"
 
 -- Window
 L["Field guide"] = "Field guide"
@@ -68,8 +65,6 @@ L["Time of day"] = "Time of day"
 L["Recommended lure"] = "Recommended lure"
 L["None needed"] = "None needed"
 L["Day and night"] = "Day and night"
-L["Night only (18:00 - 06:00)"] = "Night only (18:00 - 06:00)"
-L["Day only (06:00 - 18:00)"] = "Day only (06:00 - 18:00)"
 L["It is currently day"] = "It is currently day"
 L["It is currently night"] = "It is currently night"
 L["Also on creatures"] = "Also on creatures"
@@ -91,9 +86,6 @@ L["Close"] = "Close"
 L["Used in alchemy"] = "Used in alchemy"
 
 -- Recipe sources
-L["SRC_COOKING_VENDOR"] = "Cooking supply vendors"
-L["SRC_COOKING_TRAINER"] = "Cooking trainers"
-L["SRC_FERALAS"] = "Sheendra Tallgrass (Horde) / Vivianna (Alliance), Feralas"
 L["SRC_ALCHEMY_TRAINER"] = "Alchemy trainers"
 
 -- Progression / trainer reminders
@@ -104,8 +96,6 @@ L["TRAINER_225"] = "Artisan: visit an artisan trainer (level 35)"
 L["TRAINER_300"] = "Master: visit a trainer in Hellfire Peninsula (level 50)"
 L["TRAINER_FISH_150"] = "Expert: book %s, sold by Old Man Heming in Booty Bay"
 L["TRAINER_FISH_225"] = "Artisan: quest from Nat Pagle, Dustwallow Marsh (skill 225)"
-L["Cap reached"] = "Cap reached"
-L["Almost capped"] = "Almost capped"
 
 -- Alerts
 L["New node available"] = "New node available"
@@ -175,7 +165,6 @@ L["Settings reset."] = "Settings reset."
 L["Default window size and position"] = "Default window size and position"
 L["Reset"] = "Reset"
 L["Recipe: %s"] = "Recipe: %s"
-L["+%d other vendors"] = "+%d other vendors"
 L["Rare drop"] = "Rare drop"
 L["Found in the world"] = "Cart (pick up)"
 L["Special leathers and scales"] = "Special leathers and scales"
@@ -293,7 +282,6 @@ L["Where to get it"] = "Where to get it"
 L["Limited stock"] = "Limited stock"
 L["Seen on %s"] = "Seen on %s"
 L["%d vendors of the other faction (Vendor faction filter)."] = "%d vendors of the other faction (Vendor faction filter)."
-L["No vendor recorded yet for this recipe."] = "No vendor recorded yet for this recipe."
 L["Ingredients to gather"] = "Ingredients to gather"
 L["Window theme"] = "Window theme"
 L["Sidebar"] = "Sidebar"
@@ -325,13 +313,9 @@ L["Drop not recorded yet: FieldGuide records the monster or chest when you loot 
 L["Next rank"] = "Next rank"
 L["At your profession trainer"] = "At your profession trainer"
 L["Open your profession window once so trainer recipes are taken into account."] = "Open your profession window once so trainer recipes are taken into account."
-L["Skill-ups"] = "Skill-ups"
 L["World drop"] = "World drop"
 L["%d monsters, level %d to %d"] = "%d monsters, level %d to %d"
-L["BAND_grey"] = "grey"
 L["Orange at %d"] = "Orange at %d"
-L["%s from %d"] = "%s from %d"
-L["%s until %d"] = "%s until %d"
 L["Chance of a point"] = "Chance of a point"
 
 -- Option tooltips
@@ -361,3 +345,6 @@ L["OPT_spawns_bundled"] = "Uses the spawn points shipped with FieldGuide. They i
 L["OPT_spawns_recorded"] = "Also uses the nodes you gathered yourself, recorded automatically by FieldGuide. If GatherLite or GatherMate2 is installed, the nodes you recorded with it are imported automatically at login."
 L["OPT_reset_all"] = "Puts every FieldGuide setting back to its default value, as well as the window size and position."
 L["%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."] = "%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."
+L["Nearest vendor"] = true
+L["Smelting (%s)"] = true
+L["Sold by %d vendors"] = true
