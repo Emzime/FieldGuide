@@ -14,18 +14,21 @@ local GAP, BAR_PAD, CARD_H, CARD_MIN = 10, 8, 88, 200
 local LIST_W, ROW_H = 270, 26
 local FONT
 local A, AD = ns.ACCENT, ns.ACCENT_DARK
-local MUTED = { 0.64, 0.64, 0.64 }
+local P, HEX = ns.PAL, ns.HEX
+local MUTED = P.muted
 
 local state = { faction = "all", tab = "all", cont = "all", harv = false, grey = false, myZone = false, q = "", sel = nil, status = nil }
 
 ---------------------------------------------------------------------------
 -- Widget helpers
 ---------------------------------------------------------------------------
-local function Box(parent, r, g, b, a, kind)
+-- Flat box in a palette colour (ns.PAL key), with the palette border
+local function Box(parent, key, kind, alpha)
     local f = CreateFrame(kind or "Frame", nil, parent, TEMPLATE)
+    local c = P[key] or P.win
     f:SetBackdrop(BD)
-    f:SetBackdropColor(r, g, b, a or 1)
-    f:SetBackdropBorderColor(0, 0, 0, 1)
+    f:SetBackdropColor(c[1], c[2], c[3], alpha or 1)
+    f:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1)
     return f
 end
 
@@ -39,7 +42,7 @@ end
 local function Text(parent, size, color, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(FONT, size, "")
-    local c = color or { 0.95, 0.95, 0.95 }
+    local c = color or P.text
     fs:SetTextColor(c[1], c[2], c[3])
     fs:SetJustifyH(justify or "LEFT")
     fs:SetWordWrap(false)
@@ -61,7 +64,7 @@ end
 
 local function HoverBorder(btn)
     btn:HookScript("OnEnter", function(self) self:SetBackdropBorderColor(A[1], A[2], A[3], 1) end)
-    btn:HookScript("OnLeave", function(self) self:SetBackdropBorderColor(0, 0, 0, 1) end)
+    btn:HookScript("OnLeave", function(self) self:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1) end)
 end
 
 local MEDIA = ns.MEDIA
@@ -78,7 +81,7 @@ end
 
 -- Segmented button group (same height as the search box)
 local function SegGroup(parent, items, onClick, isToggle)
-    local g = Box(parent, 0.05, 0.05, 0.05, 1)
+    local g = Box(parent, "input")
     g:SetHeight(32)
     g.buttons = {}
     local x = 2
@@ -115,34 +118,90 @@ local function SegGroup(parent, items, onClick, isToggle)
     return g
 end
 
--- Simple vertical scroll area with mouse wheel and a thin thumb
+-- Vertical scroll area: mouse wheel, draggable thumb, click on the track to jump
 local function ScrollArea(parent)
     local sf = CreateFrame("ScrollFrame", nil, parent)
     local child = CreateFrame("Frame", nil, sf)
     child:SetSize(1, 1)
     sf:SetScrollChild(child)
     sf.child = child
-    local thumb = sf:CreateTexture(nil, "OVERLAY")
-    thumb:SetColorTexture(0.23, 0.23, 0.23, 1)
-    thumb:SetWidth(4)
+    local function MaxScroll() return math.max(0, sf.child:GetHeight() - sf:GetHeight()) end
+    local function SetScroll(v)
+        sf:SetVerticalScroll(math.min(MaxScroll(), math.max(0, v)))
+        sf:UpdateThumb()
+    end
+
+    -- Track along the right edge (wider than the visible bar, easier to grab)
+    local track = CreateFrame("Button", nil, sf)
+    track:SetPoint("TOPRIGHT")
+    track:SetPoint("BOTTOMRIGHT")
+    track:SetWidth(12)
+    track:SetFrameLevel(sf:GetFrameLevel() + 20)
+    local thumb = CreateFrame("Button", nil, track)
+    thumb:SetWidth(12)
+    thumb:SetFrameLevel(track:GetFrameLevel() + 1)
+    thumb.bar = thumb:CreateTexture(nil, "OVERLAY")
+    thumb.bar:SetPoint("TOPRIGHT", -1, 0)
+    thumb.bar:SetPoint("BOTTOMRIGHT", -1, 0)
+    thumb.bar:SetWidth(4)
+    local function Paint(hover)
+        if hover then
+            thumb.bar:SetColorTexture(A[1], A[2], A[3], 1)
+            thumb.bar:SetWidth(6)
+        else
+            thumb.bar:SetColorTexture(P.border[1] + 0.06, P.border[2] + 0.06, P.border[3] + 0.08, 1)
+            thumb.bar:SetWidth(4)
+        end
+    end
+    Paint(false)
     sf.thumb = thumb
+
     function sf:UpdateThumb()
         local viewH, contentH = self:GetHeight(), self.child:GetHeight()
-        if contentH <= viewH + 1 then thumb:Hide() return end
-        thumb:Show()
+        if contentH <= viewH + 1 then track:Hide() return end
+        track:Show()
         local h = math.max(20, viewH * viewH / contentH)
         local pos = self:GetVerticalScroll() / (contentH - viewH)
         thumb:SetHeight(h)
         thumb:ClearAllPoints()
-        thumb:SetPoint("TOPRIGHT", self, "TOPRIGHT", -1, -(viewH - h) * pos)
+        thumb:SetPoint("TOPRIGHT", track, "TOPRIGHT", 0, -(viewH - h) * pos)
     end
-    sf:EnableMouseWheel(true)
-    sf:SetScript("OnMouseWheel", function(self, delta)
-        local max = math.max(0, self.child:GetHeight() - self:GetHeight())
-        local v = math.min(max, math.max(0, self:GetVerticalScroll() - delta * 52))
-        self:SetVerticalScroll(v)
-        self:UpdateThumb()
+
+    -- Drag the thumb: the scroll follows the cursor
+    local function StopDrag()
+        thumb:SetScript("OnUpdate", nil)
+        thumb.dragging = nil
+        if not thumb:IsMouseOver() then Paint(false) end
+    end
+    thumb:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then return end
+        local scale = self:GetEffectiveScale()
+        local _, startY = GetCursorPosition()
+        startY = startY / scale
+        local startScroll = sf:GetVerticalScroll()
+        self.dragging = true
+        self:SetScript("OnUpdate", function()
+            if not IsMouseButtonDown("LeftButton") then StopDrag() return end
+            local _, y = GetCursorPosition()
+            local free = sf:GetHeight() - thumb:GetHeight()
+            if free <= 0 then return end
+            SetScroll(startScroll + (startY - y / scale) * MaxScroll() / free)
+        end)
     end)
+    thumb:SetScript("OnMouseUp", StopDrag)
+    thumb:SetScript("OnEnter", function() Paint(true) end)
+    thumb:SetScript("OnLeave", function(self) if not self.dragging then Paint(false) end end)
+    -- Click on the track: one page up or down
+    track:SetScript("OnClick", function(self)
+        local _, y = GetCursorPosition()
+        y = y / self:GetEffectiveScale()
+        local top = thumb:GetTop() or 0
+        local page = sf:GetHeight() * 0.9
+        SetScroll(sf:GetVerticalScroll() + (y > top and -page or page))
+    end)
+
+    sf:EnableMouseWheel(true)
+    sf:SetScript("OnMouseWheel", function(self, delta) SetScroll(self:GetVerticalScroll() - delta * 52) end)
     sf:SetScript("OnSizeChanged", function(self, w) self.child:SetWidth(w) self:UpdateThumb() end)
     return sf
 end
@@ -162,6 +221,9 @@ local function ReleaseAll()
         for _, w in ipairs(p.used) do
             w:Hide()
             w:ClearAllPoints()
+            -- Per-use settings back to their defaults
+            if w.map and w.map.SetAlpha then w.map:SetAlpha(1) end
+            if w.link then w.link:SetText("") w.go = nil end
             p.free[#p.free + 1] = w
         end
         wipe(p.used)
@@ -194,8 +256,38 @@ local ACCENTS = {
     ["ú"] = "u", ["ñ"] = "n", ["ß"] = "ss", ["œ"] = "oe", ["É"] = "e", ["È"] = "e", ["Ê"] = "e", ["À"] = "a", ["Â"] = "a", ["Ç"] = "c",
     ["Î"] = "i", ["Ô"] = "o", ["Ö"] = "o", ["Ü"] = "u", ["Ä"] = "a",
 }
-local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4 }
-local GROUP_LABEL = { special = "Special leathers and scales", quest = "Nat Pagle quest", raidloot = "Raid loot", vendor = "Sold by vendors" }
+local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rother = 8 }
+local GROUP_LABEL = { special = "Special leathers and scales", quest = "Nat Pagle quest", raidloot = "Raid loot", vendor = "Sold by vendors",
+    rvendor = "At vendors", rquest = "Quest rewards", rworld = "Loot and world objects",
+    rother = "Source not known yet" }
+
+-- Name colour of a recipe: its item quality, as in the game (white until the item is loaded)
+local function QualityColor(r)
+    local _, _, quality = ns.GetItemInfo(r.item)
+    return ns.QualityColor(quality) or P.text
+end
+
+-- Learning state of a recipe, shown on its required skill: known (grey), learnable now (green),
+-- skill too low (red), profession not learned (white)
+-- With the game's colours: the colour of the craft at your skill (red = requirement not reached yet)
+local function RecipeBand(r)
+    local rank = FG:Skill(r.type)
+    if not rank then return "none", P.text end
+    local diff = ns.Crafts.Difficulty(r.levels, rank)
+    if diff then return diff, ns.BAND[diff] end
+    if ns.Crafts:IsKnown(r) then return "grey", ns.BAND.grey end
+    if (r.req or 0) > rank then return "red", ns.BAND.red end
+    return "green", ns.BAND.green
+end
+
+-- The four thresholds in their colours: "1 55 75 95"
+local function LevelsText(levels)
+    if not levels then return nil end
+    local keys = { "orange", "yellow", "green", "grey" }
+    local parts = {}
+    for i, k in ipairs(keys) do parts[i] = "|c" .. ns.BAND[k][4] .. levels[i] .. "|r" end
+    return table.concat(parts, "  ")
+end
 
 local function SortKey(name)
     name = tostring(name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -204,10 +296,23 @@ local function SortKey(name)
 end
 
 local function Matches(r, q, here)
-    if state.tab ~= "all" and r.type ~= state.tab then return false end
+    -- "All" lists the gathering professions; each crafting profession has its own tab
+    if state.tab == "all" then
+        if ns.IS_CRAFT[r.type] then return false end
+    elseif r.type ~= state.tab then
+        return false
+    end
     if r.mobs then return q == "" or EntryName(r):lower():find(q, 1, true) end
-    local rank = FG:EffSkill(r.type)
-    local band = r.loot and "none" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
+    local band
+    if r.craft then
+        band = RecipeBand(r)
+        -- Vendor faction: recipes sold only to the other faction are hidden (drops and world objects stay)
+        if state.faction ~= "all" and r.group == "rvendor" and #ns.Crafts:Vendors(r, state.faction) == 0
+            and not (r.drop or r.object) then return false end
+    else
+        local rank = FG:EffSkill(r.type)
+        band = r.loot and "none" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
+    end
     if state.harv and band == "red" then return false end
     if state.grey and band == "grey" then return false end
     local zones = ns.Data:Zones(r)
@@ -243,7 +348,7 @@ function Window:BuildList()
     end
     -- Profession order, then required level, then name (alphabetical, accents ignored)
     local rank, names = {}, {}
-    for i, p in ipairs(ns.PROFS) do rank[p] = i end
+    for i, p in ipairs(ns.ALLPROFS) do rank[p] = i end
     for _, r in ipairs(list) do names[r] = SortKey(EntryName(r)) end
     table.sort(list, function(a, b)
         if a.type ~= b.type then return (rank[a.type] or 99) < (rank[b.type] or 99) end
@@ -255,54 +360,10 @@ function Window:BuildList()
     return list
 end
 
----------------------------------------------------------------------------
--- Construction
----------------------------------------------------------------------------
-function Window:Create()
-    FONT = ns.Font()
-    local f = Box(UIParent, 0.1, 0.1, 0.1, ns.db.profile.window.alpha)
-    _G.FieldGuideFrame = f
-    self.frame = f
-    f:SetSize(W, H)
-    f:SetFrameStrata("MEDIUM")
-    f:SetToplevel(true)
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        Window:PinTopLeft()
-    end)
-    tinsert(UISpecialFrames, "FieldGuideFrame")
-    f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-    f.bg:SetPoint("TOPLEFT", 1, -1)
-    f.bg:SetPoint("BOTTOMRIGHT", -1, 1)
-    f.bg:SetColorTexture(0.1, 0.1, 0.1, 1)
-
-    -- Header
-    local header = Box(f, 0.07, 0.07, 0.07, 1)
-    header:SetPoint("TOPLEFT")
-    header:SetPoint("TOPRIGHT")
-    header:SetHeight(36)
-    local icon = header:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(22, 22)
-    icon:SetPoint("LEFT", 8, 0)
-    icon:SetTexture(MEDIA .. "Logo")
-    local title = Text(header, 18)
-    self.title = title
-    title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
-    title:SetText("Field|cff3aa0e8Guide|r |cffa3a3a3- " .. L["Field guide"] .. "|r")
-    -- Version in a smaller font, on the title baseline
-    local version = Text(header, 11, { 0.48, 0.48, 0.48 })
-    self.version = version
-    version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
-    version:SetText("v" .. ns.VERSION)
-
-    local close = Box(header, 0.1, 0.1, 0.1, 1, "Button")
+-- Square buttons of the header (options, close)
+local function HeaderButtons(parent, f)
+    local close = Box(parent, "win", "Button")
     close:SetSize(26, 26)
-    close:SetPoint("RIGHT", -6, 0)
     local x = Icon(close, "Close", 12)
     x:SetPoint("CENTER")
     close:HookScript("OnEnter", function() x:SetVertexColor(1, 0.42, 0.42, 1) end)
@@ -310,7 +371,7 @@ function Window:Create()
     close:SetScript("OnClick", function() f:Hide() end)
     HoverBorder(close)
 
-    local opt = Box(header, 0.1, 0.1, 0.1, 1, "Button")
+    local opt = Box(parent, "win", "Button")
     opt:SetSize(26, 26)
     opt:SetPoint("RIGHT", close, "LEFT", -4, 0)
     local gear = Icon(opt, "Gear", 14)
@@ -320,33 +381,16 @@ function Window:Create()
     opt:SetScript("OnClick", function() ns.Options:Open() end)
     Tip(opt, L["Options"])
     HoverBorder(opt)
+    return close, opt
+end
 
-    local session = Box(header, 0.05, 0.05, 0.05, 1)
-    session:SetHeight(26)
-    session:SetPoint("RIGHT", opt, "LEFT", -8, 0)
-    session.text = Text(session, 13, MUTED)
-    session.text:SetPoint("LEFT", 10, 0)
-    self.session = session
-
-    -- Toolbar
-    local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
-    bar:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, 0)
-    bar:SetHeight(48)
-    self.bar = bar
-    local line = bar:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(0, 0, 0, 1)
-    line:SetPoint("BOTTOMLEFT")
-    line:SetPoint("BOTTOMRIGHT")
-    line:SetHeight(1)
-
-    local search = Box(bar, 0.05, 0.05, 0.05, 1, "EditBox")
-    self.searchBox = search
-    search:SetSize(200, 32)
+-- Search box with placeholder and clear button
+local function SearchBox(parent, width, height)
+    local search = Box(parent, "input", "EditBox")
+    search:SetSize(width, height)
     search:SetFont(FONT, 14, "")
-    search:SetTextColor(0.95, 0.95, 0.95)
+    search:SetTextColor(P.text[1], P.text[2], P.text[3])
     search:SetAutoFocus(false)
-    search:SetTextInsets(26, 8, 0, 0)
     local mag = Icon(search, "Search", 13)
     mag:SetPoint("LEFT", 9, 0)
     local ph = Text(search, 14, MUTED)
@@ -376,26 +420,227 @@ function Window:Create()
         Window:Refresh()
     end)
     HoverBorder(search)
+    return search
+end
 
-    self.tabs = SegGroup(bar, {
-        { key = "all", label = L["All"] }, { key = "herb", label = L["Herbs"] }, { key = "ore", label = L["Ores"] },
-        { key = "skin", label = L["Skinning"] }, { key = "fish", label = L["Fishing"] },
-    }, function(k) state.tab = k Window:Refresh() end)
+-- Vertical list of choices (right column of the "two sidebars" theme), same Update() as SegGroup
+local function VList(parent, title, items, onClick)
+    local g = CreateFrame("Frame", nil, parent)
+    g.buttons = {}
+    local head = Text(g, 11, MUTED)
+    head:SetPoint("TOPLEFT", 4, 0)
+    head:SetText(title:upper())
+    local y = 18
+    for _, it in ipairs(items) do
+        local b = CreateFrame("Button", nil, g, TEMPLATE)
+        b:SetBackdrop({ bgFile = WHITE })
+        b:SetBackdropColor(0, 0, 0, 0)
+        b:SetHeight(22)
+        b:SetPoint("TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT")
+        b.box = Box(b, "input")
+        b.box:SetSize(10, 10)
+        b.box:SetPoint("LEFT", 6, 0)
+        b.fill = b.box:CreateTexture(nil, "ARTWORK")
+        b.fill:SetPoint("TOPLEFT", 2, -2)
+        b.fill:SetPoint("BOTTOMRIGHT", -2, 2)
+        b.fill:SetColorTexture(A[1], A[2], A[3], 1)
+        b.text = Text(b, 13, MUTED)
+        b.text:SetPoint("LEFT", 24, 0)
+        b.text:SetPoint("RIGHT", -4, 0)
+        b.text:SetText(it.label)
+        b.key = it.key
+        b:SetScript("OnClick", function() onClick(it.key) end)
+        b:HookScript("OnEnter", function(self) self:SetBackdropColor(P.hover[1], P.hover[2], P.hover[3], 1) end)
+        b:HookScript("OnLeave", function(self) self:SetBackdropColor(0, 0, 0, 0) end)
+        if it.tip then
+            b:HookScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                GameTooltip:SetText(type(it.tip) == "function" and it.tip() or it.tip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            b:HookScript("OnLeave", GameTooltip_Hide)
+        end
+        g.buttons[#g.buttons + 1] = b
+        y = y + 24
+    end
+    g:SetHeight(y)
+    function g:Update(isOn)
+        for _, b in ipairs(self.buttons) do
+            local on = isOn(b.key)
+            b.fill:SetShown(on and true or false)
+            if on then b.text:SetTextColor(P.text[1], P.text[2], P.text[3]) else b.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3]) end
+        end
+    end
+    return g
+end
 
-    self.conts = SegGroup(bar, {
-        { key = "all", label = L["All"], tip = L["All continents"] },
-        { key = "EK", label = L["East"], tip = ns.ZoneName(ns.Data.EASTERN_ID) },
-        { key = "KA", label = ns.ZoneName(ns.Data.KALIMDOR_ID) },
-    }, function(k) state.cont = k Window:Refresh() end)
+local DOT = {
+    herb = { 0.25, 0.75, 0.25 }, ore = { 0.79, 0.64, 0.29 }, skin = { 0.75, 0.48, 0.29 }, fish = { 0.23, 0.63, 0.91 },
+    cook = { 0.95, 0.60, 0.30 }, alch = { 0.55, 0.85, 0.35 }, bs = { 0.70, 0.72, 0.78 }, tail = { 0.85, 0.50, 0.85 },
+    ench = { 0.60, 0.50, 1.00 }, eng = { 0.95, 0.80, 0.30 }, lw = { 0.70, 0.50, 0.30 }, fa = { 0.95, 0.35, 0.35 },
+}
 
-    self.chips = SegGroup(bar, {
-        { key = "harv", label = L["Harvestable"], tip = L["Harvestable_tip"] },
-        { key = "grey", label = L["No grey"], tip = L["No grey_tip"] },
-        { key = "myZone", label = L["My zone"], tip = function()
-            local z = ns.CurrentZone()
-            return L["My zone_tip"]:format(z and ns.ZoneName(z) or "?")
-        end },
-    }, function(k) state[k] = not state[k] Window:Refresh() end, true)
+-- Label of a tab (gathering tabs keep their short names, crafts use the profession name)
+local GATHER_TABS = { { "all", "All" }, { "herb", "Herbs" }, { "ore", "Ores" }, { "skin", "Skinning" }, { "fish", "Fishing" } }
+local function TabLabel(key)
+    for _, t in ipairs(GATHER_TABS) do if t[1] == key then return L[t[2]] end end
+    return L["PROF_" .. key]
+end
+
+-- Left column of the sidebar themes: logo, title, search, profession tabs, session
+local NAV_W, SIDE_W, NAV_ROW = 200, 180, 22
+function Window:CreateNav(f)
+    local nav = Box(f, "header")
+    nav:SetPoint("TOPLEFT")
+    nav:SetPoint("BOTTOMLEFT")
+    nav:SetWidth(NAV_W)
+    local icon = nav:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(24, 24)
+    icon:SetPoint("TOPLEFT", 12, -12)
+    icon:SetTexture(MEDIA .. "Logo")
+    local title = Text(nav, 17)
+    title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 1)
+    title:SetText("Field" .. HEX.accent .. "Guide|r")
+    local version = Text(nav, 11, P.dim)
+    version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 5, 1)
+    version:SetText("v" .. ns.VERSION)
+    local sub = Text(nav, 11, MUTED)
+    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
+    sub:SetText(L["Field guide"])
+
+    local search = SearchBox(nav, NAV_W - 20, 28)
+    search:SetPoint("TOPLEFT", 10, -50)
+    self.searchBox = search
+
+    -- Profession tabs: one button per profession, grouped "Gathering" / "Crafting"
+    local tabs = { buttons = {} }
+    local y = 92
+    local function Section(text)
+        local fs = Text(nav, 11, MUTED)
+        fs:SetPoint("TOPLEFT", 14, -y)
+        fs:SetText(text:upper())
+        y = y + 18
+    end
+    local function NavButton(key)
+        local b = CreateFrame("Button", nil, nav, TEMPLATE)
+        b:SetBackdrop({ bgFile = WHITE })
+        b:SetBackdropColor(0, 0, 0, 0)
+        b:SetHeight(NAV_ROW)
+        b:SetPoint("TOPLEFT", 6, -y)
+        b:SetPoint("RIGHT", -6, 0)
+        b.mark = b:CreateTexture(nil, "OVERLAY")
+        b.mark:SetColorTexture(A[1], A[2], A[3], 1)
+        b.mark:SetPoint("TOPLEFT")
+        b.mark:SetPoint("BOTTOMLEFT")
+        b.mark:SetWidth(2)
+        b.dot = b:CreateTexture(nil, "ARTWORK")
+        b.dot:SetSize(7, 7)
+        b.dot:SetPoint("LEFT", 12, 0)
+        b.dot:SetTexture(MEDIA .. "Dot")
+        local d = DOT[key] or MUTED
+        b.dot:SetVertexColor(d[1], d[2], d[3], 1)
+        b.dot:SetShown(key ~= "all")
+        b.text = Text(b, 13, MUTED)
+        b.text:SetPoint("LEFT", key == "all" and 12 or 26, 0)
+        b.text:SetPoint("RIGHT", -40, 0)
+        b.text:SetText(TabLabel(key))
+        b.rank = Text(b, 11, P.dim, "RIGHT")
+        b.rank:SetPoint("RIGHT", -8, 0)
+        b.key = key
+        b:SetScript("OnClick", function() Window:OpenTab(key) end)
+        b:SetScript("OnEnter", function(self) if not self.on then self:SetBackdropColor(P.hover[1], P.hover[2], P.hover[3], 1) end end)
+        b:SetScript("OnLeave", function(self) if not self.on then self:SetBackdropColor(0, 0, 0, 0) end end)
+        tabs.buttons[#tabs.buttons + 1] = b
+        y = y + NAV_ROW + 1
+    end
+    Section(L["Gathering"])
+    for _, t in ipairs(GATHER_TABS) do NavButton(t[1]) end
+    y = y + 8
+    Section(L["Crafting"])
+    for _, p in ipairs(ns.CRAFTS) do NavButton(p) end
+    function tabs:Update(isOn)
+        for _, b in ipairs(self.buttons) do
+            local on = isOn(b.key)
+            b.on = on
+            b.mark:SetShown(on)
+            if on then
+                b:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1)
+                b.text:SetTextColor(P.text[1], P.text[2], P.text[3])
+            else
+                b:SetBackdropColor(0, 0, 0, 0)
+                b.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+            end
+            local rank = b.key ~= "all" and FG:Skill(b.key)
+            b.rank:SetText(rank and tostring(rank) or "")
+        end
+    end
+    self.tabGroups = { tabs }
+    self.navBottom = y
+
+    -- Session statistics at the bottom of the column
+    local session = Box(nav, "input")
+    session:SetPoint("BOTTOMLEFT", 10, 10)
+    session:SetPoint("BOTTOMRIGHT", -10, 10)
+    session:SetHeight(64)
+    session.title = Text(session, 11, MUTED)
+    session.title:SetPoint("TOPLEFT", 10, -8)
+    session.title:SetText(L["Session"]:upper())
+    session.text = Text(session, 13)
+    session.text:SetPoint("TOPLEFT", 10, -24)
+    session.text:SetPoint("RIGHT", -8, 0)
+    session.money = Text(session, 13)
+    session.money:SetPoint("TOPLEFT", 10, -42)
+    session.money:SetPoint("RIGHT", -8, 0)
+    session.multi = true
+    self.session = session
+    return nav
+end
+
+-- Right column of the "two sidebars" theme: continent, display and vendor faction filters
+function Window:CreateSide(f)
+    local side = Box(f, "header")
+    side:SetPoint("TOPRIGHT")
+    side:SetPoint("BOTTOMRIGHT")
+    side:SetWidth(SIDE_W)
+    local y = 16
+    for _, g in ipairs({ self.conts, self.chips, self.facs }) do
+        g:SetParent(side)
+        g:ClearAllPoints()
+        g:SetPoint("TOPLEFT", 10, -y)
+        g:SetPoint("RIGHT", side, "RIGHT", -10, 0)
+        y = y + g:GetHeight() + 14
+    end
+    return side
+end
+
+---------------------------------------------------------------------------
+-- Construction
+---------------------------------------------------------------------------
+function Window:Create()
+    FONT = ns.Font()
+    local layout = ns.Layout()
+    self.layout = layout
+    local f = Box(UIParent, "win", nil, ns.db.profile.window.alpha)
+    _G.FieldGuideFrame = f
+    self.frame = f
+    f:SetSize(W, H)
+    f:SetFrameStrata("MEDIUM")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        Window:PinTopLeft()
+    end)
+    if not tContains(UISpecialFrames, "FieldGuideFrame") then tinsert(UISpecialFrames, "FieldGuideFrame") end
+    f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    f.bg:SetPoint("TOPLEFT", 1, -1)
+    f.bg:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.bg:SetColorTexture(P.win[1], P.win[2], P.win[3], 1)
 
     -- Filters saved per character (faction defaults to the player's own)
     local saved = ns.db.char.filters
@@ -404,21 +649,130 @@ function Window:Create()
     state.tab, state.cont = saved.tab or "all", saved.cont or "all"
     state.harv, state.grey, state.myZone = saved.harv or false, saved.grey or false, saved.myZone or false
     state.sel = saved.sel
-    self.facs = SegGroup(bar, {
-        { key = "all", label = L["All"], tip = L["All factions"] },
+
+    -- Filters: segmented buttons in the toolbar, or vertical lists in the right column
+    local twoBars = layout == "sidebar2"
+    local Group = twoBars and function(parent, title, items, onClick) return VList(parent, title, items, onClick) end
+        or function(parent, _, items, onClick, isToggle) return SegGroup(parent, items, onClick, isToggle) end
+    local filterParent = f
+    self.conts = Group(filterParent, L["Continent"], {
+        { key = "all", label = twoBars and L["All continents"] or L["All"], tip = not twoBars and L["All continents"] or nil },
+        { key = "EK", label = twoBars and ns.ZoneName(ns.Data.EASTERN_ID) or L["East"], tip = not twoBars and ns.ZoneName(ns.Data.EASTERN_ID) or nil },
+        { key = "KA", label = ns.ZoneName(ns.Data.KALIMDOR_ID) },
+    }, function(k) state.cont = k Window:Refresh() end)
+    self.chips = Group(filterParent, L["Show"], {
+        { key = "harv", label = L["Harvestable"], tip = L["Harvestable_tip"] },
+        { key = "grey", label = L["No grey"], tip = L["No grey_tip"] },
+        { key = "myZone", label = L["My zone"], tip = function()
+            local z = ns.CurrentZone()
+            return L["My zone_tip"]:format(z and ns.ZoneName(z) or "?")
+        end },
+    }, function(k) state[k] = not state[k] Window:Refresh() end, true)
+    self.facs = Group(filterParent, L["Vendor faction"], {
+        { key = "all", label = twoBars and L["All factions"] or L["All"], tip = not twoBars and L["All factions"] or nil },
         { key = "Alliance", label = FACTION_ALLIANCE or "Alliance" },
         { key = "Horde", label = FACTION_HORDE or "Horde" },
     }, function(k) state.faction = k Window:Refresh(true) end)
-    self.barItems = { search, self.tabs, self.conts, self.chips, self.facs }
+
+    -- Columns: navigation on the left (sidebar themes), filters on the right (two sidebars)
+    local nav = layout ~= "classic" and self:CreateNav(f) or nil
+    local side = twoBars and self:CreateSide(f) or nil
+    self.navW, self.sideW = nav and NAV_W or 0, side and SIDE_W or 0
+    local main = CreateFrame("Frame", nil, f)
+    self.main = main
+    main:SetPoint("TOPLEFT", f, "TOPLEFT", self.navW, 0)
+    main:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -self.sideW, 0)
+
+    local top
+    if layout == "classic" then
+        -- Header: logo, title, version, session, options, close
+        local header = Box(main, "header")
+        header:SetPoint("TOPLEFT")
+        header:SetPoint("TOPRIGHT")
+        header:SetHeight(36)
+        local icon = header:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(22, 22)
+        icon:SetPoint("LEFT", 8, 0)
+        icon:SetTexture(MEDIA .. "Logo")
+        local title = Text(header, 18)
+        self.title = title
+        title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+        title:SetText("Field" .. HEX.accent .. "Guide|r " .. HEX.muted .. "- " .. L["Field guide"] .. "|r")
+        -- Version in a smaller font, on the title baseline
+        local version = Text(header, 11, P.dim)
+        self.version = version
+        version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
+        version:SetText("v" .. ns.VERSION)
+        local close, opt = HeaderButtons(header, f)
+        close:SetPoint("RIGHT", -6, 0)
+        local session = Box(header, "input")
+        session:SetHeight(26)
+        session:SetPoint("RIGHT", opt, "LEFT", -8, 0)
+        session.text = Text(session, 13, MUTED)
+        session.text:SetPoint("LEFT", 10, 0)
+        self.session = session
+        top = header
+    end
+
+    -- Toolbar
+    local bar = CreateFrame("Frame", nil, main)
+    if top then
+        bar:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, 0)
+        bar:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, 0)
+    else
+        bar:SetPoint("TOPLEFT")
+        bar:SetPoint("TOPRIGHT")
+    end
+    bar:SetHeight(48)
+    self.bar = bar
+    local line = bar:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
+    line:SetHeight(1)
+
+    if layout == "classic" then
+        self.searchBox = SearchBox(bar, 200, 32)
+        local gatherItems, craftItems = {}, {}
+        for _, t in ipairs(GATHER_TABS) do gatherItems[#gatherItems + 1] = { key = t[1], label = L[t[2]] } end
+        for _, p in ipairs(ns.CRAFTS) do craftItems[#craftItems + 1] = { key = p, label = L["PROF_" .. p] } end
+        local tabs = SegGroup(bar, gatherItems, function(k) Window:OpenTab(k) end)
+        local craftTabs = SegGroup(bar, craftItems, function(k) Window:OpenTab(k) end)
+        self.tabGroups = { tabs, craftTabs }
+        for _, g in ipairs({ self.conts, self.chips, self.facs }) do g:SetParent(bar) end
+        self.barItems = { self.searchBox, tabs, craftTabs, self.conts, self.chips, self.facs }
+        self.barReserve = 0
+    else
+        -- Title of the open tab, then the filters (sidebar) and the header buttons on the right
+        local head = CreateFrame("Frame", nil, bar)
+        head:SetHeight(32)
+        head.text = Text(head, 17)
+        head.text:SetPoint("LEFT", 2, 0)
+        self.barTitle = head
+        local close = HeaderButtons(bar, f)
+        close:SetPoint("TOPRIGHT", -GAP, -(BAR_PAD + 3))
+        self.barItems = { head }
+        if not twoBars then
+            for _, g in ipairs({ self.conts, self.chips, self.facs }) do
+                g:SetParent(bar)
+                self.barItems[#self.barItems + 1] = g
+            end
+        end
+        self.barReserve = 64
+        self:SetBarTitle()
+    end
+
+    self.tabs = self.tabGroups[1]
 
     -- Default width: whole toolbar on one line (long labels in some languages)
-    local full = GAP
+    local full = GAP + self.barReserve
     for _, item in ipairs(self.barItems) do full = full + item:GetWidth() + GAP end
-    W = math.max(W, math.ceil(full))
+    W = math.max(W, math.ceil(full) + self.navW + self.sideW)
     self.minW = W
     -- Narrowest width: list + a usable detail panel, or the widest toolbar element
     local minW = MIN_W
-    for _, item in ipairs(self.barItems) do minW = math.max(minW, math.ceil(item:GetWidth() + 2 * GAP)) end
+    for _, item in ipairs(self.barItems) do minW = math.max(minW, math.ceil(item:GetWidth() + 2 * GAP + self.barReserve)) end
+    minW = minW + self.navW + self.sideW
     local saved = ns.db.profile.window
     f:SetSize(math.max(minW, saved.w or W), math.max(MIN_H, saved.h or H))
     f:SetResizable(true)
@@ -430,29 +784,30 @@ function Window:Create()
         f:SetMaxResize(MAX_W, MAX_H)
     end
 
-    -- Progression strip
-    local prog = Box(f, 0.08, 0.08, 0.08, 1)
+    -- Progression strip: one card per learned profession (gathering, then crafting)
+    local prog = Box(main, "strip")
     prog:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, 0)
     prog:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, 0)
     prog:SetHeight(104)
     self.prog = prog
     self.cards = {}
-    for i, prof in ipairs(ns.PROFS) do
-        local c = Box(prog, 0.12, 0.12, 0.12, 1)
+    for _, prof in ipairs(ns.ALLPROFS) do
+        local c = Box(prog, "card")
+        c.isCraft = ns.IS_CRAFT[prof]
         c:SetHeight(CARD_H)
         c.name = Text(c, 14)
         c.name:SetPoint("TOPLEFT", 10, -8)
         c.name:SetText(L["PROF_" .. prof])
         c.level = Text(c, 13, MUTED, "RIGHT")
         c.level:SetPoint("TOPRIGHT", -10, -9)
-        c.barBg = Box(c, 0.05, 0.05, 0.05, 1)
+        c.barBg = Box(c, "input")
         c.barBg:SetPoint("TOPLEFT", 10, -28)
         c.barBg:SetPoint("TOPRIGHT", -10, -28)
         c.barBg:SetHeight(6)
         c.bar = c.barBg:CreateTexture(nil, "ARTWORK")
         c.bar:SetPoint("TOPLEFT", 1, -1)
         c.bar:SetHeight(4)
-        -- Next target: name on one line, zone (clickable) on the next
+        -- Next target (gathering) or next recipe to buy (crafting): name, then its zone
         c.target = Text(c, 13)
         c.target:SetPoint("TOPLEFT", 10, -40)
         c.target:SetPoint("RIGHT", -10, 0)
@@ -472,16 +827,32 @@ function Window:Create()
         c.targetBtn:SetPoint("RIGHT", -6, 0)
         c.targetBtn:SetHeight(30)
         c.targetBtn:SetScript("OnClick", function(self)
+            -- Trainer of the next rank: map pin
+            local pin = self.pin
+            if pin then
+                Window:PinStatus(pin[2], pin[3], pin[4], ns.PlacePin(pin[2], pin[3], pin[4], pin[1], self.purpose))
+                return
+            end
             if not self.res then return end
             Window:Select(self.res)
-            if self.mapID then Window:ShowZonePoints(self.res, self.mapID) end
+            if self.mapID and not c.isCraft then Window:ShowZonePoints(self.res, self.mapID) end
         end)
         c.targetBtn:SetScript("OnEnter", function(self)
+            if self.pin then
+                c.zone.text:SetTextColor(A[1], A[2], A[3])
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:AddLine(self.purpose, 1, 1, 1, true)
+                GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(self.pin[1], ns.ZoneName(self.pin[2]), self.pin[3], self.pin[4]), P.text[1], P.text[2], P.text[3])
+                GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
+                GameTooltip:Show()
+                return
+            end
             if not self.res then return end
             c.zone.text:SetTextColor(A[1], A[2], A[3])
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(ns.Data:Name(self.res), 1, 1, 1)
-            GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], 0.64, 0.64, 0.64, true)
+            GameTooltip:AddLine(EntryName(self.res), 1, 1, 1)
+            GameTooltip:AddLine(c.isCraft and L["Click to open its sheet."]
+                or L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
             GameTooltip:Show()
         end)
         c.targetBtn:SetScript("OnLeave", function()
@@ -500,11 +871,11 @@ function Window:Create()
             local loc = self.loc
             if loc then Window:PinStatus(loc[2], loc[3], loc[4], ns.PlacePin(loc[2], loc[3], loc[4], loc[1], self.purpose)) end
         end)
-        -- Clickable reminder: "Artisan :" stays blue, the rest looks like the zone line (grey, accent on hover)
+        -- Clickable reminder: "Artisan :" stays coloured, the rest looks like the zone line (grey, accent on hover)
         function c.alertBtn:Render(hover)
             if not self.loc then return end
-            local rest = hover and ("|cff%02x%02x%02x"):format(A[1] * 255, A[2] * 255, A[3] * 255) or "|cffa3a3a3"
-            c.alert:SetText("|cff7dc4f5" .. self.prefix .. "|r" .. rest .. self.rest .. "|r")
+            local rest = hover and HEX.accent or HEX.muted
+            c.alert:SetText(HEX.light .. self.prefix .. "|r" .. rest .. self.rest .. "|r")
         end
         c.alertBtn:SetScript("OnEnter", function(self)
             self:Render(true)
@@ -524,11 +895,12 @@ function Window:Create()
             GameTooltip:Show()
         end)
         c:SetScript("OnLeave", GameTooltip_Hide)
+        c:Hide()
         self.cards[prof] = c
     end
 
     -- Footer
-    local footer = Box(f, 0.07, 0.07, 0.07, 1)
+    local footer = Box(main, "header")
     footer:SetPoint("BOTTOMLEFT")
     footer:SetPoint("BOTTOMRIGHT")
     footer:SetHeight(24)
@@ -545,19 +917,19 @@ function Window:Create()
     sb.text:SetPoint("LEFT", 16, 0)
     sb:SetScript("OnClick", function() ns.SpawnMap:Toggle() end)
     sb:SetScript("OnEnter", function(self) self.text:SetTextColor(A[1], A[2], A[3]) end)
-    sb:SetScript("OnLeave", function(self) self.text:SetTextColor(0.95, 0.95, 0.95) end)
+    sb:SetScript("OnLeave", function(self) self.text:SetTextColor(P.text[1], P.text[2], P.text[3]) end)
     sb:Hide()
     self.statusText = Text(footer, 12, A, "RIGHT")
-    self.statusText:SetPoint("RIGHT", -24, 0) -- clear of the resize grip
+    self.statusText:SetPoint("RIGHT", side and -6 or -24, 0) -- clear of the resize grip
 
     -- List
-    local listBg = CreateFrame("Frame", nil, f)
+    local listBg = CreateFrame("Frame", nil, main)
     listBg:SetPoint("TOPLEFT", prog, "BOTTOMLEFT", 0, 0)
     listBg:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, 0)
     listBg:SetWidth(ns.db.profile.window.listW or LIST_W)
     self.listBg = listBg
     local sep = listBg:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(0, 0, 0, 1)
+    sep:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
     sep:SetPoint("TOPRIGHT")
     sep:SetPoint("BOTTOMRIGHT")
     sep:SetWidth(1)
@@ -567,10 +939,12 @@ function Window:Create()
     self.rows = {}
     self.empty = Text(listBg, 13, MUTED)
     self.empty:SetPoint("TOPLEFT", 12, -14)
+    self.empty:SetPoint("RIGHT", -12, 0)
+    self.empty:SetWordWrap(true)
     self.empty:SetText(L["No results with these filters."])
 
     -- Splitter: drag the list's right border to change its width
-    local split = CreateFrame("Button", nil, f)
+    local split = CreateFrame("Button", nil, main)
     split:SetPoint("TOPLEFT", listBg, "TOPRIGHT", -3, 0)
     split:SetPoint("BOTTOMLEFT", listBg, "BOTTOMRIGHT", -3, 0)
     split:SetWidth(7)
@@ -609,7 +983,7 @@ function Window:Create()
     split:SetScript("OnMouseUp", StopSplit)
 
     -- Detail
-    self.detail = ScrollArea(f)
+    self.detail = ScrollArea(main)
     self.detail:SetPoint("TOPLEFT", listBg, "TOPRIGHT", 0, -1)
     self.detail:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", -2, 1)
 
@@ -671,6 +1045,48 @@ function Window:Create()
     FG:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() if f:IsShown() then Window:Refresh() end end)
 end
 
+-- New theme: the window is built again with the new palette and layout, no interface reload
+function Window:Rebuild()
+    local old = self.frame
+    if not old then return end
+    local shown = old:IsShown()
+    self:PinTopLeft()
+    old:SetScript("OnShow", nil)
+    old:SetScript("OnHide", nil)
+    old:SetScript("OnSizeChanged", nil)
+    old:Hide()
+    old:ClearAllPoints()
+    -- Widgets kept by the old window (pooled detail widgets, list headers, layout-specific parts)
+    wipe(pools)
+    self.frame, self.title, self.version, self.barTitle, self.session = nil, nil, nil, nil, nil
+    self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
+    self:Create()
+    if shown then self.frame:Show() end
+end
+
+-- Title of the open tab in the toolbar (sidebar themes)
+function Window:SetBarTitle()
+    local head = self.barTitle
+    if not head then return end
+    head.text:SetText(TabLabel(state.tab))
+    local w = math.ceil(head.text:GetStringWidth() or 80) + 8
+    if w ~= head.w then
+        head.w = w
+        head:SetWidth(w)
+        return true
+    end
+end
+
+-- Open a profession tab (filters kept, selection reset to the first entry)
+function Window:OpenTab(key)
+    if state.tab == key then return end
+    state.tab = key
+    state.sel = nil
+    state.status = nil
+    self:Refresh()
+end
+
+
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
@@ -688,16 +1104,15 @@ local function CreateRow(parent)
     b.req = Text(b, 13, MUTED, "RIGHT")
     b.req:SetPoint("RIGHT", -12, 0)
     local line = b:CreateTexture(nil, "BORDER")
-    line:SetColorTexture(0, 0, 0, 1)
+    line:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
     line:SetPoint("BOTTOMLEFT")
     line:SetPoint("BOTTOMRIGHT")
     line:SetHeight(1)
-    b:SetScript("OnEnter", function(self) if not self.selected then self:SetBackdropColor(0.15, 0.15, 0.15, 1) end end)
+    b:SetScript("OnEnter", function(self) if not self.selected then self:SetBackdropColor(P.hover[1], P.hover[2], P.hover[3], 1) end end)
     b:SetScript("OnLeave", function(self) if not self.selected then self:SetBackdropColor(0, 0, 0, 0) end end)
     return b
 end
 
-local DOT = { herb = { 0.25, 0.75, 0.25 }, ore = { 0.79, 0.64, 0.29 }, skin = { 0.75, 0.48, 0.29 }, fish = { 0.23, 0.63, 0.91 } }
 
 ---------------------------------------------------------------------------
 -- Detail
@@ -710,7 +1125,7 @@ local function SectionTitle(parent, y, text)
 end
 
 local function NewChip(parent)
-    local b = Box(parent, 0.13, 0.13, 0.13, 1, "Button")
+    local b = Box(parent, "box", "Button")
     b:SetHeight(24)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(16, 16)
@@ -729,26 +1144,39 @@ local function NewChip(parent)
 end
 
 local function NewInfoRow(parent)
-    local b = Box(parent, 0.13, 0.13, 0.13, 1)
+    local b = Box(parent, "box")
     b:SetHeight(26)
     b.left = Text(b, 13)
     b.left:SetPoint("LEFT", 10, 0)
-    b.right = Text(b, 13, { 0.82, 0.82, 0.82 }, "RIGHT")
+    b.right = Text(b, 13, P.text, "RIGHT")
     b.right:SetPoint("RIGHT", -10, 0)
     b.right:SetPoint("LEFT", b.left, "RIGHT", 12, 0)
     return b
 end
 
 local function NewRecipeRow(parent)
-    local b = Box(parent, 0.13, 0.13, 0.13, 1, "Button")
+    local b = Box(parent, "box", "Button")
     b:SetHeight(28)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(20, 20)
     b.icon:SetPoint("LEFT", 6, 0)
     b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.link = Text(b, 12, A, "RIGHT")
+    b.link:SetPoint("RIGHT", -10, 0)
     b.name = Text(b, 14)
+    b.name:SetWordWrap(true)
     b.name:SetPoint("LEFT", 32, 0)
-    b.name:SetPoint("RIGHT", -8, 0)
+    -- Height from the text: long names wrap instead of being cut. Returns the row height.
+    function b:Fit()
+        local lw = (self.link:GetText() or "") ~= "" and (math.ceil(self.link:GetStringWidth() or 0) + 18) or 10
+        self.name:SetWidth(math.max(40, self:GetWidth() - 32 - lw))
+        self.name:SetHeight(0)
+        local h = math.ceil(self.name:GetStringHeight() or 14)
+        self.name:SetHeight(h)
+        self:SetHeight(math.max(28, h + 12))
+        return self:GetHeight()
+    end
+    b:SetScript("OnClick", function(self) if self.go then self.go() end end)
     b:SetScript("OnEnter", function(self)
         self:SetBackdropBorderColor(A[1], A[2], A[3], 1)
         if self.itemID then
@@ -758,7 +1186,7 @@ local function NewRecipeRow(parent)
         end
     end)
     b:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(0, 0, 0, 1)
+        self:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1)
         GameTooltip:Hide()
     end)
     return b
@@ -771,22 +1199,31 @@ local function NewVendorRow(parent)
     b:SetBackdropColor(0, 0, 0, 0)
     b:SetHeight(22)
     b.map = Icon(b, "Map", 13, A)
-    b.map:SetPoint("LEFT", 2, 0)
+    b.map:SetPoint("TOPLEFT", 2, -4)
     b.text = Text(b, 13)
-    b.text:SetPoint("LEFT", 22, 0)
-    b.text:SetPoint("RIGHT", -6, 0)
+    b.text:SetWordWrap(true)
+    b.text:SetPoint("TOPLEFT", 22, -4)
+    -- Height from the text: long lines wrap instead of being cut. Returns the row height.
+    function b:Fit()
+        self.text:SetWidth(math.max(40, self:GetWidth() - 28))
+        self.text:SetHeight(0)
+        local h = math.ceil(self.text:GetStringHeight() or 14)
+        self.text:SetHeight(h)
+        self:SetHeight(math.max(22, h + 8))
+        return self:GetHeight()
+    end
     b:SetScript("OnClick", function(self)
         if self.mapID and self.x then
             Window:PinStatus(self.mapID, self.x, self.y, ns.PlacePin(self.mapID, self.x, self.y, self.label, self.purpose))
         end
     end)
-    b:SetScript("OnEnter", function(self) self:SetBackdropColor(0.15, 0.15, 0.15, 1) end)
+    b:SetScript("OnEnter", function(self) self:SetBackdropColor(P.hover[1], P.hover[2], P.hover[3], 1) end)
     b:SetScript("OnLeave", function(self) self:SetBackdropColor(0, 0, 0, 0) end)
     return b
 end
 
 local function NewStat(parent)
-    local b = Box(parent, 0.13, 0.13, 0.13, 1)
+    local b = Box(parent, "box")
     b:SetHeight(50)
     b.label = Text(b, 12, MUTED)
     b.label:SetPoint("TOPLEFT", 10, -7)
@@ -797,14 +1234,22 @@ local function NewStat(parent)
 end
 
 local function NewZone(parent)
-    local b = Box(parent, 0.13, 0.13, 0.13, 1, "Button")
+    local b = Box(parent, "box", "Button")
     b:SetHeight(38)
     b.name = Text(b, 14)
     b.name:SetPoint("TOPLEFT", 10, -5)
     b.name:SetPoint("RIGHT", -30, 0)
     b.info = Text(b, 12, MUTED)
+    b.info:SetWordWrap(true)
     b.info:SetPoint("TOPLEFT", 10, -21)
-    b.info:SetPoint("RIGHT", -30, 0)
+    -- Height needed by the text (long lines wrap)
+    function b:Needed()
+        self.info:SetWidth(math.max(40, self:GetWidth() - 40))
+        self.info:SetHeight(0)
+        local h = math.ceil(self.info:GetStringHeight() or 12)
+        self.info:SetHeight(h)
+        return math.max(38, 21 + h + 6)
+    end
     b.map = Icon(b, "Map", 16, A)
     b.map:SetPoint("RIGHT", -10, 0)
     b:SetScript("OnClick", function(self)
@@ -821,7 +1266,7 @@ local function NewZone(parent)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function(self)
-        if not self.active then self:SetBackdropBorderColor(0, 0, 0, 1) end
+        if not self.active then self:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1) end
         GameTooltip:Hide()
     end)
     return b
@@ -853,6 +1298,13 @@ function Window:BuildDetail(r)
     if not r then content:SetHeight(1) self.detail:UpdateThumb() return end
     local cw = self.detail:GetWidth() - 32
     local y = 14
+    if r.craft then
+        y = self:BuildRecipeDetail(r, content, cw, y)
+        content:SetHeight(y + 10)
+        self.detail:SetVerticalScroll(0)
+        self.detail:UpdateThumb()
+        return
+    end
 
     -- Points on the world map are shown per zone: counts for the zone boxes
     local SM = ns.SpawnMap
@@ -862,16 +1314,21 @@ function Window:BuildDetail(r)
     local rank, max, mod = FG:Skill(r.type)
     local eff = FG:EffSkill(r.type)
     local band = r.mobs and "orange" or (r.loot and "grey") or ns.Band(r.req, eff, ns.Data:Thresholds(r))
-    local col = r.loot and { 0.95, 0.95, 0.95 } or ns.BAND[band]
+    local col = r.loot and P.text or ns.BAND[band]
 
     local typeFs = Acquire("title", function() return Text(content, 12, MUTED) end)
     typeFs:SetPoint("TOPLEFT", 16, -y)
     typeFs:SetText(L["PROF_" .. r.type]:upper())
     local nameFs = Acquire("bigname", function() return Text(content, 22) end)
     nameFs:SetPoint("TOPLEFT", 16, -(y + 16))
+    nameFs:SetWordWrap(true)
+    nameFs:SetWidth(cw)
+    nameFs:SetHeight(0)
     nameFs:SetText(EntryName(r))
     nameFs:SetTextColor(col[1], col[2], col[3])
-    y = y + 52
+    local nh = math.ceil(nameFs:GetStringHeight() or 24)
+    nameFs:SetHeight(nh)
+    y = y + 24 + nh + 4
 
     -- Points on the world map: what is shown (with a link to hide it), or how to show it
     if byMap then
@@ -887,14 +1344,13 @@ function Window:BuildDetail(r)
             f.btn.text = Text(f.btn, 12)
             f.btn.text:SetPoint("RIGHT")
             f.btn:SetScript("OnEnter", function(b) b.text:SetTextColor(A[1], A[2], A[3]) end)
-            f.btn:SetScript("OnLeave", function(b) b.text:SetTextColor(0.95, 0.95, 0.95) end)
+            f.btn:SetScript("OnLeave", function(b) b.text:SetTextColor(P.text[1], P.text[2], P.text[3]) end)
             f.btn:SetScript("OnClick", function(b)
                 if b.mapID then Window:ShowZonePoints(b.res, b.mapID) else Window:HideZonePoints(b.res) end
             end)
             f.text = Text(f, 12, A)
             f.text:SetWordWrap(true)
             f.text:SetPoint("TOPLEFT", 18, 0)
-            f.text:SetPoint("RIGHT", f.btn, "LEFT", -10, 0)
             return f
         end)
         line:SetPoint("TOPLEFT", 16, -y)
@@ -929,10 +1385,14 @@ function Window:BuildDetail(r)
             line.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
             line.btn:Hide()
         end
-        line.btn.text:SetTextColor(0.95, 0.95, 0.95)
+        line.btn.text:SetTextColor(P.text[1], P.text[2], P.text[3])
         line.btn:SetWidth(line.btn:IsShown() and ((line.btn.text:GetStringWidth() or 60) + 4) or 1)
         line.icon:SetAlpha(showing and 1 or 0.5)
+        -- Explicit width and height: the text wraps on as many lines as it needs
+        line.text:SetWidth(cw - 18 - (line.btn:IsShown() and (line.btn:GetWidth() + 10) or 0))
+        line.text:SetHeight(0)
         local h = math.max(16, math.ceil(line.text:GetStringHeight() or 14))
+        line.text:SetHeight(h)
         line:SetHeight(h)
         y = y + h + 10
     end
@@ -973,7 +1433,7 @@ function Window:BuildDetail(r)
     -- Stats
     local stats = {
         { L["Required skill"], r.loot and L["None needed"] or tostring(r.req), r.loot and MUTED or col },
-        { L["Your level"], rank and (rank .. "/" .. max .. ((mod and mod > 0) and (" |cff40c040+" .. mod .. "|r") or "")) or L["Not learned"], { 0.95, 0.95, 0.95 } },
+        { L["Your level"], rank and (rank .. "/" .. max .. ((mod and mod > 0) and (" |cff40c040+" .. mod .. "|r") or "")) or L["Not learned"], P.text },
         { L["Skill points"], L["GAIN_" .. band], col },
     }
     local cols, sw = Grid(cw, #stats, 130)
@@ -1003,11 +1463,10 @@ function Window:BuildDetail(r)
             chip.itemID = it[1]
             chip.icon:SetTexture(ns.GetItemIcon(it[1]))
             local text = name or ("#" .. it[1])
-            if it[2] then text = text .. " |cffa3a3a3(" .. L["rare"] .. ")|r" end
+            if it[2] then text = text .. " " .. HEX.muted .. "(" .. L["rare"] .. ")|r" end
             chip.text:SetText(text)
-            local r1, g1, b1 = 1, 1, 1
-            if quality and GetItemQualityColor then r1, g1, b1 = GetItemQualityColor(quality) end
-            chip.text:SetTextColor(r1, g1, b1)
+            local qc = ns.QualityColor(quality) or P.text
+            chip.text:SetTextColor(qc[1], qc[2], qc[3])
             local w = math.ceil(chip.text:GetStringWidth()) + 34
             if x > 0 and x + w > cw then x = 0 y = y + 28 end
             chip:SetWidth(w)
@@ -1015,6 +1474,48 @@ function Window:BuildDetail(r)
             x = x + w + 6
         end
         y = y + 36
+    end
+
+    -- Recipes of your professions that use it (read from your profession windows)
+    local used = {}
+    if not r.mobs then
+        local ids = {}
+        if r.item then ids[#ids + 1] = r.item end
+        for _, id in ipairs(r.extra or {}) do ids[#ids + 1] = id end
+        for _, id in ipairs(r.gives or {}) do ids[#ids + 1] = id end
+        local byProf, order = {}, {}
+        for _, id in ipairs(ids) do
+            for _, u in ipairs(ns.Crafts:UsedIn(id)) do
+                local list = byProf[u[1]]
+                if not list then list = {} byProf[u[1]] = list order[#order + 1] = u[1] end
+                list[u[2]] = true
+            end
+        end
+        for _, prof in ipairs(order) do
+            local names = {}
+            for n in pairs(byProf[prof]) do names[#names + 1] = n end
+            table.sort(names)
+            used[#used + 1] = { prof, names }
+        end
+    end
+    if #used > 0 then
+        y = SectionTitle(content, y, L["Used by your professions"])
+        for _, u in ipairs(used) do
+            local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+            row:SetPoint("TOPLEFT", 16, -y)
+            row:SetWidth(cw)
+            row.itemID = nil
+            row.icon:SetTexture(nil)
+            local d = DOT[u[1]] or MUTED
+            row.icon:SetColorTexture(d[1], d[2], d[3], 1)
+            row.icon:SetSize(8, 8)
+            row.name:SetText(HEX.text .. L["PROF_" .. u[1]] .. "|r  " .. HEX.muted .. table.concat(u[2], ", ") .. "|r")
+            row.link:SetText(L["Open in %s"]:format(L["PROF_" .. u[1]]) .. " \194\187")
+            local prof = u[1]
+            row.go = function() Window:OpenTab(prof) end
+            y = y + row:Fit() + 4
+        end
+        y = y + 4
     end
 
     -- Vendor-only items: where to buy them
@@ -1027,9 +1528,9 @@ function Window:BuildDetail(r)
             row.mapID, row.x, row.y = v[2], v[3], v[4]
             row.label = v[1] or L["Vendor"]
             row.purpose = L["Sells %s"]:format(EntryName(r))
-            local coords = v[3] and ("  |cfff2f2f2" .. ("%.1f, %.1f"):format(v[3], v[4]) .. "|r") or ""
-            row.text:SetText("|cfff2f2f2" .. (v[1] or L["Vendor"]) .. "|r  |cffa3a3a3" .. ns.ZoneName(v[2]) .. "|r" .. coords)
-            y = y + 24
+            local coords = v[3] and ("  " .. HEX.text .. ("%.1f, %.1f"):format(v[3], v[4]) .. "|r") or ""
+            row.text:SetText(HEX.text .. (v[1] or L["Vendor"]) .. "|r  " .. HEX.muted .. ns.ZoneName(v[2]) .. "|r" .. coords)
+            y = y + row:Fit() + 2
         end
         y = y + 8
     end
@@ -1045,9 +1546,14 @@ function Window:BuildDetail(r)
             local name = ns.GetItemInfo(rec.item)
             if name and not rec.isRecipe then name = L["Recipe: %s"]:format(name) end
             head.itemID = rec.item
+            head.icon:SetSize(20, 20)
             head.icon:SetTexture(ns.GetItemIcon(rec.item))
             head.name:SetText("|cff1eff00" .. (name or ("#" .. rec.item)) .. "|r")
-            y = y + 32
+            -- The recipe has its own sheet in the Cooking tab
+            local entry = r.recipeEntry
+            head.go = entry and function() Window:Select(entry) end or nil
+            head.link:SetText(entry and L["Open in %s"]:format(L["PROF_cook"]) .. " \194\187" or "")
+            y = y + head:Fit() + 4
             local mine = state.faction ~= "all" and state.faction or UnitFactionGroup("player")
             local order = { own = {}, neutral = {}, other = {} }
             for _, v in ipairs(rec.vendors or {}) do
@@ -1083,10 +1589,10 @@ function Window:BuildDetail(r)
                     row.label, row.purpose = v[1], L["Sells %s"]:format(recipeName)
                 end
                 local fac = v[3] and (v[3] == "Horde" and (FACTION_HORDE or "Horde") or (FACTION_ALLIANCE or "Alliance")) or nil
-                local c = v[4] and "|cff7a7a7a" or "|cfff2f2f2"
-                local coords = v[5] and ("  |cfff2f2f2" .. ("%.1f, %.1f"):format(v[5], v[6]) .. "|r") or ""
-                row.text:SetText(c .. v[1] .. "|r  |cffa3a3a3" .. ns.ZoneName(v[2]) .. (fac and (" · " .. fac) or "") .. "|r" .. coords)
-                y = y + 24
+                local c = v[4] and HEX.dim or HEX.text
+                local coords = v[5] and ("  " .. HEX.text .. ("%.1f, %.1f"):format(v[5], v[6]) .. "|r") or ""
+                row.text:SetText(c .. v[1] .. "|r  " .. HEX.muted .. ns.ZoneName(v[2]) .. (fac and (" · " .. fac) or "") .. "|r" .. coords)
+                y = y + row:Fit() + 2
             end
         end
         if r.source and r.source.trainer == "alchemy" then
@@ -1120,7 +1626,7 @@ function Window:BuildDetail(r)
             local name = inst and ((C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(inst[1]) or {}).name or inst[2]) or ""
             local who = w[2] and (rawget(L, "BOSS_" .. w[2]) or w[2]) or ""
             row.left:SetText(name ~= "" and name or who)
-            row.right:SetText((name ~= "" and who or "") .. (w[3] and ("  |cffa3a3a3" .. L["Req"] .. " " .. w[3] .. "|r") or ""))
+            row.right:SetText((name ~= "" and who or "") .. (w[3] and ("  " .. HEX.muted .. L["Req"] .. " " .. w[3] .. "|r") or ""))
             y = y + 30
         end
         y = y + 4
@@ -1184,6 +1690,7 @@ function Window:BuildDetail(r)
             end
         end
         local zcols, zw = Grid(cw, 2, 200)
+        local rowBoxes, rowH = {}, 38
         for i, id in ipairs(zones) do
             local b = Acquire("zone", function() return NewZone(content) end)
             local col2 = (i - 1) % zcols
@@ -1209,7 +1716,7 @@ function Window:BuildDetail(r)
                 if n then info = info .. "  ·  " .. L["%d spawn points"]:format(n) end
             end
             -- No known point in this zone: say so instead of a silent, unclickable box
-            if byMap and not byMap[id] then info = info .. "  ·  |cff7a7a7a" .. L["no known point"] .. "|r" end
+            if byMap and not byMap[id] then info = info .. "  ·  " .. HEX.dim .. L["no known point"] .. "|r" end
             b.info:SetText(info)
             -- Zones with points: click shows them on the world map (only this zone)
             b.res = r
@@ -1218,8 +1725,15 @@ function Window:BuildDetail(r)
             b:EnableMouse(b.clickable and true or false)
             b.map:SetShown(b.clickable and true or false)
             b.map:SetAlpha(b.active and 1 or 0.6)
-            b:SetBackdropBorderColor(b.active and A[1] or 0, b.active and A[2] or 0, b.active and A[3] or 0, 1)
-            if col2 == zcols - 1 or i == #zones then y = y + 44 end
+            b:SetBackdropBorderColor(b.active and A[1] or P.border[1], b.active and A[2] or P.border[2], b.active and A[3] or P.border[3], 1)
+            -- Boxes of a line share the height of the tallest one
+            rowBoxes[#rowBoxes + 1] = b
+            rowH = math.max(rowH, b:Needed())
+            if col2 == zcols - 1 or i == #zones then
+                for _, rb in ipairs(rowBoxes) do rb:SetHeight(rowH) end
+                y = y + rowH + 6
+                rowBoxes, rowH = {}, 38
+            end
         end
     end
     y = y + 10
@@ -1227,6 +1741,213 @@ function Window:BuildDetail(r)
     content:SetHeight(y)
     self.detail:SetVerticalScroll(0)
     self.detail:UpdateThumb()
+end
+
+-- Recipe sheet (crafting tabs): status, where to get it, ingredients to gather
+function Window:BuildRecipeDetail(r, content, cw, y)
+    local C = ns.Crafts
+    local _, col = RecipeBand(r)
+    local known = C:IsKnown(r)
+    local rank, max = FG:Skill(r.type)
+
+    local typeFs = Acquire("title", function() return Text(content, 12, MUTED) end)
+    typeFs:SetPoint("TOPLEFT", 16, -y)
+    typeFs:SetText(L["PROF_" .. r.type]:upper())
+    local nameFs = Acquire("bigname", function() return Text(content, 22) end)
+    nameFs:SetPoint("TOPLEFT", 16, -(y + 16))
+    nameFs:SetWordWrap(true)
+    nameFs:SetWidth(cw)
+    nameFs:SetHeight(0)
+    nameFs:SetText(EntryName(r))
+    local qc = QualityColor(r)
+    nameFs:SetTextColor(qc[1], qc[2], qc[3])
+    local nh = math.ceil(nameFs:GetStringHeight() or 24)
+    nameFs:SetHeight(nh)
+    y = y + 24 + nh + 4
+
+    local status = (known and L["Known"]) or (known == false and L["Not known"]) or "?"
+    local stats = {
+        { L["Required skill"], (r.req or 0) > 0 and tostring(r.req) or "?", (r.req or 0) > 0 and col or MUTED },
+        { L["Your level"], rank and (rank .. "/" .. max) or L["Not learned"], P.text },
+        { L["Recipe"], status, known and ns.BAND.grey or (known == false and ns.BAND.green or MUTED) },
+    }
+    -- Skill-up colours from the game: orange, yellow, green, grey thresholds
+    if r.levels then stats[#stats + 1] = { L["Skill-ups"], LevelsText(r.levels), P.text } end
+    local cols, sw = Grid(cw, #stats, 130)
+    for i, s in ipairs(stats) do
+        local b = Acquire("stat", function() return NewStat(content) end)
+        local c, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        b:SetPoint("TOPLEFT", 16 + c * (sw + 8), -(y + row * 58))
+        b:SetWidth(sw)
+        b.label:SetText(s[1])
+        b.value:SetText(s[2])
+        b.value:SetTextColor(s[3][1], s[3][2], s[3][3])
+    end
+    y = y + math.ceil(#stats / cols) * 58 + 4
+
+    -- The recipe item itself (tooltip on hover)
+    local head = Acquire("recipe", function() return NewRecipeRow(content) end)
+    head:SetPoint("TOPLEFT", 16, -y)
+    head:SetWidth(cw)
+    head.itemID = r.item
+    head.go = nil
+    head.link:SetText("")
+    head.icon:SetSize(20, 20)
+    head.icon:SetTexture(ns.GetItemIcon(r.item))
+    head.name:SetText(ns.Hex(QualityColor(r)) .. EntryName(r) .. "|r")
+    y = y + head:Fit() + 8
+
+    local function Hint(text, indent)
+        local hint = Acquire("hint", function() local t = Text(content, 12, MUTED) t:SetWordWrap(true) return t end)
+        hint:SetPoint("TOPLEFT", indent or 16, -y)
+        hint:SetWidth(cw - ((indent or 16) - 16))
+        hint:SetText(text)
+        y = y + math.max(18, math.ceil(hint:GetStringHeight() or 14) + 6)
+    end
+
+    -- Where to get it: vendors (player's faction first), then drops and world objects
+    y = SectionTitle(content, y, L["Where to get it"])
+    local vendors, hidden = C:Vendors(r, state.faction)
+    local recipeName = EntryName(r)
+    local mine = UnitFactionGroup("player")
+    local quests, drops = C:Recorded(r, "quests"), C:Recorded(r, "drops")
+
+    -- Kinds of source first (catalogue + what was recorded in game)
+    local SOURCE = { V = "Vendor", D = "Drop", C = "Chest", Q = "Quest", F = "Fishing", P = "Pickpocketing",
+        E = "Crafted by an engineer", G = "Gift to returning engineers" }
+    local kindsText = {}
+    local kinds = C:SourceKinds(r)
+    for k in kinds:gmatch(".") do if SOURCE[k] then kindsText[#kindsText + 1] = L[SOURCE[k]] end end
+    Hint(HEX.text .. L["Sources"] .. ns.COLON .. "|r" .. (#kindsText > 0 and table.concat(kindsText, ", ") or L["not known yet"]), 28)
+
+    -- One line with a map pin, and an optional detail line under it
+    local function SourceRow(text, mapID, x, yy, label, purpose, detail)
+        local row = Acquire("vendor", function() return NewVendorRow(content) end)
+        row:SetPoint("TOPLEFT", 28, -y)
+        row:SetWidth(cw - 12)
+        row.mapID, row.x, row.y = mapID, x, yy
+        row.label, row.purpose = label, purpose
+        row.map:SetAlpha((mapID and x) and 1 or 0.3)
+        row.text:SetText(text)
+        y = y + row:Fit()
+        if detail and detail ~= "" then
+            local info = Acquire("hint", function() local t = Text(content, 12, MUTED) t:SetWordWrap(true) return t end)
+            info:SetPoint("TOPLEFT", 50, -y)
+            info:SetWidth(cw - 34)
+            info:SetText(detail)
+            y = y + math.max(18, math.ceil(info:GetStringHeight() or 14) + 4)
+        end
+        y = y + 2
+    end
+    local function Where(mapID, x, yy)
+        return HEX.muted .. (mapID and ns.ZoneName(mapID) or "?") .. "|r" .. (x and ("  " .. HEX.text .. ("%.1f, %.1f"):format(x, yy) .. "|r") or "")
+    end
+    local function FactionName(f) return f and (f == "Horde" and (FACTION_HORDE or "Horde") or (FACTION_ALLIANCE or "Alliance")) or nil end
+
+    -- Vendors (player's faction first), with what was read there: price, limited stock, date of the visit
+    for _, v in ipairs(vendors) do
+        local fac = FactionName(v.faction)
+        local c = (v.faction and v.faction ~= mine) and HEX.dim or HEX.text
+        local parts = {}
+        if v.recorded then
+            if v.price and v.price > 0 then parts[#parts + 1] = ns.FormatMoney(v.price) end
+            if v.limited then parts[#parts + 1] = L["Limited stock"] end
+            if v.seen then parts[#parts + 1] = L["Seen on %s"]:format(date("%d/%m/%Y", v.seen)) end
+        end
+        SourceRow(c .. v.name .. "|r  " .. HEX.muted .. (v.map and ns.ZoneName(v.map) or "?") .. (fac and (" · " .. fac) or "") .. "|r"
+            .. (v.x and ("  " .. HEX.text .. ("%.1f, %.1f"):format(v.x, v.y) .. "|r") or ""),
+            v.map, v.x, v.y, v.name, L["Sells %s"]:format(recipeName), table.concat(parts, "  ·  "))
+    end
+    if hidden > 0 then Hint(L["%d vendors of the other faction (Vendor faction filter)."]:format(hidden), 28) end
+    -- Quests that gave or offered it (recorded in game)
+    for _, q in ipairs(quests) do
+        local info = q[2]
+        local fac = FactionName(info.faction)
+        local detail = {}
+        if info.npc then detail[#detail + 1] = L["Given by %s"]:format(info.npc) end
+        if fac then detail[#detail + 1] = fac end
+        if info.minLevel and info.minLevel > 0 then detail[#detail + 1] = L["Level %s"]:format(info.minLevel) end
+        SourceRow(HEX.text .. L["Quest"] .. ns.COLON .. q[1] .. "|r  " .. Where(info.map, info.x, info.y),
+            info.map, info.x, info.y, info.npc or q[1], L["Quest"] .. ns.COLON .. q[1], table.concat(detail, " · "))
+    end
+    -- Monsters and objects that dropped it (recorded in game)
+    for _, d in ipairs(drops) do
+        local info = d[2]
+        local detail = {}
+        if info.chance and info.chance > 0 then detail[#detail + 1] = ("%s%%"):format(info.chance) end
+        if info.lo and info.lo > 0 then detail[#detail + 1] = L["Level %s"]:format(info.lo == info.hi and info.lo or (info.lo .. "-" .. info.hi)) end
+        if info.seen then detail[#detail + 1] = L["Seen on %s"]:format(date("%d/%m/%Y", info.seen)) end
+        SourceRow(HEX.text .. (info.object and (L["Chest"] .. ns.COLON .. d[1]) or (L["Drop"] .. ns.COLON .. d[1])) .. "|r  " .. Where(info.map, info.x, info.y),
+            info.map, info.x, info.y, d[1], L["Drops %s"]:format(recipeName), table.concat(detail, " · "))
+    end
+    -- World drop: too many monsters to list
+    local dn, lo, hi = C:WorldDrop(r)
+    if dn then
+        Hint(HEX.text .. L["World drop"] .. ns.COLON .. "|r" .. L["%d monsters, level %d to %d"]:format(dn, lo, hi), 28)
+    end
+    if r.drop then
+        SourceRow(HEX.text .. L["Rare drop"] .. "|r  " .. Where(r.drop), r.drop, nil, nil)
+    end
+    if r.object then
+        local o = r.object
+        SourceRow(HEX.text .. L["Found in the world"] .. "|r  " .. Where(o.map, o.x, o.y), o.map, o.x, o.y, recipeName, L["Found in the world"])
+    end
+    -- What is still missing, and how FieldGuide learns it
+    if kinds:find("V", 1, true) and #vendors == 0 and hidden == 0 then
+        Hint(L["Sold by a vendor not visited yet: FieldGuide records it when you open their window."], 28)
+    end
+    if kinds:find("Q", 1, true) and #quests == 0 then
+        Hint(L["Quest not recorded yet: FieldGuide records it when a quest offers this recipe."], 28)
+    end
+    if (kinds:find("D", 1, true) or kinds:find("C", 1, true)) and #drops == 0 and not (r.drop or r.object or dn) then
+        Hint(L["Drop not recorded yet: FieldGuide records the monster or chest when you loot this recipe."], 28)
+    end
+    y = y + 8
+
+    -- Reagents of the craft: the gathered ones link back to their gathering sheet
+    local reagents = r.reagents or {}
+    if #reagents > 0 then
+        y = SectionTitle(content, y, L["Reagents"])
+        for i = 1, #reagents, 2 do
+            local id, count = reagents[i], reagents[i + 1]
+            local res = ns.Crafts.GatherResource(id)
+            local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+            row:SetPoint("TOPLEFT", 16, -y)
+            row:SetWidth(cw)
+            row.itemID = id
+            row.icon:SetSize(20, 20)
+            row.icon:SetTexture(ns.GetItemIcon(id))
+            row.name:SetText(HEX.muted .. count .. " x|r " .. HEX.text .. (ns.GetItemInfo(id) or ("#" .. id)) .. "|r")
+            if res then
+                row.link:SetText(L["View in %s"]:format(L["PROF_" .. res.type]) .. " \194\187")
+                row.go = function() Window:Select(res) end
+            end
+            y = y + row:Fit() + 4
+        end
+        y = y + 4
+    elseif r.from and #r.from > 0 then
+        -- Recipes without catalogue data (fishing recipes): the fish to catch
+        y = SectionTitle(content, y, L["Ingredients to gather"])
+        for _, key in ipairs(r.from) do
+            local res = ns.Data.byKey[key]
+            if res then
+                local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+                row:SetPoint("TOPLEFT", 16, -y)
+                row:SetWidth(cw)
+                row.itemID = res.item
+                row.icon:SetSize(20, 20)
+                row.icon:SetTexture(res.item and ns.GetItemIcon(res.item))
+                row.name:SetText(HEX.text .. ns.Data:Name(res) .. "|r")
+                row.link:SetText(L["View in %s"]:format(L["PROF_" .. res.type]) .. " \194\187")
+                row.go = function() Window:Select(res) end
+                y = y + row:Fit() + 4
+            end
+        end
+        y = y + 4
+    end
+
+    Hint(L["RECIPE_LEARN_HINT"])
+    return y
 end
 
 -- Nat Pagle quest fish: status, fishing spot with a map pin, quest giver
@@ -1243,8 +1964,8 @@ function Window:BuildQuestDetail(r, content, cw, y, rank, max)
     local status = done and L["Completed"] or (onQuest and L["In progress"] or L["Not taken"])
     local stats = {
         { L["Required skill"], tostring(r.req), ns.BAND[ns.Band(r.req, rank)] },
-        { L["Quest status"], status, done and { 0.25, 0.75, 0.25 } or (onQuest and { 0.95, 0.95, 0.95 } or MUTED) },
-        { L["Caught"], ("%d/%d"):format(caught, total), caught == total and { 0.25, 0.75, 0.25 } or { 0.95, 0.95, 0.95 } },
+        { L["Quest status"], status, done and { 0.25, 0.75, 0.25 } or (onQuest and P.text or MUTED) },
+        { L["Caught"], ("%d/%d"):format(caught, total), caught == total and { 0.25, 0.75, 0.25 } or P.text },
     }
     local cols, sw = Grid(cw, #stats, 130)
     for i, s in ipairs(stats) do
@@ -1265,9 +1986,9 @@ function Window:BuildQuestDetail(r, content, cw, y, rank, max)
         row.mapID, row.x, row.y = map, x, yy
         row.label = label
         row.purpose = purpose
-        row.text:SetText("|cfff2f2f2" .. label .. "|r  |cffa3a3a3" .. ns.ZoneName(map) .. "|r  |cfff2f2f2"
+        row.text:SetText(HEX.text .. label .. "|r  " .. HEX.muted .. ns.ZoneName(map) .. "|r  " .. HEX.text
             .. ("%.1f, %.1f"):format(x, yy) .. "|r")
-        y = y + 24
+        y = y + row:Fit() + 2
     end
     local function Hint(text)
         local hint = Acquire("hint", function() local t = Text(content, 12, MUTED) t:SetWordWrap(true) return t end)
@@ -1291,10 +2012,15 @@ end
 ---------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------
+-- Width of the central column (window minus the sidebars)
+function Window:MainWidth()
+    return self.frame:GetWidth() - (self.navW or 0) - (self.sideW or 0)
+end
+
 -- Flow the toolbar elements onto as many lines as the window width needs
 function Window:LayoutBar()
     if not self.barItems then return end
-    local maxW = self.frame:GetWidth() - 2 * GAP
+    local maxW = self:MainWidth() - 2 * GAP - (self.barReserve or 0)
     local x, y, lineH = 0, 0, 32
     for _, item in ipairs(self.barItems) do
         local w = item:GetWidth()
@@ -1306,13 +2032,13 @@ function Window:LayoutBar()
     self.bar:SetHeight(BAR_PAD + y + lineH + BAR_PAD)
 end
 
--- Header: drop the subtitle, then the session box, when the title would overlap them
+-- Header (classic theme): drop the subtitle, then the session box, when the title would overlap them
 function Window:LayoutHeader()
     if not self.title then return end
-    local short = "Field|cff3aa0e8Guide|r"
-    local full = short .. " |cffa3a3a3- " .. L["Field guide"] .. "|r"
+    local short = "Field" .. HEX.accent .. "Guide|r"
+    local full = short .. " " .. HEX.muted .. "- " .. L["Field guide"] .. "|r"
     self.title:SetText(full)
-    local free = self.frame:GetWidth() - 110
+    local free = self:MainWidth() - 110
     local sessionOn = ns.db.profile.window.session
     local sw = (sessionOn and self.session:GetWidth() or 0) + (self.version:GetStringWidth() or 0) + 6
     if self.title:GetStringWidth() + sw > free then
@@ -1326,7 +2052,7 @@ end
 -- List column width: at least 180, and leaves the detail panel at least 320 wide
 local LIST_MIN, DETAIL_MIN = 180, 320
 function Window:ClampListWidth(w)
-    local maxW = math.max(LIST_MIN, self.frame:GetWidth() - DETAIL_MIN)
+    local maxW = math.max(LIST_MIN, self:MainWidth() - DETAIL_MIN)
     return math.floor(math.max(LIST_MIN, math.min(w, maxW)) + 0.5)
 end
 
@@ -1340,43 +2066,142 @@ function Window:Layout()
     self:LayoutCards()
 end
 
--- Spread the four progression cards over the window width (4, 2 or 1 per line)
+-- Professions shown as cards: the learned ones only (gathering first, then crafting)
+local function LearnedProfs()
+    local out = {}
+    for _, p in ipairs(ns.ALLPROFS) do
+        if FG:Skill(p) then out[#out + 1] = p end
+    end
+    return out
+end
+
+-- Spread the progression cards over the width, as evenly as possible (no lonely card on a line)
 function Window:LayoutCards()
     if not self.cards then return end
-    local n = #ns.PROFS
-    local cols, cw = Grid(self.frame:GetWidth() - 2 * GAP, n, CARD_MIN)
-    if cols == 3 then cols, cw = Grid(self.frame:GetWidth() - 2 * GAP, 2, CARD_MIN) end -- avoid a lonely card
+    local learned = LearnedProfs()
+    for _, c in pairs(self.cards) do c:Hide() end
+    local n = #learned
+    if n == 0 then
+        self.prog:SetHeight(1)
+        self.prog:SetAlpha(0)
+        return
+    end
+    self.prog:SetAlpha(1)
+    local width = self:MainWidth() - 2 * GAP
+    local cols = Grid(width, n, CARD_MIN)
     local rows = math.ceil(n / cols)
+    cols = math.ceil(n / rows)
+    local _, cw = Grid(width, cols, 1)
     self.prog:SetHeight(8 + rows * CARD_H + (rows - 1) * 8 + 8)
-    for i, prof in ipairs(ns.PROFS) do
+    for i, prof in ipairs(learned) do
         local c = self.cards[prof]
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", GAP + col * (cw + 8), -(8 + row * (CARD_H + 8)))
         c:SetWidth(cw)
+        c:Show()
         c.barW = cw - 22
         local rank, max = FG:Skill(prof)
         if rank then c.bar:SetWidth(math.max(1, c.barW * rank / math.max(1, max))) end
     end
 end
 
+-- Crafting card: next recipe to buy for this faction, with its first vendor's zone
+-- Colour code of a craft's difficulty at the current skill (dim when unknown)
+local function CraftDiffHex(x, prof)
+    local diff = ns.Crafts.Difficulty(x.levels, (FG:Skill(prof)))
+    return diff and ("|c" .. ns.BAND[diff][4]) or HEX.dim
+end
+
+local function UpdateCraftCard(c, prof)
+    local r = ns.Crafts:NextRecipe(prof)
+    local step, loc = ns.Crafts:TrainerStep(prof)
+    c.alert:SetText("")
+    c.alertBtn.loc = nil
+    c.targetBtn.pin, c.targetBtn.res, c.targetBtn.mapID = nil, nil, nil
+    local function RecipeName(x)
+        if x.trainer then return x.name end
+        return EntryName(x)
+    end
+    local recipeLine = r and (HEX.muted .. L["Next recipe"] .. ns.COLON .. "|r" .. (r.trainer and HEX.text or ns.Hex(QualityColor(r)))
+        .. RecipeName(r) .. "|r" .. ((r.req or 0) > 0 and (CraftDiffHex(r, prof) .. " (" .. r.req .. ")|r") or ""))
+    if step then
+        -- Skill cap reached: the next rank comes first (trainer or quest, with a map pin)
+        -- "Next rank: Artisan", the trainer and zone on the line under it (full text in the tooltip)
+        local cut = step:find(":", 1, true)
+        local rankName = cut and step:sub(1, cut - 1):gsub("%s+$", "") or step
+        c.target:SetText(HEX.muted .. L["Next rank"] .. ns.COLON .. "|r" .. HEX.light .. rankName .. "|r")
+        c.targetBtn.pin, c.targetBtn.purpose = loc, L["PROF_" .. prof] .. " - " .. step
+        c.targetBtn:SetShown(loc ~= nil)
+        c.zone.text:SetText(loc and (loc[1] .. " · " .. ns.ZoneName(loc[2])) or "")
+        c.zone:SetShown(loc ~= nil)
+        c.tipLines[#c.tipLines + 1] = { step, A[1], A[2], A[3] }
+        if recipeLine then
+            c.alert:SetText(recipeLine)
+            c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), P.text[1], P.text[2], P.text[3] }
+        end
+    elseif r and r.trainer then
+        -- Taught by the profession trainers
+        c.target:SetText(recipeLine)
+        c.zone.text:SetText(L["At your profession trainer"])
+        c.zone:Show()
+        c.targetBtn:Hide()
+        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. r.name .. " (" .. r.req .. ")", P.text[1], P.text[2], P.text[3] }
+        c.tipLines[#c.tipLines + 1] = { L["At your profession trainer"], MUTED[1], MUTED[2], MUTED[3] }
+    elseif r then
+        local v = ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
+        c.target:SetText(recipeLine)
+        c.targetBtn.res, c.targetBtn.mapID = r, v and v.map
+        c.targetBtn:Show()
+        c.zone.text:SetText(v and v.map and (v.name .. " · " .. ns.ZoneName(v.map)) or L["Vendor not visited yet"])
+        c.zone:Show()
+        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. EntryName(r), P.text[1], P.text[2], P.text[3] }
+    else
+        c.target:SetText(HEX.muted .. L["Next recipe"] .. ns.COLON .. L["none"] .. "|r")
+        c.zone:Hide()
+        c.targetBtn:Hide()
+    end
+    -- Trainer recipes are only compared once the profession window was opened
+    if not ns.Crafts:WindowRead(prof) then
+        c.tipLines[#c.tipLines + 1] = { L["Open your profession window once so trainer recipes are taken into account."], MUTED[1], MUTED[2], MUTED[3] }
+    end
+    local n, known = ns.Crafts:Count(prof)
+    if n > 0 then
+        if c.alert:GetText() == "" or c.alert:GetText() == nil then
+            c.alert:SetText(L["%d of %d recorded recipes known"]:format(known, n))
+            c.alert:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+        end
+        c.tipLines[#c.tipLines + 1] = { L["%d of %d recorded recipes known"]:format(known, n), MUTED[1], MUTED[2], MUTED[3] }
+    end
+end
+
 function Window:UpdateProgression()
-    for _, prof in ipairs(ns.PROFS) do
+    for _, prof in ipairs(ns.ALLPROFS) do
         local c = self.cards[prof]
         local rank, max = FG:Skill(prof)
         c.tipLines = {}
         c.zone.mapID = nil
+        c.targetBtn.pin = nil
         if rank then
-            c.name:SetTextColor(0.95, 0.95, 0.95)
+            c.name:SetTextColor(P.text[1], P.text[2], P.text[3])
             c.level:SetText(rank .. "/" .. max)
             c.barBg:Show()
-            c.bar:SetWidth(math.max(1, c.barW * rank / math.max(1, max)))
+            c.bar:SetWidth(math.max(1, (c.barW or 100) * rank / math.max(1, max)))
             if rank >= max then c.bar:SetColorTexture(1, 0.5, 0.25, 1) else c.bar:SetColorTexture(AD[1], AD[2], AD[3], 1) end
+        end
+        if not rank then
+            c.target:SetText("")
+            c.zone:Hide()
+            c.targetBtn.res = nil
+            c.targetBtn:Hide()
+        elseif c.isCraft then
+            UpdateCraftCard(c, prof)
+        else
             local t = ns.Tracker:NextTarget(prof)
             if t then
                 local b = ns.Band(t.req, FG:EffSkill(prof), ns.Data:Thresholds(t))
                 local zone = ns.Tracker:BestZone(t)
-                c.target:SetText("|cffa3a3a3" .. L["Next target"] .. ns.COLON .. "|r" .. ns.Colorize(ns.Data:Name(t), b))
+                c.target:SetText(HEX.muted .. L["Next target"] .. ns.COLON .. "|r" .. ns.Colorize(ns.Data:Name(t), b))
                 c.zone.mapID = zone
                 c.targetBtn.res, c.targetBtn.mapID = t, zone
                 c.targetBtn:Show()
@@ -1384,47 +2209,41 @@ function Window:UpdateProgression()
                 c.zone:SetShown(zone ~= nil)
                 c.tipLines[#c.tipLines + 1] = { L["Next target"] .. ns.COLON .. ns.Data:Name(t) .. (zone and (" (" .. ns.ZoneName(zone) .. ")") or ""), 0.9, 0.9, 0.9 }
             else
-                c.target:SetText("|cffa3a3a3" .. L["Next target"] .. ns.COLON .. L["none"] .. "|r")
+                c.target:SetText(HEX.muted .. L["Next target"] .. ns.COLON .. L["none"] .. "|r")
                 c.zone:Hide()
                 c.targetBtn.res = nil
                 c.targetBtn:Hide()
             end
-        else
-            c.name:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
-            c.level:SetText(L["Not learned"])
-            c.barBg:Hide()
-            c.target:SetText("")
-            c.zone:Hide()
-            c.targetBtn.res = nil
-            c.targetBtn:Hide()
         end
-        local alerts = {}
-        local tool = ns.Tracker:MissingTool(prof)
-        if tool then alerts[#alerts + 1] = { L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"), 1, 0.54, 0.54 } end
-        local trainer, loc = ns.Tracker:TrainerText(prof)
-        if trainer then alerts[#alerts + 1] = { trainer, 0.49, 0.77, 0.96, loc = loc } end
-        local first = alerts[1]
-        c.alertBtn.loc = nil
-        if first then
-            c.alert:SetText(first[1])
-            c.alert:SetTextColor(first[2], first[3], first[4])
-            if first.loc then
-                -- Split after the first colon: "Artisan :" | " quête de Nat Pagle..."
-                local cut = first[1]:find(":", 1, true)
-                c.alertBtn.loc = first.loc
-                c.alertBtn.purpose = L["PROF_" .. prof] .. " - " .. first[1]
-                c.alertBtn.prefix = cut and first[1]:sub(1, cut) or ""
-                c.alertBtn.rest = cut and first[1]:sub(cut + 1) or first[1]
-                c.alertBtn:Render(c.alertBtn:IsMouseOver())
+        if rank and not c.isCraft then
+            local alerts = {}
+            local tool = ns.Tracker:MissingTool(prof)
+            if tool then alerts[#alerts + 1] = { L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"), 1, 0.54, 0.54 } end
+            local trainer, loc = ns.Tracker:TrainerText(prof)
+            if trainer then alerts[#alerts + 1] = { trainer, A[1], A[2], A[3], loc = loc } end
+            local first = alerts[1]
+            c.alertBtn.loc = nil
+            if first then
+                c.alert:SetText(first[1])
+                c.alert:SetTextColor(first[2], first[3], first[4])
+                if first.loc then
+                    -- Split after the first colon: "Artisan :" | " quête de Nat Pagle..."
+                    local cut = first[1]:find(":", 1, true)
+                    c.alertBtn.loc = first.loc
+                    c.alertBtn.purpose = L["PROF_" .. prof] .. " - " .. first[1]
+                    c.alertBtn.prefix = cut and first[1]:sub(1, cut) or ""
+                    c.alertBtn.rest = cut and first[1]:sub(cut + 1) or first[1]
+                    c.alertBtn:Render(c.alertBtn:IsMouseOver())
+                end
+            else
+                c.alert:SetText("")
             end
-        else
-            c.alert:SetText("")
-        end
-        for _, a in ipairs(alerts) do
-            c.tipLines[#c.tipLines + 1] = a
-            if a.loc then
-                c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(a.loc[1], ns.ZoneName(a.loc[2]), a.loc[3], a.loc[4]), 0.95, 0.95, 0.95 }
-                c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], 0.64, 0.64, 0.64 }
+            for _, a in ipairs(alerts) do
+                c.tipLines[#c.tipLines + 1] = a
+                if a.loc then
+                    c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(a.loc[1], ns.ZoneName(a.loc[2]), a.loc[3], a.loc[4]), P.text[1], P.text[2], P.text[3] }
+                    c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3] }
+                end
             end
         end
     end
@@ -1517,7 +2336,13 @@ function Window:UpdateSession()
     local show = ns.db.profile.window.session
     self.session:SetShown(show)
     if not show then return end
-    self.session.text:SetText(("%s   |cfff2f2f2%s|r   |cff40c040%s|r   %s"):format(
+    if self.session.multi then
+        -- Sidebar: gathers and points on one line, value on the next
+        self.session.text:SetText(("%s   |cff40c040%s|r"):format(L["%d gathers"]:format(s.gathers), L["+%d points"]:format(s.points)))
+        self.session.money:SetText(ns.FormatMoney(s.value))
+        return
+    end
+    self.session.text:SetText(("%s   " .. HEX.text .. "%s|r   |cff40c040%s|r   %s"):format(
         L["Session"], L["%d gathers"]:format(s.gathers), L["+%d points"]:format(s.points), ns.FormatMoney(s.value)))
     self.session:SetWidth(math.ceil(self.session.text:GetStringWidth()) + 20)
     self:LayoutHeader()
@@ -1528,8 +2353,8 @@ function Window:Refresh(forceDetail)
     local f = self.frame
     f:SetScale(ns.db.profile.window.scale)
     local alpha = ns.db.profile.window.alpha
-    f:SetBackdropColor(0.1, 0.1, 0.1, alpha)
-    f.bg:SetColorTexture(0.1, 0.1, 0.1, alpha)
+    f:SetBackdropColor(P.win[1], P.win[2], P.win[3], alpha)
+    f.bg:SetColorTexture(P.win[1], P.win[2], P.win[3], alpha)
 
     local sv = ns.db.char.filters
     if sv then
@@ -1537,7 +2362,9 @@ function Window:Refresh(forceDetail)
         sv.harv, sv.grey, sv.myZone, sv.sel = state.harv, state.grey, state.myZone, state.sel
     end
 
-    self.tabs:Update(function(k) return state.tab == k end)
+    if ns.IS_CRAFT[state.tab] then ns.Crafts:Preload(state.tab) end
+    for _, g in ipairs(self.tabGroups) do g:Update(function(k) return state.tab == k end) end
+    if self:SetBarTitle() then self:LayoutBar() end
     self.conts:Update(function(k) return state.cont == k end)
     self.chips:Update(function(k) return state[k] end)
     self.facs:Update(function(k) return state.faction == k end)
@@ -1579,16 +2406,29 @@ function Window:Refresh(forceDetail)
         row:SetPoint("TOPLEFT", 0, -y)
         y = y + ROW_H
         row:SetPoint("RIGHT", child, "RIGHT", -6, 0)
-        local rank = FG:EffSkill(r.type)
-        local band = (r.mobs or r.loot) and "grey" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
-        local c = r.loot and { 0.95, 0.95, 0.95 } or ns.BAND[band]
-        local d = DOT[r.type]
+        local c, reqText, reqColor
+        if r.craft then
+            local _
+            _, reqColor = RecipeBand(r)
+            c = QualityColor(r)
+            -- Recipes already known are dimmed
+            if ns.Crafts:IsKnown(r) then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
+            reqText = (r.req or 0) > 0 and r.req or ""
+        else
+            local rank = FG:EffSkill(r.type)
+            local band = (r.mobs or r.loot) and "grey" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
+            c = r.loot and P.text or ns.BAND[band]
+            reqText = (r.mobs or r.loot) and "" or r.req
+        end
+        local d = DOT[r.type] or MUTED
         row.dot:SetVertexColor(d[1], d[2], d[3], 1)
         row.name:SetText(EntryName(r))
         row.name:SetTextColor(c[1], c[2], c[3])
-        row.req:SetText((r.mobs or r.loot) and "" or r.req)
+        row.req:SetText(reqText)
+        reqColor = reqColor or MUTED
+        row.req:SetTextColor(reqColor[1], reqColor[2], reqColor[3])
         row.selected = (r == sel)
-        if row.selected then row:SetBackdropColor(0.09, 0.23, 0.33, 1) else row:SetBackdropColor(0, 0, 0, 0) end
+        if row.selected then row:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1) else row:SetBackdropColor(0, 0, 0, 0) end
         row:SetScript("OnClick", function()
             state.sel = r.key
             state.status = nil
@@ -1599,11 +2439,14 @@ function Window:Refresh(forceDetail)
     for i = #list + 1, #self.rows do self.rows[i]:Hide() end
     child:SetHeight(math.max(1, y))
     self.list:UpdateThumb()
+    self.empty:SetText(ns.IS_CRAFT[state.tab] and ns.Crafts:Count(state.tab) == 0 and L["No recipe known yet for this profession. Open the vendors who sell recipes: FieldGuide records them."]
+        or L["No results with these filters."])
     self.empty:SetShown(#list == 0)
 
     self.count:SetText(L["%d results"]:format(#list))
     self:UpdateFooter()
     self:UpdateSession()
+    self:LayoutCards()
     self:UpdateProgression()
     if forceDetail or self.lastSel ~= state.sel then self:BuildDetail(sel) end
     self.lastSel = state.sel
@@ -1620,7 +2463,7 @@ function Window:NewGroupHeader(parent)
     line:SetPoint("RIGHT", -12, 0)
     line:SetHeight(1)
     local under = h:CreateTexture(nil, "BORDER")
-    under:SetColorTexture(0, 0, 0, 1)
+    under:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
     under:SetPoint("BOTTOMLEFT")
     under:SetPoint("BOTTOMRIGHT")
     under:SetHeight(1)

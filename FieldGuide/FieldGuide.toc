@@ -3,6 +3,7 @@
 ## Notes: Gathering field guide: skill tooltips, zones, progression, fishing and alerts.
 ## Notes-frFR: Guide de terrain pour la récolte : info-bulles de compétence, zones, progression, pêche et alertes.
 ## Author: Emzime
+## X-License: GPL-3.0
 ## Version: 1.0.0
 ## SavedVariables: FieldGuideDB
 ## OptionalDeps: ElvUI, Auctionator
@@ -26,6 +27,21 @@ Modules\Data.lua
 Modules\Spawns.lua
 Modules\SpawnsQuest.lua
 Modules\SpawnMap.lua
+Modules\CraftsData.lua
+Modules\CraftsForever.lua
+Modules\CraftsForeverUses.lua
+Modules\CraftsLevels.lua
+Modules\CraftsWorld.lua
+Modules\CraftsWorld_deDE.lua
+Modules\CraftsWorld_esES.lua
+Modules\CraftsWorld_esMX.lua
+Modules\CraftsWorld_frFR.lua
+Modules\CraftsWorld_koKR.lua
+Modules\CraftsWorld_ptBR.lua
+Modules\CraftsWorld_ruRU.lua
+Modules\CraftsWorld_zhCN.lua
+Modules\CraftsWorld_zhTW.lua
+Modules\Crafts.lua
 Modules\Tooltip.lua
 Modules\Alerts.lua
 Modules\Tracker.lua

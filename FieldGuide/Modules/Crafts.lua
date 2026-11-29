@@ -1,0 +1,830 @@
+-- FieldGuide - crafting professions: where to get recipes, patterns, formulas and plans
+-- Sources: the recipe catalogue (CraftsData.lua, from LibCrafts-1.0), the cooking recipes of the
+-- fishing data, the vendors read in game (every merchant window the player opens), and the
+-- recipes and reagents read from the profession windows.
+local _, ns = ...
+local L, FG = ns.L, ns.FG
+
+local Crafts = {}
+ns.Crafts = Crafts
+
+-- Recipe item subclass (item class 9) -> profession
+local SUBCLASS = { [1] = "lw", [2] = "tail", [3] = "eng", [4] = "bs", [5] = "cook", [6] = "alch", [7] = "fa", [8] = "ench" }
+local RECIPE_CLASS = (Enum and Enum.ItemClass and Enum.ItemClass.Recipe) or 9
+
+local entries = {}      -- [recipeItemID] = entry in ns.Data.Resources
+local knownCache = {}   -- [recipeItemID] = true / false (cleared when a recipe is learned)
+local usedStatic = {}   -- [reagentItemID] = { [prof] = { [craftSpellID] = true } }
+local preloaded = {}    -- [prof] = true once its recipe items were requested
+local trainerCrafts = {} -- [prof] = { { spell, req }, ... } recipes taught by the profession trainers
+
+---------------------------------------------------------------------------
+-- Entries
+---------------------------------------------------------------------------
+-- One list entry per recipe item; vendors = static ones { name, mapID, faction, x, y }
+local function Entry(itemID, prof)
+    local r = entries[itemID]
+    if r then return r end
+    r = { key = "rec_" .. itemID, type = prof, craft = true, item = itemID, req = 0, vendors = {}, from = {}, zones = {}, sources = "" }
+    entries[itemID] = r
+    ns.Data.Resources[#ns.Data.Resources + 1] = r
+    ns.Data.byKey[r.key] = r
+    return r
+end
+
+-- Ask the client for the recipe items of a profession (names, tooltips), once
+function Crafts:Preload(prof)
+    if preloaded[prof] or not (C_Item and C_Item.RequestLoadItemDataByID) then return end
+    preloaded[prof] = true
+    for id, r in pairs(entries) do
+        if r.type == prof then C_Item.RequestLoadItemDataByID(id) end
+    end
+end
+
+---------------------------------------------------------------------------
+-- World data (cMaNGOS classic-db): vendors, quests, drops and chests of every recipe
+---------------------------------------------------------------------------
+local FACTION_KEY = { A = "Alliance", H = "Horde" }
+local CONTINENT = { [0] = 1415, [1] = 1414 } -- Eastern Kingdoms, Kalimdor
+local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+
+local function World(r) return ns.CRAFT_WORLD and ns.CRAFT_WORLD[r.item] end
+
+-- Name of an NPC ("n"), quest ("q") or object ("o") of the world data, in the client's language when known
+local function WName(kind, id)
+    local t = ns.WORLD_NAMES and ns.WORLD_NAMES[kind]
+    return t and t[id] or ("#" .. id)
+end
+
+-- Point stored at index i of a record: zone map, x, y (guessed from rectangles), then the world position.
+-- In game, the client says which zone the world position really is in (borders), cached in the record.
+local function Point(t, i, guessOnly)
+    if t._z then return t._z, t._x, t._y end
+    local ui, x, y, inst, wx, wy = t[i], t[i + 1], t[i + 2], t[i + 3], t[i + 4], t[i + 5]
+    if guessOnly then return ui, x, y end
+    local cont = CONTINENT[inst]
+    if HBD and cont and C_Map and C_Map.GetMapInfoAtPosition and (wx ~= 0 or wy ~= 0) then
+        local cx, cy = HBD:GetZoneCoordinatesFromWorld(wy, wx, cont)
+        local info = cx and C_Map.GetMapInfoAtPosition(cont, cx, cy)
+        if info and info.mapID and info.mapID ~= cont then
+            local zx, zy = HBD:GetZoneCoordinatesFromWorld(wy, wx, info.mapID)
+            if zx then ui, x, y = info.mapID, math.floor(zx * 1000 + 0.5) / 10, math.floor(zy * 1000 + 0.5) / 10 end
+        end
+    end
+    t._z, t._x, t._y = ui, x, y
+    return ui, x, y
+end
+Crafts.Point = Point
+
+-- Quest title in the client's language when the client knows the quest, else the English one
+local function QuestTitle(id, english)
+    if GetLocale() == "enUS" or GetLocale() == "enGB" or (ns.WORLD_NAMES and english ~= ("#" .. id)) then
+        -- The names file of the client's language already has it (else the English title)
+        if GetLocale() ~= "enUS" and GetLocale() ~= "enGB" and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+            local t = C_QuestLog.GetTitleForQuestID(id)
+            if t and t ~= "" then return t end
+        end
+        return english
+    end
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local t = C_QuestLog.GetTitleForQuestID(id)
+        if t and t ~= "" then return t end
+        if C_QuestLog.RequestLoadQuestByID then C_QuestLog.RequestLoadQuestByID(id) end
+    end
+    return english
+end
+
+-- Monsters dropping it when it is a world drop (too many to list): count and level range
+function Crafts:WorldDrop(r)
+    local w = World(r)
+    if w and w.dn and w.dn > #(w.d or {}) then return w.dn, w.dl[1], w.dl[2] end
+end
+
+-- Zones of a recipe: its vendors' zones, then drop and object zones (filters and search use them)
+local function UpdateZones(r)
+    local seen, list = {}, {}
+    local function add(id) if id and not seen[id] then seen[id] = true list[#list + 1] = id end end
+    local vendors = Crafts:Vendors(r, nil, true)
+    for _, v in ipairs(vendors) do add(v.map) end
+    local rec = ns.db.global.recipes[r.item]
+    local w = World(r)
+    for _, kind in ipairs({ { "q", 5 }, { "d", 5 }, { "o", 2 } }) do
+        for _, t in ipairs(w and w[kind[1]] or {}) do if t[kind[2]] and t[kind[2]] > 0 then add(t[kind[2]]) end end
+    end
+    local kinds = Crafts:SourceKinds(r)
+    for _, kind in ipairs({ "quests", "drops" }) do
+        for _, info in pairs(rec and rec[kind] or {}) do add(info.map) end
+    end
+    -- List groups: "At vendors" / "Quest rewards" / "Loot and world objects"
+    if #vendors > 0 or kinds:find("V", 1, true) then
+        r.group = "rvendor"
+    elseif kinds:find("Q", 1, true) then
+        r.group = "rquest"
+    elseif kinds == "" then
+        r.group = "rother"
+    else
+        r.group = "rworld"
+    end
+    add(r.drop)
+    if r.object then add(r.object.map) end
+    r.zones = list
+end
+
+-- Gathered resource for an item (herb, ore, leather, fish...): its own item, then extra and gives
+local resByItem
+local function GatherResource(itemID)
+    if not resByItem then
+        resByItem = {}
+        for _, g in ipairs(ns.Data.Resources) do
+            if not g.craft and not g.mobs then
+                if g.item and not g.loot then resByItem[g.item] = resByItem[g.item] or g end
+                for _, id in ipairs(g.extra or {}) do resByItem[id] = resByItem[id] or g end
+                for _, id in ipairs(g.gives or {}) do resByItem[id] = resByItem[id] or g end
+            end
+        end
+    end
+    return resByItem[itemID]
+end
+Crafts.GatherResource = GatherResource
+
+function Crafts:Init()
+    -- Recipe catalogue: every recipe item, its skill, its sources and the reagents of its craft
+    for prof, list in pairs(ns.CRAFT_DATA or {}) do
+        for _, c in ipairs(list) do
+            local spell, skill, recipeItem, sources, result, reagents = c[1], c[2], c[4], c[5], c[6], c[7]
+            for i = 1, #reagents, 2 do
+                local id = reagents[i]
+                usedStatic[id] = usedStatic[id] or {}
+                usedStatic[id][prof] = usedStatic[id][prof] or {}
+                usedStatic[id][prof][spell] = true
+            end
+            if c[3]:find("T", 1, true) then
+                trainerCrafts[prof] = trainerCrafts[prof] or {}
+                table.insert(trainerCrafts[prof], { spell = spell, req = skill })
+            end
+            if recipeItem > 0 and not (ns.CRAFT_ABSENT and ns.CRAFT_ABSENT[recipeItem]) then
+                local r = Entry(recipeItem, prof)
+                r.req, r.spell, r.sources, r.product, r.reagents = skill, spell, sources, result > 0 and result or nil, reagents
+            end
+        end
+    end
+    -- WoW Forever recipes read from the game's API: missing ones added, required skill from the game
+    for itemID, v in pairs(ns.CRAFT_FOREVER or {}) do
+        local r = Entry(itemID, v[1])
+        if v[2] and v[2] > 0 then r.req = v[2] end
+        if v[4] and v[4] > 0 then r.product = r.product or v[4] end
+        if v[5] and #v[5] > 0 and not (r.reagents and #r.reagents > 0) then r.reagents = v[5] end
+    end
+    -- Every recipe of the professions from the game's API (trainer ones included): what it makes and needs
+    local byProduct = {}
+    for prof, list in pairs(ns.CRAFT_USES or {}) do
+        for _, c in ipairs(list) do
+            local crafted, reagents = c[2], c[3]
+            local product = crafted > 0 and ("i" .. crafted) or c[4]
+            if product then
+                for i = 1, #reagents, 2 do
+                    local id = reagents[i]
+                    usedStatic[id] = usedStatic[id] or {}
+                    usedStatic[id][prof] = usedStatic[id][prof] or {}
+                    usedStatic[id][prof][product] = true
+                end
+            end
+            if crafted > 0 then byProduct[crafted] = reagents end
+        end
+    end
+    for _, r in pairs(entries) do
+        if r.product and not (r.reagents and #r.reagents > 0) and byProduct[r.product] then r.reagents = byProduct[r.product] end
+    end
+    -- Cooking recipes of the fish (static vendors, drops and world objects)
+    for _, fish in ipairs(ns.Data.Resources) do
+        local rec = fish.type == "fish" and fish.recipe
+        if rec and rec.isRecipe then
+            local r = Entry(rec.item, "cook")
+            r.vendors = rec.vendors or {}
+            r.drop, r.object = rec.drop, rec.object
+            if #r.vendors > 0 and not r.sources:find("V", 1, true) then r.sources = r.sources .. "V" end
+            fish.recipeEntry = r
+        end
+    end
+    -- Recipes recorded at vendors
+    for itemID, rec in pairs(ns.db.global.recipes) do
+        if rec.prof then
+            local r = Entry(itemID, rec.prof)
+            if (r.req or 0) == 0 and rec.req and rec.req > 0 then r.req = rec.req end
+        end
+    end
+    -- Game data of the crafts (WoW Forever client): skill-up colours, what they make, their reagents
+    local CS = ns.CRAFT_SPELLS or {}
+    for spell, d in pairs(CS) do
+        local prof, reagents = d[1], d[6]
+        for i = 1, #reagents, 2 do
+            local id = reagents[i]
+            usedStatic[id] = usedStatic[id] or {}
+            usedStatic[id][prof] = usedStatic[id][prof] or {}
+            usedStatic[id][prof][spell] = true
+        end
+    end
+    for itemID, r in pairs(entries) do
+        r.spell = (ns.RECIPE_TEACHES and ns.RECIPE_TEACHES[itemID]) or r.spell
+        local d = r.spell and CS[r.spell]
+        if d then
+            if #d[6] > 0 then r.reagents = d[6] end
+            if d[5] > 0 then r.product = d[5] end
+        end
+    end
+    for _, list in pairs(trainerCrafts) do
+        for _, t in ipairs(list) do t.levels = Crafts.Levels(t.spell, t.req) end
+    end
+    -- Ingredients to gather: the gathered resources among the reagents
+    for _, r in pairs(entries) do
+        r.levels = Crafts.Levels(r.spell, r.req)
+        local seen = {}
+        for i = 1, #(r.reagents or {}), 2 do
+            local g = GatherResource(r.reagents[i])
+            if g and not seen[g.key] then seen[g.key] = true r.from[#r.from + 1] = g.key end
+        end
+        if #r.from == 0 then
+            for _, fish in ipairs(ns.Data.Resources) do
+                if fish.recipeEntry == r then r.from[#r.from + 1] = fish.key end
+            end
+        end
+        UpdateZones(r)
+    end
+    -- Quests offering a recipe, and recipes looted (monster or object)
+    local qf = CreateFrame("Frame")
+    for _, e in ipairs({ "QUEST_DETAIL", "QUEST_COMPLETE", "LOOT_OPENED" }) do pcall(qf.RegisterEvent, qf, e) end
+    qf:SetScript("OnEvent", function(_, e)
+        if e == "LOOT_OPENED" then Crafts:ScanLoot() else Crafts:ScanQuest() end
+    end)
+    -- Own event frame: the addon object already handles some of these events elsewhere
+    local ev = CreateFrame("Frame")
+    local delayed = {
+        MERCHANT_SHOW = function() Crafts:ScanMerchant() end,
+        TRADE_SKILL_SHOW = function() Crafts:ScanTradeSkill() end,
+        CRAFT_SHOW = function() Crafts:ScanCraft() end,
+    }
+    for e in pairs(delayed) do pcall(ev.RegisterEvent, ev, e) end -- CRAFT_SHOW only exists on older clients
+    -- A recipe was learned: its "known" state may have changed
+    for _, e in ipairs({ "LEARNED_SPELL_IN_TAB", "NEW_RECIPE_LEARNED", "SKILL_LINES_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
+    ev:SetScript("OnEvent", function(_, e)
+        if delayed[e] then C_Timer.After(0.3, delayed[e]) else wipe(knownCache) end
+    end)
+end
+
+---------------------------------------------------------------------------
+-- Known state: the recipe tooltip says "Already known"
+---------------------------------------------------------------------------
+local scanTip
+local function TooltipLines(itemID)
+    local out = {}
+    if C_TooltipInfo and C_TooltipInfo.GetItemByID then
+        local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
+        if ok and data and data.lines then
+            for _, l in ipairs(data.lines) do out[#out + 1] = l.leftText end
+            return out
+        end
+    end
+    if not scanTip then
+        scanTip = CreateFrame("GameTooltip", "FieldGuideScanTip", nil, "GameTooltipTemplate")
+        scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+    end
+    scanTip:ClearLines()
+    scanTip:SetItemByID(itemID)
+    for i = 1, scanTip:NumLines() do
+        local fs = _G["FieldGuideScanTipTextLeft" .. i]
+        out[#out + 1] = fs and fs:GetText()
+    end
+    return out
+end
+
+-- true = known, false = not known, nil = not loaded yet
+function Crafts:IsKnown(r)
+    local v = knownCache[r.item]
+    if v ~= nil then return v end
+    -- Profession not learned: nothing is known
+    if not FG:Skill(r.type) then return false end
+    -- Read in the profession window
+    local name = r.spell and ns.GetSpellName(r.spell)
+    local set = name and ns.db.char.knownCrafts and ns.db.char.knownCrafts[r.type]
+    if set and set[name] then knownCache[r.item] = true return true end
+    -- Otherwise the recipe tooltip says "Already known"
+    if not ns.GetItemInfo(r.item) then return nil end
+    local lines = TooltipLines(r.item)
+    if #lines == 0 then return nil end
+    v = false
+    for _, t in ipairs(lines) do
+        if t and ITEM_SPELL_KNOWN and t:find(ITEM_SPELL_KNOWN, 1, true) then v = true break end
+    end
+    knownCache[r.item] = v
+    return v
+end
+
+---------------------------------------------------------------------------
+-- Vendors: static ones and the ones read in game, merged by name
+---------------------------------------------------------------------------
+-- Returns { name, map, faction, x, y, price, limited, seen, recorded } sorted: player's faction, neutral, other
+function Crafts:Vendors(r, faction, guessOnly)
+    local list, byName = {}, {}
+    for _, v in ipairs(r.vendors or {}) do
+        local e = { name = v[1], map = v[2], faction = v[3], x = v[4], y = v[5] }
+        list[#list + 1] = e
+        byName[v[1]] = e
+    end
+    -- World database: { npcID, faction, limited, point }
+    local w = World(r)
+    for _, v in ipairs(w and w.v or {}) do
+        local name = WName("n", v[1])
+        if not byName[name] then
+            local map, x, y = Point(v, 4, guessOnly)
+            local e = { name = name, map = map, x = x, y = y, faction = FACTION_KEY[v[2]], limited = v[3] == 1 }
+            list[#list + 1] = e
+            byName[name] = e
+        end
+    end
+    -- Read in game: same vendor by name, or at the same place (names differ between languages)
+    local rec = ns.db.global.recipes[r.item]
+    for name, v in pairs(rec and rec.vendors or {}) do
+        local e = byName[name]
+        if not e and v.map and v.x then
+            for _, o in ipairs(list) do
+                if o.map == v.map and o.x and math.abs(o.x - v.x) < 1 and math.abs(o.y - v.y) < 1 then e = o break end
+            end
+            if e then e.name = name end
+        end
+        if not e then
+            e = { name = name }
+            list[#list + 1] = e
+            byName[name] = e
+        end
+        e.map = v.map or e.map
+        e.x, e.y = v.x or e.x, v.y or e.y
+        if v.faction ~= nil then e.faction = v.faction or nil end
+        e.price, e.limited, e.seen, e.recorded = v.price, v.limited, v.seen, true
+    end
+    local mine = UnitFactionGroup("player")
+    local function rank(e) return (e.faction == mine and 0) or (not e.faction and 1) or 2 end
+    table.sort(list, function(a, b)
+        if rank(a) ~= rank(b) then return rank(a) < rank(b) end
+        return a.name < b.name
+    end)
+    if faction and faction ~= "all" then
+        local out = {}
+        for _, e in ipairs(list) do if not e.faction or e.faction == faction then out[#out + 1] = e end end
+        return out, #list - #out
+    end
+    return list, 0
+end
+
+-- Most recent reading at a vendor (price, stock, requirement)
+function Crafts:LastReading(r)
+    local rec = ns.db.global.recipes[r.item]
+    local best, bestName
+    for name, v in pairs(rec and rec.vendors or {}) do
+        if not best or (v.seen or 0) > (best.seen or 0) then best, bestName = v, name end
+    end
+    return best, bestName, rec and rec.req
+end
+
+---------------------------------------------------------------------------
+-- Merchant window: every recipe it sells, with the vendor's name, position, faction, price and stock
+---------------------------------------------------------------------------
+local MIN_SKILL_PATTERN
+local function MinSkill(lines)
+    if not MIN_SKILL_PATTERN and ITEM_MIN_SKILL then
+        -- "Requires %s (%d)" -> "Requires (.+) %((%d+)%)"
+        local p = ITEM_MIN_SKILL:gsub("([%(%)%.%-%+%[%]%^%$])", "%%%1")
+        p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
+        MIN_SKILL_PATTERN = "^" .. p .. "$"
+    end
+    if not MIN_SKILL_PATTERN then return nil end
+    for _, t in ipairs(lines) do
+        local _, n = (t or ""):match(MIN_SKILL_PATTERN)
+        if n then return tonumber(n) end
+    end
+end
+
+local function MerchantLines(i)
+    local out = {}
+    if C_TooltipInfo and C_TooltipInfo.GetMerchantItem then
+        local ok, data = pcall(C_TooltipInfo.GetMerchantItem, i)
+        if ok and data and data.lines then
+            for _, l in ipairs(data.lines) do out[#out + 1] = l.leftText end
+            return out
+        end
+    end
+    if not scanTip then TooltipLines(0) end
+    scanTip:ClearLines()
+    scanTip:SetMerchantItem(i)
+    for n = 1, scanTip:NumLines() do
+        local fs = _G["FieldGuideScanTipTextLeft" .. n]
+        out[#out + 1] = fs and fs:GetText()
+    end
+    return out
+end
+
+-- Profession of a recipe item, or nil
+local function RecipeProf(itemID)
+    if not itemID then return nil end
+    local _, _, _, _, _, classID, subClassID = (C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant)(itemID)
+    return classID == RECIPE_CLASS and SUBCLASS[subClassID] or nil
+end
+
+local function Rounded(v) return v and math.floor(v * 1000 + 0.5) / 10 end
+
+-- Record one source of a recipe: kind "quests" or "drops", keyed by quest title or monster name
+local function RecordSource(itemID, prof, kind, name, info)
+    local rec = ns.db.global.recipes[itemID]
+    if not rec then
+        rec = { prof = prof, vendors = {} }
+        ns.db.global.recipes[itemID] = rec
+    end
+    rec[kind] = rec[kind] or {}
+    local mapID, x, y = ns.PlayerMapPosition()
+    info.map, info.x, info.y, info.seen = mapID, Rounded(x), Rounded(y), time()
+    rec[kind][name] = info
+    local r = Entry(itemID, prof)
+    UpdateZones(r)
+    if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
+end
+
+-- Quest window: recipes among the rewards (given or to choose)
+function Crafts:ScanQuest()
+    if not GetQuestItemLink then return end
+    local title = GetTitleText and GetTitleText()
+    if not title or title == "" then return end
+    local npc = UnitName("npc")
+    for _, kind in ipairs({ "reward", "choice" }) do
+        local n = kind == "reward" and (GetNumQuestRewards and GetNumQuestRewards() or 0) or (GetNumQuestChoices and GetNumQuestChoices() or 0)
+        for i = 1, n do
+            local link = GetQuestItemLink(kind, i)
+            local id = link and tonumber(link:match("item:(%d+)"))
+            local prof = RecipeProf(id)
+            if prof then
+                local fac = UnitFactionGroup("npc")
+                RecordSource(id, prof, "quests", title, { npc = npc, faction = (fac == "Alliance" or fac == "Horde") and fac or false })
+            end
+        end
+    end
+end
+
+-- Loot window: recipes looted from a monster (its name) or an object (chest...)
+function Crafts:ScanLoot()
+    if not (GetNumLootItems and GetLootSlotLink) then return end
+    for i = 1, GetNumLootItems() do
+        local link = GetLootSlotLink(i)
+        local id = link and tonumber(link:match("item:(%d+)"))
+        local prof = RecipeProf(id)
+        if prof then
+            local mob = UnitExists("target") and UnitIsDead("target") and UnitName("target")
+            RecordSource(id, prof, "drops", mob or L["Chest or object"], { object = not mob })
+        end
+    end
+end
+
+-- Kinds of source of a recipe: catalogue, plus what was recorded in game (vendors, quests, drops)
+function Crafts:SourceKinds(r)
+    local kinds = r.sources or ""
+    local rec = ns.db.global.recipes[r.item]
+    local function add(k) if not kinds:find(k, 1, true) then kinds = kinds .. k end end
+    if #(r.vendors or {}) > 0 or (rec and next(rec.vendors or {})) then add("V") end
+    if rec and next(rec.quests or {}) then add("Q") end
+    if r.drop or (rec and next(rec.drops or {})) then add("D") end
+    if r.object then add("C") end
+    local w = World(r)
+    if w then
+        if w.v then add("V") end
+        if w.q then add("Q") end
+        if w.dn then add("D") end
+        if w.o then add("C") end
+    end
+    return kinds
+end
+
+-- Recorded quests or drops of a recipe: { { name, info }, ... }
+-- Quests or drops of a recipe, world database and recorded in game: { { name, info }, ... }
+-- info: npc, map, x, y, faction, minLevel (quests); chance, lo, hi, object (drops)
+function Crafts:Recorded(r, kind)
+    local out = {}
+    local w = World(r)
+    local function near(info)
+        for _, o in ipairs(out) do
+            local i = o[2]
+            if i.map == info.map and i.x and info.x and math.abs(i.x - info.x) < 1 and math.abs(i.y - info.y) < 1 then return true end
+        end
+    end
+    if kind == "quests" then
+        -- { questID, min level, giver npcID, faction, point }
+        for _, q in ipairs(w and w.q or {}) do
+            local map, x, y = Point(q, 5)
+            out[#out + 1] = { QuestTitle(q[1], WName("q", q[1])), { npc = q[3] > 0 and WName("n", q[3]) or nil, map = map > 0 and map or nil,
+                x = map > 0 and x or nil, y = map > 0 and y or nil, faction = FACTION_KEY[q[4]] or false, minLevel = q[2] } }
+        end
+    else
+        -- { chance, npcID, min level, max level, point }, chests { objectID, point }
+        for _, d in ipairs(w and w.d or {}) do
+            local map, x, y = Point(d, 5)
+            out[#out + 1] = { WName("n", d[2]), { map = map, x = x, y = y, chance = d[1], lo = d[3], hi = d[4] } }
+        end
+        for _, o in ipairs(w and w.o or {}) do
+            local map, x, y = Point(o, 2)
+            out[#out + 1] = { WName("o", o[1]), { map = map, x = x, y = y, object = true } }
+        end
+    end
+    local rec = ns.db.global.recipes[r.item]
+    local names = {}
+    for _, o in ipairs(out) do names[o[1]] = true end
+    for name, info in pairs(rec and rec[kind] or {}) do
+        if not names[name] and not near(info) then out[#out + 1] = { name, info } end
+    end
+    return out
+end
+
+-- Price and stock of a merchant slot (GetMerchantItemInfo moved to C_MerchantFrame on recent clients)
+local function MerchantPrice(i)
+    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+        local info = C_MerchantFrame.GetItemInfo(i)
+        if info then return info.price, info.numAvailable end
+    end
+    if GetMerchantItemInfo then
+        local _, _, price, _, numAvailable = GetMerchantItemInfo(i)
+        return price, numAvailable
+    end
+end
+
+function Crafts:ScanMerchant()
+    if not (GetMerchantNumItems and GetMerchantItemLink) then return end
+    local npc = UnitName("npc")
+    if not npc or ns.IsSecret(npc) then return end
+    local mapID, x, y = ns.PlayerMapPosition()
+    local faction = UnitFactionGroup("npc")
+    if faction ~= "Alliance" and faction ~= "Horde" then faction = false end
+    local found, newOnes = 0, 0
+    for i = 1, GetMerchantNumItems() do
+        local link = GetMerchantItemLink(i)
+        local itemID = link and tonumber(link:match("item:(%d+)"))
+        if itemID then
+            local _, _, _, _, _, classID, subClassID = (C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant)(itemID)
+            local prof = classID == RECIPE_CLASS and SUBCLASS[subClassID]
+            if prof then
+                local price, numAvailable = MerchantPrice(i)
+                local rec = ns.db.global.recipes[itemID]
+                if not rec then
+                    rec = { prof = prof, vendors = {} }
+                    ns.db.global.recipes[itemID] = rec
+                    newOnes = newOnes + 1
+                end
+                rec.prof = prof
+                rec.req = MinSkill(MerchantLines(i)) or rec.req
+                rec.vendors[npc] = {
+                    map = mapID, x = x and math.floor(x * 1000 + 0.5) / 10, y = y and math.floor(y * 1000 + 0.5) / 10,
+                    faction = faction, price = price, limited = numAvailable and numAvailable >= 0 or false, seen = time(),
+                }
+                local r = Entry(itemID, prof)
+                if rec.req then r.req = rec.req end
+                UpdateZones(r)
+                found = found + 1
+            end
+        end
+    end
+    if found > 0 then
+        if newOnes > 0 then FG:Print(L["%d recipes noted at %s."]:format(newOnes, npc)) end
+        if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Profession windows: which reagent goes into which product (herb, ore, leather, fish -> recipes)
+---------------------------------------------------------------------------
+local function ItemID(link) return link and tonumber(link:match("item:(%d+)")) end
+
+local function Note(prof, product, reagentLink)
+    local id = ItemID(reagentLink)
+    if not (prof and product and id) then return end
+    local all = ns.db.global.reagents
+    all[id] = all[id] or {}
+    all[id][prof] = all[id][prof] or {}
+    all[id][prof][product] = true
+end
+
+-- Recipes the character knows, by name, read from the profession window
+local function KnownSet(prof)
+    local all = ns.db.char.knownCrafts
+    if type(all) ~= "table" then all = {} ns.db.char.knownCrafts = all end
+    all[prof] = all[prof] or {}
+    return all[prof]
+end
+
+local function Known(prof, name)
+    if prof and name then KnownSet(prof)[name] = true end
+end
+
+local function ProfFromName(name)
+    for _, p in ipairs(ns.CRAFTS) do if name == L["PROF_" .. p] then return p end end
+end
+
+function Crafts:ScanTradeSkill()
+    self:ScanTradeSkillLists()
+    wipe(knownCache)
+    if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
+end
+
+function Crafts:ScanTradeSkillLists()
+    -- Classic API
+    if GetNumTradeSkills and GetTradeSkillLine then
+        local prof = ProfFromName((GetTradeSkillLine()))
+        if not prof then return end
+        for i = 1, GetNumTradeSkills() do
+            local name, kind = GetTradeSkillInfo(i)
+            if name and kind ~= "header" then
+                Known(prof, name)
+                for j = 1, (GetTradeSkillNumReagents(i) or 0) do Note(prof, name, GetTradeSkillReagentItemLink(i, j)) end
+            end
+        end
+        return
+    end
+    -- Modern API
+    if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetBaseProfessionInfo then
+        local info = C_TradeSkillUI.GetBaseProfessionInfo()
+        local prof = info and ProfFromName(info.professionName)
+        if not prof then return end
+        for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+            local ri = C_TradeSkillUI.GetRecipeInfo(id)
+            local schem = C_TradeSkillUI.GetRecipeSchematic and C_TradeSkillUI.GetRecipeSchematic(id, false)
+            if ri and ri.learned then Known(prof, ri.name) end
+            if ri and ri.learned and schem then
+                for _, slot in ipairs(schem.reagentSlotSchematics or {}) do
+                    local rg = slot.reagents and slot.reagents[1]
+                    if rg and rg.itemID then Note(prof, ri.name, "item:" .. rg.itemID) end
+                end
+            end
+        end
+    end
+end
+
+-- Enchanting uses the craft window on older clients
+function Crafts:ScanCraft()
+    if not (GetNumCrafts and GetCraftDisplaySkillLine) then return end
+    wipe(knownCache)
+    C_Timer.After(0, function() if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end end)
+    local prof = ProfFromName((GetCraftDisplaySkillLine()))
+    if not prof then return end
+    for i = 1, GetNumCrafts() do
+        local name, _, kind = GetCraftInfo(i)
+        if name and kind ~= "header" then
+            Known(prof, name)
+            for j = 1, (GetCraftNumReagents(i) or 0) do Note(prof, name, GetCraftReagentItemLink(i, j)) end
+        end
+    end
+end
+
+-- Recipes of the player's crafting professions that use this item: { { prof, product }, ... }
+-- (recipe catalogue, plus what was read from the profession windows)
+function Crafts:UsedIn(itemID)
+    local out, seen = {}, {}
+    local function add(prof, product)
+        if not product or not FG:Skill(prof) then return end
+        local k = prof .. "\001" .. product
+        if seen[k] then return end
+        seen[k] = true
+        out[#out + 1] = { prof, product }
+    end
+    -- Products: craft spell (catalogue), "i<itemID>" (crafted item) or { locale = name } (API)
+    local locale = GetLocale()
+    for prof, products in pairs(usedStatic[itemID] or {}) do
+        for p in pairs(products) do
+            local name
+            if type(p) == "number" then
+                name = ns.GetSpellName(p)
+            elseif type(p) == "string" then
+                local id = tonumber(p:sub(2))
+                name = ns.GetItemInfo(id)
+                if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+            else
+                name = p[locale] or p.enUS
+            end
+            add(prof, name)
+        end
+    end
+    for prof, products in pairs(ns.db.global.reagents[itemID] or {}) do
+        for product in pairs(products) do add(prof, product) end
+    end
+    table.sort(out, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
+    return out
+end
+
+-- Skill-up colours of a craft: { orange, yellow, green, grey }, from the game data. The game leaves the
+-- orange start at 1 on many crafts: the recipe's own requirement is used instead.
+function Crafts.Levels(spell, req)
+    local d = spell and ns.CRAFT_SPELLS and ns.CRAFT_SPELLS[spell]
+    if not d then return nil end
+    local orange, yellow, grey = d[2], d[3], d[4]
+    if orange <= 1 and (req or 0) > 1 then orange = req end
+    if orange > yellow then orange = yellow end
+    return { orange, yellow, math.floor((yellow + grey) / 2), grey }
+end
+
+-- Colour of a craft at a skill: red (cannot learn yet), orange (point every time), yellow, green, grey
+function Crafts.Difficulty(levels, rank)
+    if not levels or not rank then return nil end
+    if rank < levels[1] then return "red" end
+    if rank < levels[2] then return "orange" end
+    if rank < levels[3] then return "yellow" end
+    if rank < levels[4] then return "green" end
+    return "grey"
+end
+
+-- Artisan rank (skill 225): where to train it. { name, mapID, x, y, kind } per faction, Neutral for both.
+-- kind: "quest" (the rank is the reward of a quest), "inside" (the trainer is inside Uldaman)
+local ARTISAN = {
+    alch = { Horde = { "Rogvar", 1435, 48.5, 55.8 }, Alliance = { "Kylanna Windwhisper", 1444, 32.6, 43.7 },
+             Neutral = { "Master Mycologist Shurome", 1448, 51.4, 82.0 } },
+    tail = { Horde = { "Daryl Stack", 1424, 63.6, 20.8 }, Alliance = { "Timothy Worthington", 1445, 66.2, 51.6 } },
+    lw = { Horde = { "Hahrana Ironhide", 1444, 74.4, 43.0 }, Alliance = { "Drakk Stonehand", 1425, 13.4, 43.4 } },
+    bs = { Neutral = { "Brikk Keencraft", 1434, 29.0, 75.4 } },
+    eng = { Neutral = { "Buzzek Bracketswing", 1446, 52.2, 27.6 } },
+    ench = { Neutral = { "Annora", 1418, 66.0, 43.0, "inside" } },
+    cook = { Neutral = { "Dirge Quikcleave", 1446, 52.6, 28.1, "quest" } },
+    fa = { Horde = { "Doctor Gregory Victor", 1417, 73.4, 36.8, "quest" }, Alliance = { "Doctor Gustaf VanHowzen", 1445, 67.8, 49.0, "quest" } },
+}
+
+-- Next skill rank when the cap is (almost) reached: text and { name, mapID, x, y } for a map pin
+function Crafts:TrainerStep(prof)
+    local rank, max = FG:Skill(prof)
+    if not rank or max >= ns.MaxCap or rank < max - 10 then return nil end
+    if max == 225 then
+        local t = ARTISAN[prof]
+        local who = t and (t[UnitFactionGroup("player") or "Horde"] or t.Neutral)
+        if who then
+            local key = who[5] == "quest" and "ARTISAN_QUEST" or who[5] == "inside" and "ARTISAN_INSIDE" or "ARTISAN_TRAINER"
+            return L[key]:format(who[1], ns.ZoneName(who[2])), { who[1], who[2], who[3], who[4] }
+        end
+    end
+    return rawget(L, "TRAINER_" .. max)
+end
+
+-- Next recipe to learn: one that is orange at the current skill (a point every time), the one staying
+-- orange the longest; else a yellow one; else the next one that turns orange above the skill.
+-- Trainer recipes and vendor recipes are compared. Returns a recipe entry, or
+-- { trainer = true, spell, req, name, levels } for a trainer recipe.
+function Crafts:NextRecipe(prof)
+    self:Preload(prof)
+    local rank, max = FG:Skill(prof)
+    rank, max = rank or 0, max or 0
+    local mine = UnitFactionGroup("player")
+    local best, bestScore
+    local function consider(cand, levels, req, extra)
+        local score
+        if levels then
+            local diff = Crafts.Difficulty(levels, rank)
+            if diff == "orange" then
+                score = 100 - (levels[2] - rank)
+            elseif diff == "yellow" then
+                score = 300 + (rank - levels[2])
+            elseif diff == "red" and levels[1] <= max then
+                score = 600 + (levels[1] - rank)
+            end
+        elseif req <= max then
+            -- No game colours: the requirement closest to the skill (below it first)
+            score = req <= rank and (rank - req < 40 and 800 + rank - req) or (req > rank and 900 + req - rank) or nil
+        end
+        if score then
+            score = score + (extra or 0)
+            if not bestScore or score < bestScore then best, bestScore = cand, score end
+        end
+    end
+    -- Trainer recipes: known ones are read from the profession window (skipped until it was opened)
+    local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
+    if set and next(set) then
+        for _, t in ipairs(trainerCrafts[prof] or {}) do
+            local name = ns.GetSpellName(t.spell)
+            if name and not set[name] then
+                consider({ trainer = true, spell = t.spell, req = t.req, name = name, type = prof, levels = t.levels }, t.levels, t.req, 0.1)
+            end
+        end
+    end
+    -- Vendor recipes: a vendor of this faction (or one not recorded yet), not sold only to the other faction
+    for _, r in pairs(entries) do
+        if r.type == prof and r.group == "rvendor" and self:IsKnown(r) == false then
+            local located = #self:Vendors(r, mine) > 0
+            if located or #self:Vendors(r) == 0 then consider(r, r.levels, r.req or 0, located and 0 or 0.5) end
+        end
+    end
+    return best
+end
+
+-- True once the profession window was read (known trainer recipes available)
+function Crafts:WindowRead(prof)
+    local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
+    return set and next(set) ~= nil
+end
+
+function Crafts:Count(prof)
+    local n, known = 0, 0
+    for _, r in pairs(entries) do
+        if r.type == prof then
+            n = n + 1
+            if self:IsKnown(r) then known = known + 1 end
+        end
+    end
+    return n, known
+end

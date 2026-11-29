@@ -68,6 +68,19 @@ local function build()
             window = {
                 type = "group", inline = true, order = 4, name = L["Window and session"],
                 args = {
+                    layout = {
+                        type = "select", order = 0, width = "double", name = L["Window theme"],
+
+                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"] },
+                        sorting = { "sidebar", "sidebar2", "classic" },
+                        get = function() return ns.Layout() end,
+                        set = function(_, v)
+                            if v == ns.Layout() then return end
+                            ns.db.profile.window.layout = v
+                            ns.ApplyTheme()
+                            ns.Window:Rebuild()
+                        end,
+                    },
                     scale = {
                         type = "range", order = 1, name = L["Scale"], min = 0.5, max = 1.5, step = 0.05, isPercent = true,
                         get = function() return ns.db.profile.window.scale end,
@@ -129,5 +142,25 @@ function Options:Open()
         dialog:Close(ADDON)
     else
         dialog:Open(ADDON)
+        self:SolidBackground(dialog.OpenFrames[ADDON])
     end
+end
+
+-- The options window gets an opaque background (skins and the default dialog are see-through);
+-- the texture is hidden with the window, as the frame is recycled by other addons' option windows
+local solidBg = setmetatable({}, { __mode = "k" }) -- frame -> our texture
+function Options:SolidBackground(widget)
+    local frame = widget and widget.frame
+    if not frame then return end
+    local t = solidBg[frame]
+    if not t then
+        t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        t:SetPoint("TOPLEFT", 1, -1)
+        t:SetPoint("BOTTOMRIGHT", -1, 1)
+        solidBg[frame] = t
+        frame:HookScript("OnHide", function() t:Hide() end)
+    end
+    local c = ns.PAL.win
+    t:SetColorTexture(c[1], c[2], c[3], 1)
+    t:Show()
 end

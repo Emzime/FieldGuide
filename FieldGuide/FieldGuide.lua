@@ -28,6 +28,17 @@ ns.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 ns.GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 ns.GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount
 ns.IsEquippedItem = (C_Item and C_Item.IsEquippedItem) or IsEquippedItem
+-- { r, g, b } of an item quality (the global function moved to C_Item on recent clients)
+function ns.QualityColor(quality)
+    if not quality then return nil end
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    if c and c.r then return { c.r, c.g, c.b } end
+    local f = (C_Item and C_Item.GetItemQualityColor) or GetItemQualityColor
+    if f then
+        local r, g, b = f(quality)
+        if r then return { r, g, b } end
+    end
+end
 ns.GetSpellName = function(id)
     if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
     return GetSpellInfo and (GetSpellInfo(id)) or nil
@@ -48,8 +59,51 @@ ns.MaxCap = (TOC >= 50000 and 600) or (TOC >= 40000 and 525) or (TOC >= 30000 an
 ---------------------------------------------------------------------------
 -- Colours
 ---------------------------------------------------------------------------
-ns.ACCENT = { 0.227, 0.627, 0.910 }          -- #3aa0e8 (ElvUI-like blue)
-ns.ACCENT_DARK = { 0.071, 0.439, 0.710 }     -- #1270b5
+-- Window themes (from VendorFlip): "sidebar" (default) and "sidebar2" share the violet palette,
+-- "classic" is the flat ElvUI look in orange. Tables are filled in place by ns.ApplyTheme,
+-- so modules may keep references to them.
+ns.ACCENT, ns.ACCENT_DARK, ns.PAL, ns.HEX = {}, {}, {}, {}
+local PALETTES = {
+    violet = {
+        accent = { 0.655, 0.545, 0.980 }, accentDark = { 0.486, 0.361, 0.878 }, light = { 0.769, 0.710, 0.992 },
+        win = { 0.082, 0.090, 0.110 }, header = { 0.059, 0.067, 0.082 }, strip = { 0.082, 0.090, 0.110 },
+        card = { 0.106, 0.118, 0.145 }, box = { 0.106, 0.118, 0.145 }, input = { 0.059, 0.067, 0.082 },
+        border = { 0.165, 0.184, 0.227 }, hover = { 0.137, 0.149, 0.188 }, sel = { 0.200, 0.172, 0.322 },
+        text = { 0.894, 0.906, 0.933 }, muted = { 0.604, 0.639, 0.698 }, dim = { 0.490, 0.525, 0.588 },
+    },
+    orange = {
+        accent = { 0.949, 0.549, 0.157 }, accentDark = { 0.722, 0.392, 0.071 }, light = { 0.965, 0.690, 0.416 },
+        win = { 0.106, 0.106, 0.106 }, header = { 0.078, 0.078, 0.078 }, strip = { 0.086, 0.086, 0.086 },
+        card = { 0.133, 0.133, 0.133 }, box = { 0.165, 0.165, 0.165 }, input = { 0.063, 0.063, 0.063 },
+        border = { 0, 0, 0 }, hover = { 0.200, 0.200, 0.200 }, sel = { 0.227, 0.165, 0.094 },
+        text = { 0.902, 0.902, 0.902 }, muted = { 0.604, 0.604, 0.604 }, dim = { 0.478, 0.478, 0.478 },
+    },
+}
+ns.LAYOUTS = { "sidebar", "sidebar2", "classic" }
+local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange" }
+
+local function Hex(c)
+    return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
+end
+ns.Hex = Hex
+
+function ns.Layout()
+    local l = ns.db and ns.db.profile.window.layout
+    return LAYOUT_PALETTE[l or ""] and l or "sidebar"
+end
+
+function ns.ApplyTheme()
+    local pal = PALETTES[LAYOUT_PALETTE[ns.Layout()]]
+    -- Colours copied into the same tables, so references kept by modules follow the theme
+    for k, v in pairs(pal) do
+        local t = ns.PAL[k] or {}
+        t[1], t[2], t[3] = v[1], v[2], v[3]
+        ns.PAL[k] = t
+    end
+    for i = 1, 3 do ns.ACCENT[i], ns.ACCENT_DARK[i] = pal.accent[i], pal.accentDark[i] end
+    for _, k in ipairs({ "accent", "light", "text", "muted", "dim" }) do ns.HEX[k] = Hex(pal[k]) end
+end
+ns.ApplyTheme() -- default theme until the saved settings are loaded
 ns.BAND = {
     red    = { 1.00, 0.23, 0.23, "ffff3b3b" },
     orange = { 1.00, 0.50, 0.25, "ffff8040" },
@@ -83,11 +137,25 @@ end
 -- Skills
 ---------------------------------------------------------------------------
 ns.PROFS = { "herb", "ore", "skin", "fish" }
-local SKILLLINE_ID = { herb = 182, ore = 186, skin = 393, fish = 356 }
+-- Crafting professions (and the two secondary ones): where to buy their recipes
+ns.CRAFTS = { "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa" }
+ns.ALLPROFS = { "herb", "ore", "skin", "fish", "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa" }
+ns.IS_CRAFT = { cook = true, alch = true, bs = true, tail = true, ench = true, eng = true, lw = true, fa = true }
+local SKILLLINE_ID = { herb = 182, ore = 186, skin = 393, fish = 356, cook = 185, alch = 171, bs = 164, tail = 197,
+    ench = 333, eng = 202, lw = 165, fa = 129 }
+-- Profession spells: the client gives their name in its own language (no translation to invent)
+local PROF_SPELL = { cook = 2550, alch = 2259, bs = 2018, tail = 3908, ench = 7411, eng = 4036, lw = 2108, fa = 3273 }
+
+function ns.InitProfNames()
+    for p, id in pairs(PROF_SPELL) do
+        local n = ns.GetSpellName(id)
+        if n and n ~= "" and not ns.IsSecret(n) then L["PROF_" .. p] = n end
+    end
+end
 
 local function NameToProf(name)
     if not name or ns.IsSecret(name) then return nil end
-    for _, p in ipairs(ns.PROFS) do
+    for _, p in ipairs(ns.ALLPROFS) do
         if name == L["PROF_" .. p] then return p end
     end
 end
@@ -216,7 +284,7 @@ do
         if not IsOurPin() then return end
         busy = true
         tt:AddLine(" ")
-        tt:AddLine("|cff3aa0e8FieldGuide|r  |cfff2f2f2" .. ns.pin.label .. "|r")
+        tt:AddLine(ns.HEX.accent .. "FieldGuide|r  |cfff2f2f2" .. ns.pin.label .. "|r")
         if ns.pin.purpose then tt:AddLine(ns.pin.purpose, 1, 1, 1, true) end
         tt:Show()
         busy = false
@@ -252,13 +320,18 @@ end
 function ns.FormatMoney(copper)
     copper = math.floor(copper or 0)
     local g, sv, c = math.floor(copper / 10000), math.floor((copper % 10000) / 100), copper % 100
-    local G, S, C = GOLD_AMOUNT_SYMBOL or "g", SILVER_AMOUNT_SYMBOL or "s", COPPER_AMOUNT_SYMBOL or "c"
-    if g > 0 then
-        return ("|cffffd100%d%s|r |cffc7c7cf%d%s|r"):format(g, G, sv, S)
-    elseif sv > 0 then
-        return ("|cffc7c7cf%d%s|r |cffeda55f%d%s|r"):format(sv, S, c, C)
-    end
-    return ("|cffeda55f%d%s|r"):format(c, C)
+    -- Abbreviations: the addon's own when the language has them (French po / pa / pc), else the client's
+    local L = ns.L
+    local G = rawget(L, "MONEY_GOLD") or GOLD_AMOUNT_SYMBOL or "g"
+    local S = rawget(L, "MONEY_SILVER") or SILVER_AMOUNT_SYMBOL or "s"
+    local C = rawget(L, "MONEY_COPPER") or COPPER_AMOUNT_SYMBOL or "c"
+    -- Zero parts are left out ("27s", not "27s 0c")
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = ("|cffffd100%d%s|r"):format(g, G) end
+    if sv > 0 then parts[#parts + 1] = ("|cffc7c7cf%d%s|r"):format(sv, S) end
+    if c > 0 and g == 0 then parts[#parts + 1] = ("|cffeda55f%d%s|r"):format(c, C) end
+    if #parts == 0 then return ("|cffeda55f0%s|r"):format(C) end
+    return table.concat(parts, " ")
 end
 
 ---------------------------------------------------------------------------
@@ -269,7 +342,7 @@ local defaults = {
         tooltip = { nodes = true, mobs = true, req = true, gain = true, reagents = true },
         alerts = { newNode = true, grey = true, tool = true, trainer = true, questFish = true, sound = true, duration = 6 },
         minimap = { hide = false, lock = false, angle = 215 },
-        window = { scale = 1, alpha = 1, session = true },
+        window = { scale = 1, alpha = 1, session = true, layout = "sidebar" },
         spawns = { enabled = true, bundled = true, recorded = true, addons = true },
     },
     global = {
@@ -277,6 +350,8 @@ local defaults = {
         learnedNodes = {},   -- [locale] = { [nodeName] = resourceKey }
         learnedMobs = {},    -- [prof] = { [name] = { [mapID] = true } }
         spawns = {},         -- [resourceKey] = { [mapID] = { x1, y1, x2, y2, ... } } recorded while gathering
+        recipes = {},        -- [recipeItemID] = { prof, req, vendors = { [npc] = { map, x, y, faction, price, limited, seen } } }
+        reagents = {},       -- [reagentItemID] = { [prof] = { [product name] = true } } read from the profession windows
     },
     char = {
         trainerWarned = {},  -- [prof .. max] = true
@@ -286,6 +361,8 @@ local defaults = {
 function FG:OnInitialize()
     self.db = LibStub("AceDB-3.0"):New("FieldGuideDB", defaults, true)
     ns.db = self.db
+    ns.ApplyTheme()
+    ns.InitProfNames()
     self:RegisterChatCommand("fg", "SlashCommand")
     self:RegisterChatCommand("fieldguide", "SlashCommand")
 end
@@ -293,6 +370,7 @@ end
 function FG:OnEnable()
     self:ScanSkills()
     ns.Data:Init()
+    ns.Crafts:Init()
     ns.Tooltip:Init()
     ns.Tracker:Init()
     ns.Minimap:Init()
