@@ -303,3 +303,6 @@ L["%d nodes imported from GatherLite / GatherMate2. You can now remove these add
 L["Nearest vendor"] = "Ближайший торговец"
 L["Smelting (%s)"] = "Выплавка (%s)"
 L["Sold by %d vendors"] = "Продают торговцев: %d"
+L["Profession trainer"] = "Учитель профессии"
+L["Teaches %s"] = "Обучает: %s"
+L["%d trainers of the other faction."] = "Учителей другой фракции: %d."

@@ -44,6 +44,11 @@ ns.GetSpellName = function(id)
     return GetSpellInfo and (GetSpellInfo(id)) or nil
 end
 
+ns.GetSpellIcon = function(id)
+    if C_Spell and C_Spell.GetSpellTexture then return C_Spell.GetSpellTexture(id) end
+    return GetSpellTexture and GetSpellTexture(id) or nil
+end
+
 -- Midnight-era clients can return "secret" values that addons must not touch
 function ns.IsSecret(v)
     return issecretvalue ~= nil and issecretvalue(v) == true

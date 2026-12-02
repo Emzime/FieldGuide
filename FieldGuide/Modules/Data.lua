@@ -428,7 +428,7 @@ end
 -- Display name of a resource
 function Data:Name(r)
     -- Recipe not cached yet: the name of the craft it teaches
-    if r.craft then return ns.GetItemInfo(r.item) or (r.spell and ns.GetSpellName(r.spell)) or r.key end
+    if r.craft then return (r.item and ns.GetItemInfo(r.item)) or (r.spell and ns.GetSpellName(r.spell)) or r.key end
     if r.type == "skin" and r.minLvl then return L["Beasts level %d-%d"]:format(r.minLvl, r.maxLvl) end
     if r.type == "ore" and r.nodes then
         local key = r.nodes[1]

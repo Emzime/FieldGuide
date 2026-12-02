@@ -37,6 +37,7 @@ Addon autonome (sans dépendance) qui couvre **les douze métiers** :
 - **Un onglet par métier**, même si vous ne l'avez pas appris, avec toutes ses recettes dès l'installation, y compris celles propres à Forever. Les noms sont en couleur selon la qualité de l'objet.
 - **Couleurs de difficulté du jeu** (orange, jaune, vert, gris) pour votre niveau, avec les seuils exacts du client Forever. Pour une recette que vous connaissez, la **chance de gagner un point**.
 - **Recettes connues** reconnues sans ouvrir la fenêtre du métier ; la lecture de la fenêtre de métier complète ce qui manque.
+- **Recettes des maîtres de métier** dans la liste aussi, avec les maîtres qui les enseignent, le plus proche en premier, et un repère sur la carte.
 - **Où trouver chaque recette** : marchands (position, faction, prix, stock limité), quêtes qui la donnent (titre, PNJ, niveau), monstres qui la lâchent (taux, niveaux) ou butin mondial, et coffres. Chaque ligne pose un repère sur la carte.
 - **D'où vient chaque composant** : un composant récoltable ouvre sa fiche (herbe, minerai, cuir, poisson) ; un composant fabriqué indique le métier et ce qu'il faut (par exemple Acide sulfurique en Alchimie, Barre de bronze par la fonte en Minage) avec un lien ; un composant vendu indique le marchand le plus proche, avec un repère sur la carte ; sinon les monstres qui le lâchent ou le désenchantement. Une recette de poisson renvoie au poisson à pêcher, et une herbe ou un minerai affiche les recettes de vos métiers qui l'utilisent.
 - **Apprentissage en jeu** : en ouvrant un marchand, FieldGuide note les recettes, patrons, plans et formules qu'il vend (zone, position, faction, prix, stock, compétence requise). Il note aussi les quêtes qui offrent une recette et les monstres ou coffres sur lesquels vous en ramassez une.
@@ -120,6 +121,7 @@ Standalone addon (no dependency) covering **all twelve professions**:
 - **One tab per profession**, even when you have not learned it, with all its recipes from the start, Forever ones included. Names are coloured by item quality.
 - **The game's difficulty colours** (orange, yellow, green, grey) for your skill, with the exact thresholds of the Forever client. For a recipe you know, the **chance of a skill-up**.
 - **Known recipes** detected without opening the profession window; reading the profession window fills in the rest.
+- **Recipes taught by profession trainers** are listed too, with the trainers teaching them, nearest first, and a map pin.
 - **Where to find each recipe**: vendors (position, faction, price, limited stock), quests that give it (title, NPC, level), monsters that drop it (rate, levels) or world drop, and chests. Each line drops a pin on the map.
 - **Where each reagent comes from**: a gathered reagent opens its sheet (herb, ore, leather, fish); a crafted one shows the profession and what it takes (for example Sulfuric Acid in Alchemy, Bronze Bar by smelting in Mining) with a link; a vendor item shows the nearest vendor, with a map pin; otherwise the monsters that drop it or disenchanting. A fish recipe links back to the fish to catch, and a herb or an ore lists the recipes of your professions that use it.
 - **Learned in game**: when you open a vendor, FieldGuide records the recipes, patterns, plans and formulas it sells (zone, position, faction, price, stock, required skill). It also records the quests that offer a recipe and the monsters or chests you loot one from.
@@ -178,7 +180,7 @@ Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are 
 - Spawn points: [GatherLite](https://github.com/wuild/gatherlite) (MIT, see `FieldGuide/LICENSE-GatherLite.txt`).
 - Recipe catalogue: [LibCrafts-1.0](https://github.com/refaim/LibCrafts-1.0) (MIT, see `FieldGuide/LICENSE-LibCrafts.txt`), completed with the WoW Forever recipe list and required skills from Blizzard's World of Warcraft Game Data API.
 - Skill-up colours, reagents, crafted items and profession names: WoW Forever client tables (Blizzard game data, exported by [wago.tools](https://wago.tools)).
-- Vendors, quests, drops and chests of the recipes: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever database, its in-game corrections and the names in the game's languages, used under the GPLv3 terms its team allows) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), plus discoveries shared by players.
+- Vendors, trainers, quests, drops and chests of the recipes: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever database, its in-game corrections and the names in the game's languages, used under the GPLv3 terms its team allows) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), plus discoveries shared by players.
 
 ## License
 

@@ -130,6 +130,13 @@ local function ScrollArea(parent)
         sf:SetVerticalScroll(math.min(MaxScroll(), math.max(0, v)))
         sf:UpdateThumb()
     end
+    sf.SetScroll = SetScroll
+    -- Bring the band [top, top + h] into view, centered when it was outside
+    function sf:Reveal(top, h)
+        local cur, viewH = self:GetVerticalScroll(), self:GetHeight()
+        if top >= cur and top + h <= cur + viewH then return end
+        SetScroll(top - (viewH - h) / 2)
+    end
 
     -- Track along the right edge (wider than the visible bar, easier to grab)
     local track = CreateFrame("Button", nil, sf)
@@ -258,13 +265,14 @@ local ACCENTS = {
     ["Á"] = "a", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ñ"] = "n", ["Œ"] = "oe", ["ò"] = "o", ["ì"] = "i", ["Ò"] = "o",
     ["Ì"] = "i", ["æ"] = "ae", ["Æ"] = "ae", ["ÿ"] = "y",
 }
-local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rother = 8 }
+local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rtrainer = 8, rother = 9 }
 local GROUP_LABEL = { special = "Special leathers and scales", quest = "Nat Pagle quest", raidloot = "Raid loot", vendor = "Sold by vendors",
     rvendor = "At vendors", rquest = "Quest rewards", rworld = "Loot and world objects",
-    rother = "Source not known yet" }
+    rtrainer = "At your profession trainer", rother = "Source not known yet" }
 
 -- Name colour of a recipe: its item quality, as in the game (white until the item is loaded)
 local function QualityColor(r)
+    if not r.item then return P.text end
     local _, _, quality = ns.GetItemInfo(r.item)
     return ns.QualityColor(quality) or P.text
 end
@@ -1885,7 +1893,7 @@ function Window:BuildRecipeDetail(r, content, cw, y)
     head.go = nil
     head.link:SetText("")
     head.icon:SetSize(20, 20)
-    head.icon:SetTexture(ns.GetItemIcon(r.item))
+    head.icon:SetTexture(r.item and ns.GetItemIcon(r.item) or (r.spell and ns.GetSpellIcon and ns.GetSpellIcon(r.spell)))
     head.name:SetText(ns.Hex(QualityColor(r)) .. EntryName(r) .. "|r")
     y = y + head:Fit() + 8
 
@@ -1905,7 +1913,7 @@ function Window:BuildRecipeDetail(r, content, cw, y)
     local quests, drops = C:Recorded(r, "quests"), C:Recorded(r, "drops")
 
     -- Kinds of source first (catalogue + what was recorded in game)
-    local SOURCE = { V = "Vendor", D = "Drop", C = "Chest", Q = "Quest", F = "Fishing", P = "Pickpocketing",
+    local SOURCE = { T = "Profession trainer", V = "Vendor", D = "Drop", C = "Chest", Q = "Quest", F = "Fishing", P = "Pickpocketing",
         E = "Crafted by an engineer", G = "Gift to returning engineers" }
     local kindsText = {}
     local kinds = C:SourceKinds(r)
@@ -1951,6 +1959,23 @@ function Window:BuildRecipeDetail(r, content, cw, y)
             v.map, v.x, v.y, v.name, L["Sells %s"]:format(recipeName), table.concat(parts, "  ·  "))
     end
     if hidden > 0 then Hint(L["%d vendors of the other faction (Vendor faction filter)."]:format(hidden), 28) end
+    -- Taught by the profession trainers: the nearest ones of the player's faction (or neutral)
+    if r.trainer then
+        local shown, other = 0, 0
+        for _, tr in ipairs(C:Trainers(r)) do
+            if tr.faction ~= "" and tr.faction ~= (mine == "Horde" and "H" or "A") then
+                other = other + 1
+            elseif shown < 4 then
+                shown = shown + 1
+                local fac = FactionName(tr.faction == "H" and "Horde" or tr.faction == "A" and "Alliance" or nil)
+                SourceRow(HEX.text .. tr.name .. "|r  " .. HEX.muted .. (tr.map and ns.ZoneName(tr.map) or "?") .. (fac and (" · " .. fac) or "") .. "|r"
+                    .. (tr.x and ("  " .. HEX.text .. ("%.1f, %.1f"):format(tr.x, tr.y) .. "|r") or ""),
+                    tr.map, tr.x, tr.y, tr.name, L["Teaches %s"]:format(recipeName))
+            end
+        end
+        if shown == 0 then Hint(L["At your profession trainer"], 28) end
+        if other > 0 then Hint(L["%d trainers of the other faction."]:format(other), 28) end
+    end
     -- Quests that gave or offered it (recorded in game)
     for _, q in ipairs(quests) do
         local info = q[2]
@@ -2281,14 +2306,14 @@ local function UpdateCraftCard(c, prof)
     local step, loc = ns.Crafts:TrainerStep(prof, r and r.beyondCap)
     ResetCardLines(c)
     local function RecipeName(x)
-        if x.trainer then return x.name end
+        if x.trainer then return x.name or ns.GetSpellName(x.spell) or EntryName(x) end
         return EntryName(x)
     end
     local recipeLine = r and (HEX.muted .. L["Next recipe"] .. ns.COLON .. "|r" .. (r.trainer and HEX.text or ns.Hex(QualityColor(r)))
         .. RecipeName(r) .. "|r" .. ((r.req or 0) > 0 and (CraftDiffHex(r, prof) .. " (" .. r.req .. ")|r") or ""))
     -- The recipe line opens its sheet (trainer recipes: the profession tab)
     local function RecipeClick(btn)
-        if r.trainer then btn.tab, btn.tabName = prof, RecipeName(r) else btn.res = r end
+        if r.trainer and not r.key then btn.tab, btn.tabName = prof, RecipeName(r) else btn.res = r end
     end
     local v = r and not r.trainer and ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
     if step then
@@ -2315,10 +2340,16 @@ local function UpdateCraftCard(c, prof)
         c.target:SetText(recipeLine)
         RecipeClick(c.targetBtn)
         c.targetBtn:Show()
-        c.zone.text:SetText(L["At your profession trainer"])
-        c.zone:Show()
-        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. r.name .. " (" .. r.req .. ")", P.text[1], P.text[2], P.text[3] }
-        c.tipLines[#c.tipLines + 1] = { L["At your profession trainer"], MUTED[1], MUTED[2], MUTED[3] }
+        -- The nearest trainer teaching it, with a map pin
+        local tr = r.key and ns.Crafts:Trainers(r)[1]
+        if tr and tr.map then
+            SetMapLine(c, tr.name, tr.map, tr.x, tr.y, L["PROF_" .. prof] .. " - " .. RecipeName(r))
+        else
+            c.zone.text:SetText(L["At your profession trainer"])
+            c.zone:Show()
+        end
+        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r) .. " (" .. (r.req or 0) .. ")", P.text[1], P.text[2], P.text[3] }
+        c.tipLines[#c.tipLines + 1] = { tr and (tr.name .. ", " .. ns.ZoneName(tr.map)) or L["At your profession trainer"], MUTED[1], MUTED[2], MUTED[3] }
     elseif r then
         c.target:SetText(recipeLine)
         RecipeClick(c.targetBtn)
@@ -2498,6 +2529,7 @@ function Window:Select(r)
     state.q = ""
     state.sel = r.key
     state.status = nil
+    self.revealSel = true
     self:Refresh()
 end
 
@@ -2565,7 +2597,7 @@ function Window:Refresh(forceDetail)
     end
     self.groupHeaders = self.groupHeaders or { quest = self.questHeader }
     for _, h in pairs(self.groupHeaders) do h:Hide() end
-    local y, shown = 0, {}
+    local y, shown, selY = 0, {}, nil
     for i, r in ipairs(list) do
         local g = r.group
         if g and not shown[g] then
@@ -2586,6 +2618,7 @@ function Window:Refresh(forceDetail)
         self.rows[i] = row
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)
+        if r == sel then selY = y end
         y = y + ROW_H
         row:SetPoint("RIGHT", child, "RIGHT", -6, 0)
         local c, reqText, reqColor
@@ -2620,6 +2653,15 @@ function Window:Refresh(forceDetail)
     end
     for i = #list + 1, #self.rows do self.rows[i]:Hide() end
     child:SetHeight(math.max(1, y))
+    if self.revealSel then
+        -- Selection made from elsewhere (card, link): scroll the list to it
+        self.revealSel = nil
+        if selY then
+            self.list:Reveal(selY, ROW_H)
+        else
+            self.list:SetScroll(0)
+        end
+    end
     self.list:UpdateThumb()
     self.empty:SetText(ns.IS_CRAFT[state.tab] and ns.Crafts:Count(state.tab) == 0 and L["No recipe known yet for this profession. Open the vendors who sell recipes: FieldGuide records them."]
         or L["No results with these filters."])

@@ -18,6 +18,7 @@ local usedStatic = {}   -- [reagentItemID] = { [prof] = { [craftSpellID] = true 
 local preloaded = {}    -- [prof] = true once its recipe items were requested
 local spellsWork = {}   -- [prof] = true when IsPlayerSpell answers for its crafts
 local trainerCrafts = {} -- [prof] = { { spell, req }, ... } recipes taught by the profession trainers
+local trainerEntries = {} -- [craft spell] = list entry of a recipe taught by the trainers
 
 ---------------------------------------------------------------------------
 -- Entries
@@ -187,6 +188,58 @@ function Crafts.SmeltOre(itemID, depth)
     end
 end
 
+-- Squared distance from the player to a zone point, nil when not comparable (other continent, no position)
+local function Distance(mapID, x, y)
+    if not (HBD and HBD.GetPlayerWorldPosition and HBD.GetWorldCoordinatesFromZone and mapID and x) then return nil end
+    local px, py, pinst = HBD:GetPlayerWorldPosition()
+    if not px then return nil end
+    local wx, wy, inst = HBD:GetWorldCoordinatesFromZone(x / 100, y / 100, mapID)
+    if not wx or inst ~= pinst then return nil end
+    return (wx - px) ^ 2 + (wy - py) ^ 2
+end
+
+-- Trainers of a craft, nearest first ({ name, map, x, y, faction = "A"/"H"/"" }). When the trainer lists do not have
+-- it (Forever additions), the trainers of the profession teaching crafts of at least that skill
+local trainerTier
+function Crafts:Trainers(r)
+    local ids = ns.CRAFT_TRAINERS and ns.CRAFT_TRAINERS[r.spell]
+    if not ids then
+        if not trainerTier then
+            trainerTier = {}
+            for sp, list in pairs(ns.CRAFT_TRAINERS or {}) do
+                local e = trainerEntries[sp]
+                if e then
+                    trainerTier[e.type] = trainerTier[e.type] or {}
+                    for _, id in ipairs(list) do
+                        trainerTier[e.type][id] = math.max(trainerTier[e.type][id] or 0, e.req or 0)
+                    end
+                end
+            end
+        end
+        ids = {}
+        for id, top in pairs(trainerTier[r.type] or {}) do
+            if top >= (r.req or 0) then ids[#ids + 1] = id end
+        end
+    end
+    local out = {}
+    for _, id in ipairs(ids) do
+        local t = ns.CRAFT_TRAINER_NPCS and ns.CRAFT_TRAINER_NPCS[id]
+        if t then
+            local mapID, x, y = Point(t, 2)
+            out[#out + 1] = { name = WName("n", id), map = mapID, x = x, y = y, faction = t[1], d = Distance(mapID, x, y) }
+        end
+    end
+    local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    table.sort(out, function(a, b)
+        local fa, fb = (a.faction == "" or a.faction == mine), (b.faction == "" or b.faction == mine)
+        if fa ~= fb then return fa end
+        if (a.d ~= nil) ~= (b.d ~= nil) then return a.d ~= nil end
+        if a.d and b.d and a.d ~= b.d then return a.d < b.d end
+        return a.name < b.name
+    end)
+    return out
+end
+
 -- Enchanting materials obtained by disenchanting items (dusts, essences, shards, nexus crystal)
 local DISENCHANTED = {}
 for _, id in ipairs({ 10940, 11083, 11137, 11176, 16204, 10938, 10939, 10998, 11082, 11134, 11135, 11174, 11175, 16202, 16203,
@@ -245,7 +298,7 @@ function Crafts:Init()
             end
             if c[3]:find("T", 1, true) then
                 trainerCrafts[prof] = trainerCrafts[prof] or {}
-                table.insert(trainerCrafts[prof], { spell = spell, req = skill })
+                table.insert(trainerCrafts[prof], { spell = spell, req = skill, product = result > 0 and result or nil, reagents = reagents })
             end
             if recipeItem > 0 and not (ns.CRAFT_ABSENT and ns.CRAFT_ABSENT[recipeItem]) then
                 local r = Entry(recipeItem, prof)
@@ -337,6 +390,35 @@ function Crafts:Init()
         end
         trainerCrafts[prof] = keep
     end
+    -- Recipes taught by the trainers: list entries of their own ("At the profession trainer")
+    for prof, list in pairs(trainerCrafts) do
+        for _, t in ipairs(list) do
+            local d = CS[t.spell]
+            local product = (d and d[5] > 0 and d[5]) or t.product
+            -- (enchantments make no item: named and shown from their spell)
+            if not trainerEntries[t.spell] then
+                local r = { key = "tr_" .. t.spell, type = prof, craft = true, trainer = true, spell = t.spell, req = t.req,
+                    levels = t.levels, item = product, product = product, reagents = (d and #d[6] > 0 and d[6]) or t.reagents or {},
+                    vendors = {}, from = {}, zones = {}, sources = "T", group = "rtrainer" }
+                trainerEntries[t.spell] = r
+                t.entry = r
+                ns.Data.Resources[#ns.Data.Resources + 1] = r
+                ns.Data.byKey[r.key] = r
+            end
+        end
+    end
+    for _, r in pairs(trainerEntries) do
+        local seen = {}
+        for i = 1, #r.reagents, 2 do
+            local g = GatherResource(r.reagents[i])
+            if g and not seen[g.key] then seen[g.key] = true r.from[#r.from + 1] = g.key end
+        end
+        -- Zones of the trainers teaching it ("My zone" filter)
+        local zs = {}
+        for _, tr in ipairs(Crafts:Trainers(r)) do
+            if tr.map and not zs[tr.map] then zs[tr.map] = true r.zones[#r.zones + 1] = tr.map end
+        end
+    end
     -- Ingredients to gather: the gathered resources among the reagents
     for _, r in pairs(entries) do
         r.levels = Crafts.Levels(r.spell, r.req)
@@ -426,11 +508,21 @@ function Crafts:SpellKnown(prof, spell)
     return nil
 end
 
+-- Books raising a profession to the next rank (Expert): known once the skill cap is at least that rank's cap
+local RANK_BOOKS = { [16072] = 225, [16083] = 225, [16084] = 225 }
+
 function Crafts:IsKnown(r)
+    if r.trainer then return self:SpellKnown(r.type, r.spell) end
     local v = knownCache[r.item]
     if v ~= nil then return v end
     -- Profession not learned: nothing is known
-    if not FG:Skill(r.type) then return false end
+    local _, max = FG:Skill(r.type)
+    if not max then return false end
+    if RANK_BOOKS[r.item] then
+        v = max >= RANK_BOOKS[r.item]
+        knownCache[r.item] = v
+        return v
+    end
     -- The character's spells
     if r.spell and self:SpellsWork(r.type) then
         v = IsPlayerSpell(r.spell) and true or false
@@ -944,7 +1036,7 @@ function Crafts:NextRecipe(prof)
     for _, t in ipairs(trainerCrafts[prof] or {}) do
         local name = ns.GetSpellName(t.spell)
         if name and self:SpellKnown(prof, t.spell) == false then
-            consider({ trainer = true, spell = t.spell, req = t.req, name = name, type = prof, levels = t.levels }, t.levels, t.req, 0.1)
+            consider(t.entry or { trainer = true, spell = t.spell, req = t.req, name = name, type = prof, levels = t.levels }, t.levels, t.req, 0.1)
         end
     end
     -- Vendor recipes: a vendor of this faction (or one not recorded yet), not sold only to the other faction
