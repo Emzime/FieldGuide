@@ -387,6 +387,7 @@ local defaults = {
         spawns = {},         -- [resourceKey] = { [mapID] = { x1, y1, x2, y2, ... } } recorded while gathering
         recipes = {},        -- [recipeItemID] = { prof, req, vendors = { [npc] = { map, x, y, faction, price, limited, seen } } }
         reagents = {},       -- [reagentItemID] = { [prof] = { [product name] = true } } read from the profession windows
+        focus = {},          -- [spell focus] = { mapID, x, y, ... } objects to craft next to, recorded in game
     },
     char = {
         trainerWarned = {},  -- [prof .. max] = true

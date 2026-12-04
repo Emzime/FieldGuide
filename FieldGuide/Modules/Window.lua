@@ -1170,6 +1170,16 @@ function Window:SetBarTitle()
 end
 
 -- Open a profession tab (filters kept, selection reset to the first entry)
+-- Opens the window (if needed) on an entry, or on a tab when there is no entry
+function Window:ShowEntry(r, tab)
+    if not self.frame then self:Create() end
+    if not self.frame:IsShown() then
+        FG:ScanSkills()
+        self.frame:Show()
+    end
+    if r then self:Select(r) elseif tab then self:OpenTab(tab) end
+end
+
 function Window:OpenTab(key)
     if self.optionsShown then
         self:ShowOptions(false)
@@ -1994,7 +2004,11 @@ function Window:BuildRecipeDetail(r, content, cw, y)
         if info.chance and info.chance > 0 then detail[#detail + 1] = ("%s%%"):format(info.chance) end
         if info.lo and info.lo > 0 then detail[#detail + 1] = L["Level %s"]:format(info.lo == info.hi and info.lo or (info.lo .. "-" .. info.hi)) end
         if info.seen then detail[#detail + 1] = L["Seen on %s"]:format(date("%d/%m/%Y", info.seen)) end
-        SourceRow(HEX.text .. (info.object and (L["Chest"] .. ns.COLON .. d[1]) or (L["Drop"] .. ns.COLON .. d[1])) .. "|r  " .. Where(info.map, info.x, info.y),
+        -- Inside a dungeon: its name, the pin goes to its entrance
+        local where = Where(info.map, info.x, info.y)
+        local dname = info.dungeon and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(info.dungeon)
+        if dname then where = HEX.text .. dname .. "|r  " .. HEX.muted .. L["Instance entrance: %s"]:format("") .. "|r" .. where end
+        SourceRow(HEX.text .. (info.object and (L["Chest"] .. ns.COLON .. d[1]) or (L["Drop"] .. ns.COLON .. d[1])) .. "|r  " .. where,
             info.map, info.x, info.y, d[1], L["Drops %s"]:format(recipeName), table.concat(detail, " · "))
     end
     -- World drop: too many monsters to list
@@ -2020,6 +2034,36 @@ function Window:BuildRecipeDetail(r, content, cw, y)
         Hint(L["Drop not recorded yet: FieldGuide records the monster or chest when you loot this recipe."], 28)
     end
     y = y + 8
+
+    -- Object to craft next to (anvil, forge, cooking fire, iron oven...): nearest known one with a map pin,
+    -- and the recipe of the item placing it when players can place it themselves
+    local focus, focusName = ns.Crafts.Focus(r.spell)
+    if focus then
+        y = SectionTitle(content, y, L["Required object"])
+        local fmap, fx, fy, fn = ns.Crafts:NearestFocus(focus)
+        local fentry, fitem = ns.Crafts.FocusEntry(focus)
+        if fmap then
+            SourceRow(HEX.text .. focusName .. "|r  " .. Where(fmap, fx, fy), fmap, fx, fy, focusName,
+                L["Required object"] .. ns.COLON .. (ns.GetItemInfo(r.product or r.item) or EntryName(r)),
+                fn > 1 and L["%d known places"]:format(fn) or nil)
+        elseif not fitem then
+            Hint(HEX.text .. focusName .. "|r  " .. HEX.muted .. L["No known place yet."] .. "|r", 28)
+        end
+        if fitem then
+            local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+            row:SetPoint("TOPLEFT", 16, -y)
+            row:SetWidth(cw)
+            row.itemID = fitem
+            row.icon:SetSize(20, 20)
+            row.icon:SetTexture(ns.GetItemIcon(fitem))
+            row.name:SetText(HEX.text .. (ns.GetItemInfo(fitem) or focusName) .. "|r\n" .. HEX.muted .. L["Object you can place yourself"] .. "|r")
+            local prof = fentry and fentry.type
+            row.link:SetText(fentry and (L["View in %s"]:format(L["PROF_" .. prof]) .. " \194\187") or "")
+            row.go = fentry and function() Window:Select(fentry) end or nil
+            y = y + row:Fit() + 4
+        end
+        y = y + 4
+    end
 
     -- Reagents of the craft, with where they come from: gathered (link to the gathering sheet), made by a
     -- profession (link to its tab or recipe), smelted (link to the ore) and sold by vendors (pin on the nearest)

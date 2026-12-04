@@ -176,6 +176,21 @@ local function MadeBy(itemID)
 end
 Crafts.MadeBy = MadeBy
 
+-- List entry of a craft spell: the recipe item teaching it, else the trainer entry
+function Crafts.EntryForSpell(spell)
+    if not spell then return nil end
+    MadeBy(0)
+    local item = taughtBy[spell]
+    return (item and entries[item]) or trainerEntries[spell]
+end
+
+-- Profession of a craft spell
+function Crafts.SpellProf(spell)
+    local c = ns.CRAFT_SPELLS and ns.CRAFT_SPELLS[spell]
+    if c then return c[1] end
+    if ns.SMELT_SPELLS and ns.SMELT_SPELLS[spell] then return "ore" end
+end
+
 -- Ore vein of a smelted bar (through the bars it is made of: bronze -> copper bar -> copper ore)
 function Crafts.SmeltOre(itemID, depth)
     local res = GatherResource(itemID)
@@ -284,6 +299,105 @@ function Crafts:NearestVendor(itemID)
     if not v then return nil end
     return WName("n", v[1]), v[2], v[3], v[4], v[5], #list
 end
+
+---------------------------------------------------------------------------
+-- Objects a craft needs nearby (anvil, forge, cooking fire, iron oven...)
+---------------------------------------------------------------------------
+-- Spell focus of a craft and its name in the client's language
+function Crafts.Focus(spell)
+    local f = spell and ns.CRAFT_FOCUS and ns.CRAFT_FOCUS[spell]
+    if not f then return nil end
+    return f, (ns.FOCUS_NAMES and ns.FOCUS_NAMES[f]) or ("#" .. f)
+end
+
+-- Nearest known object of a focus: mapID, x, y, count of known spots (bundled ones, then recorded ones)
+function Crafts:NearestFocus(f)
+    local spots = {}
+    local list = ns.FOCUS_SPOTS and ns.FOCUS_SPOTS[f]
+    for i = 1, #(list or {}), 6 do
+        local p = { list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4], list[i + 5] }
+        if p[4] < 0 then p[4], p[5], p[6] = nil, 0, 0 end
+        spots[#spots + 1] = p
+    end
+    local seen = ns.db and ns.db.global.focus and ns.db.global.focus[f]
+    for i = 1, #(seen or {}), 3 do
+        spots[#spots + 1] = { seen[i], seen[i + 1], seen[i + 2], nil, 0, 0 }
+    end
+    if #spots == 0 then return nil end
+    local best, bestD, fallback
+    local zone = ns.CurrentZone and ns.CurrentZone()
+    for _, p in ipairs(spots) do
+        local mapID, x, y = Point(p, 1)
+        local d = Distance(mapID, x, y)
+        if d and (not bestD or d < bestD) then best, bestD = { mapID, x, y }, d end
+        if not fallback or mapID == zone then fallback = { mapID, x, y } end
+    end
+    local p = best or fallback
+    return p[1], p[2], p[3], #spots
+end
+
+-- Recipe entry of the item placing an object of a focus (Forever camp objects: iron oven, loom, anvil...)
+function Crafts.FocusEntry(f)
+    local item = f and ns.FOCUS_ITEM and ns.FOCUS_ITEM[f]
+    local made = item and MadeBy(item)
+    if not made then return nil end
+    return made.recipe or Crafts.EntryForSpell(made.spell), item
+end
+
+-- Records where the player stands next to an object of a focus (same spot: within 1% of the map).
+-- Objects players can place themselves are not recorded: their position means nothing to others.
+function Crafts:RecordFocus(f)
+    if not (f and ns.db) or (IsInInstance and IsInInstance()) then return end
+    if ns.FOCUS_ITEM and ns.FOCUS_ITEM[f] then return end
+    local mapID, x, y = ns.PlayerMapPosition()
+    if not mapID then return end
+    x, y = math.floor(x * 1000 + 0.5) / 10, math.floor(y * 1000 + 0.5) / 10
+    local list = ns.FOCUS_SPOTS and ns.FOCUS_SPOTS[f]
+    for i = 1, #(list or {}), 6 do
+        if list[i] == mapID and math.abs(list[i + 1] - x) < 1 and math.abs(list[i + 2] - y) < 1 then return end
+    end
+    ns.db.global.focus = ns.db.global.focus or {}
+    local seen = ns.db.global.focus[f] or {}
+    for i = 1, #seen, 3 do
+        if seen[i] == mapID and math.abs(seen[i + 1] - x) < 1 and math.abs(seen[i + 2] - y) < 1 then return end
+    end
+    seen[#seen + 1], seen[#seen + 2], seen[#seen + 3] = mapID, x, y
+    ns.db.global.focus[f] = seen
+end
+
+-- Focus whose name is this text (world object tooltips)
+local focusByName
+function Crafts.FocusByName(text)
+    if not focusByName then
+        focusByName = {}
+        local used = {}
+        for _, f in pairs(ns.CRAFT_FOCUS or {}) do used[f] = true end
+        for f in pairs(used) do
+            local n = ns.FOCUS_NAMES and ns.FOCUS_NAMES[f]
+            if n then focusByName[n] = f end
+        end
+    end
+    return focusByName[text]
+end
+
+-- Recording: a craft made next to its object, or the object pointed at with the mouse
+local focusFrame = CreateFrame("Frame")
+focusFrame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+focusFrame:SetScript("OnEvent", function(_, _, unit, _, spell)
+    if unit ~= "player" or ns.IsSecret(spell) then return end
+    local f = Crafts.Focus(spell)
+    if f then Crafts:RecordFocus(f) end
+end)
+GameTooltip:HookScript("OnShow", function(tt)
+    if tt:GetUnit() or not ns.db then return end
+    local owner = tt:GetOwner()
+    if ns.IsSecret(owner) or owner ~= UIParent then return end
+    local first = _G[tt:GetName() .. "TextLeft1"]
+    local text = first and first:GetText()
+    if not text or ns.IsSecret(text) then return end
+    local f = Crafts.FocusByName(text)
+    if f then Crafts:RecordFocus(f) end
+end)
 
 function Crafts:Init()
     -- Recipe catalogue: every recipe item, its skill, its sources and the reagents of its craft
@@ -750,7 +864,7 @@ function Crafts:Recorded(r, kind)
         -- { chance, npcID, min level, max level, point }, chests { objectID, point }
         for _, d in ipairs(w and w.d or {}) do
             local map, x, y = Point(d, 5)
-            out[#out + 1] = { WName("n", d[2]), { map = map, x = x, y = y, chance = d[1], lo = d[3], hi = d[4] } }
+            out[#out + 1] = { WName("n", d[2]), { map = map, x = x, y = y, chance = d[1], lo = d[3], hi = d[4], dungeon = d[11] } }
         end
         for _, o in ipairs(w and w.o or {}) do
             local map, x, y = Point(o, 2)

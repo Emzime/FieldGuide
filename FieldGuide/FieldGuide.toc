@@ -32,6 +32,7 @@ Modules\CraftsForever.lua
 Modules\CraftsForeverUses.lua
 Modules\CraftsLevels.lua
 Modules\CraftsWorld.lua
+Modules\CraftsFocus.lua
 Modules\CraftsWorld_deDE.lua
 Modules\CraftsWorld_esES.lua
 Modules\CraftsWorld_esMX.lua
@@ -46,5 +47,6 @@ Modules\Tooltip.lua
 Modules\Alerts.lua
 Modules\Tracker.lua
 Modules\Window.lua
+Modules\Professions.lua
 Modules\Minimap.lua
 Modules\Options.lua
