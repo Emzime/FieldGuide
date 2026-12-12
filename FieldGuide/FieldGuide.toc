@@ -33,6 +33,7 @@ Modules\CraftsForeverUses.lua
 Modules\CraftsLevels.lua
 Modules\CraftsWorld.lua
 Modules\CraftsFocus.lua
+Modules\CraftsSeen.lua
 Modules\CraftsWorld_deDE.lua
 Modules\CraftsWorld_esES.lua
 Modules\CraftsWorld_esMX.lua

@@ -154,7 +154,11 @@ local madeBy, taughtBy
 local function MadeBy(itemID)
     if not madeBy then
         madeBy, taughtBy = {}, {}
-        for item, spell in pairs(ns.RECIPE_TEACHES or {}) do taughtBy[spell] = item end
+        -- Several items may teach the same craft (recipe, cookbook...): all of them are kept
+        for item, spell in pairs(ns.RECIPE_TEACHES or {}) do
+            taughtBy[spell] = taughtBy[spell] or {}
+            table.insert(taughtBy[spell], item)
+        end
         local function add(product, info)
             local cur = madeBy[product]
             -- Several crafts may give the same item: the one learned first
@@ -169,8 +173,10 @@ local function MadeBy(itemID)
     end
     local m = madeBy[itemID]
     if m and m.recipe == nil then
-        local item = taughtBy[m.spell]
-        m.recipe = item and entries[item] or false
+        m.recipe = false
+        for _, item in ipairs(taughtBy[m.spell] or {}) do
+            if entries[item] then m.recipe = entries[item] break end
+        end
     end
     return m
 end
@@ -180,8 +186,32 @@ Crafts.MadeBy = MadeBy
 function Crafts.EntryForSpell(spell)
     if not spell then return nil end
     MadeBy(0)
-    local item = taughtBy[spell]
-    return (item and entries[item]) or trainerEntries[spell]
+    local best
+    for _, item in ipairs(taughtBy[spell] or {}) do
+        local r = entries[item]
+        -- A recipe with a known source first
+        if r and (not best or (best.group == "rother" and r.group ~= "rother")) then best = r end
+    end
+    return best or trainerEntries[spell]
+end
+
+-- Craft seen in the game's profession window with no list entry (no recipe item, no trainer known):
+-- an entry of its own, named from its spell ("Source not known yet")
+function Crafts:SpellEntry(spell, prof)
+    local d = ns.CRAFT_SPELLS and ns.CRAFT_SPELLS[spell]
+    if not d or trainerEntries[spell] or Crafts.EntryForSpell(spell) then return nil end
+    local product = d[5] > 0 and d[5] or nil
+    local r = { key = "tr_" .. spell, type = prof or d[1], craft = true, trainer = true, seen = true, spell = spell, req = 0,
+        levels = Crafts.Levels(spell, 0), item = product, product = product, reagents = d[6] or {},
+        vendors = {}, from = {}, zones = {}, sources = "", group = "rother" }
+    trainerEntries[spell] = r
+    ns.Data.Resources[#ns.Data.Resources + 1] = r
+    ns.Data.byKey[r.key] = r
+    for i = 1, #r.reagents, 2 do
+        local g = GatherResource(r.reagents[i])
+        if g then r.from[#r.from + 1] = g.key end
+    end
+    return r
 end
 
 -- Profession of a craft spell
@@ -245,9 +275,11 @@ function Crafts:Trainers(r)
         end
     end
     local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    -- Own faction first, then neutral ones (often behind a reputation, e.g. Timbermaw Hold), then the other faction
+    local function rank(t) return t.faction == mine and 0 or t.faction == "" and 1 or 2 end
     table.sort(out, function(a, b)
-        local fa, fb = (a.faction == "" or a.faction == mine), (b.faction == "" or b.faction == mine)
-        if fa ~= fb then return fa end
+        local fa, fb = rank(a), rank(b)
+        if fa ~= fb then return fa < fb end
         if (a.d ~= nil) ~= (b.d ~= nil) then return a.d ~= nil end
         if a.d and b.d and a.d ~= b.d then return a.d < b.d end
         return a.name < b.name
@@ -410,7 +442,8 @@ function Crafts:Init()
                 usedStatic[id][prof] = usedStatic[id][prof] or {}
                 usedStatic[id][prof][spell] = true
             end
-            if c[3]:find("T", 1, true) then
+            -- Taught by the trainers ("T") or with the profession itself ("A")
+            if c[3]:find("T", 1, true) or c[3]:find("A", 1, true) then
                 trainerCrafts[prof] = trainerCrafts[prof] or {}
                 table.insert(trainerCrafts[prof], { spell = spell, req = skill, product = result > 0 and result or nil, reagents = reagents })
             end
@@ -521,8 +554,12 @@ function Crafts:Init()
             end
         end
     end
+    -- Crafts seen in the game's profession windows that FieldGuide's data does not list
+    for spell, prof in pairs(ns.SEEN_CRAFTS or {}) do self:SpellEntry(spell, prof) end
+    for spell, prof in pairs(ns.db.global.seenCrafts or {}) do self:SpellEntry(spell, prof) end
     for _, r in pairs(trainerEntries) do
         local seen = {}
+        r.from = {}
         for i = 1, #r.reagents, 2 do
             local g = GatherResource(r.reagents[i])
             if g and not seen[g.key] then seen[g.key] = true r.from[#r.from + 1] = g.key end
@@ -624,6 +661,7 @@ end
 
 -- Books raising a profession to the next rank (Expert): known once the skill cap is at least that rank's cap
 local RANK_BOOKS = { [16072] = 225, [16083] = 225, [16084] = 225 }
+local EXPERT_BOOKS = { cook = 16072, fa = 16084 }
 
 function Crafts:IsKnown(r)
     if r.trainer then return self:SpellKnown(r.type, r.spell) end
@@ -774,14 +812,20 @@ local function Rounded(v) return v and math.floor(v * 1000 + 0.5) / 10 end
 
 -- Record one source of a recipe: kind "quests" or "drops", keyed by quest title or monster name
 local function RecordSource(itemID, prof, kind, name, info)
+    -- Names the game hides from addons (secret strings) cannot be table keys: nothing recorded then
+    if not name or ns.IsSecret(name) then return end
     local rec = ns.db.global.recipes[itemID]
     if not rec then
         rec = { prof = prof, vendors = {} }
         ns.db.global.recipes[itemID] = rec
     end
     rec[kind] = rec[kind] or {}
-    local mapID, x, y = ns.PlayerMapPosition()
-    info.map, info.x, info.y, info.seen = mapID, Rounded(x), Rounded(y), time()
+    -- Position taken when the loot was seen (a record delayed until after combat keeps it)
+    if not info.map then
+        local mapID, x, y = ns.PlayerMapPosition()
+        info.map, info.x, info.y = mapID, Rounded(x), Rounded(y)
+    end
+    info.seen = time()
     rec[kind][name] = info
     local r = Entry(itemID, prof)
     UpdateZones(r)
@@ -792,8 +836,9 @@ end
 function Crafts:ScanQuest()
     if not GetQuestItemLink then return end
     local title = GetTitleText and GetTitleText()
-    if not title or title == "" then return end
+    if not title or ns.IsSecret(title) or title == "" then return end
     local npc = UnitName("npc")
+    if npc and ns.IsSecret(npc) then npc = nil end
     for _, kind in ipairs({ "reward", "choice" }) do
         local n = kind == "reward" and (GetNumQuestRewards and GetNumQuestRewards() or 0) or (GetNumQuestChoices and GetNumQuestChoices() or 0)
         for i = 1, n do
@@ -808,6 +853,31 @@ function Crafts:ScanQuest()
     end
 end
 
+-- Monster name hidden by the game (secret string, in combat): its NPC ID from its GUID when readable, named
+-- from the bundled data; else the record waits for the end of the fight, the corpse still targeted
+local pendingLoot = {}
+local function NpcFromGUID(unit)
+    local guid = UnitGUID and UnitGUID(unit)
+    if not guid or ns.IsSecret(guid) then return nil end
+    local id = tonumber(select(6, strsplit("-", guid)) or "")
+    local name = id and ns.WORLD_NAMES and ns.WORLD_NAMES.n and ns.WORLD_NAMES.n[id]
+    return name, guid
+end
+
+local regen = CreateFrame("Frame")
+regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+regen:SetScript("OnEvent", function()
+    if #pendingLoot == 0 then return end
+    local name = UnitExists("target") and UnitIsDead("target") and UnitName("target")
+    local guid = UnitGUID and UnitGUID("target")
+    for _, p in ipairs(pendingLoot) do
+        -- Same corpse still targeted (GUID when readable), its name now readable
+        local same = not p.guid or (guid and not ns.IsSecret(guid) and guid == p.guid)
+        if name and not ns.IsSecret(name) and same then RecordSource(p.item, p.prof, "drops", name, p.info) end
+    end
+    wipe(pendingLoot)
+end)
+
 -- Loot window: recipes looted from a monster (its name) or an object (chest...)
 function Crafts:ScanLoot()
     if not (GetNumLootItems and GetLootSlotLink) then return end
@@ -817,7 +887,18 @@ function Crafts:ScanLoot()
         local prof = RecipeProf(id)
         if prof then
             local mob = UnitExists("target") and UnitIsDead("target") and UnitName("target")
-            RecordSource(id, prof, "drops", mob or L["Chest or object"], { object = not mob })
+            if mob and ns.IsSecret(mob) then
+                local known, guid = NpcFromGUID("target")
+                if known then
+                    mob = known
+                else
+                    local mapID, x, y = ns.PlayerMapPosition()
+                    pendingLoot[#pendingLoot + 1] = { item = id, prof = prof, guid = guid,
+                        info = { object = false, map = mapID, x = Rounded(x), y = Rounded(y) } }
+                    mob = nil
+                end
+            end
+            if mob ~= nil then RecordSource(id, prof, "drops", mob or L["Chest or object"], { object = not mob }) end
         end
     end
 end
@@ -988,7 +1069,14 @@ function Crafts:ScanTradeSkillLists()
         local info = C_TradeSkillUI.GetBaseProfessionInfo()
         local prof = info and ProfFromName(info.professionName)
         if not prof then return end
+        local added
         for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+            -- Recipes of the game's list missing from FieldGuide's: kept, and given an entry
+            if ns.CRAFT_SPELLS and ns.CRAFT_SPELLS[id] and not Crafts.EntryForSpell(id) then
+                ns.db.global.seenCrafts = ns.db.global.seenCrafts or {}
+                ns.db.global.seenCrafts[id] = prof
+                if self:SpellEntry(id, prof) then added = true end
+            end
             local ri = C_TradeSkillUI.GetRecipeInfo(id)
             local schem = C_TradeSkillUI.GetRecipeSchematic and C_TradeSkillUI.GetRecipeSchematic(id, false)
             if ri and ri.learned then Known(prof, ri.name) end
@@ -1018,32 +1106,37 @@ function Crafts:ScanCraft()
     end
 end
 
--- Recipes of the player's crafting professions that use this item: { { prof, product }, ... }
+-- Recipes of the player's crafting professions that use this item: { { prof, product, craft spell or nil }, ... }
 -- (recipe catalogue, plus what was read from the profession windows)
 function Crafts:UsedIn(itemID)
     local out, seen = {}, {}
-    local function add(prof, product)
+    local function add(prof, product, spell)
         if not product or not FG:Skill(prof) then return end
         local k = prof .. "\001" .. product
-        if seen[k] then return end
-        seen[k] = true
-        out[#out + 1] = { prof, product }
+        if seen[k] then
+            if spell and not seen[k][3] then seen[k][3] = spell end
+            return
+        end
+        seen[k] = { prof, product, spell }
+        out[#out + 1] = seen[k]
     end
     -- Products: craft spell (catalogue), "i<itemID>" (crafted item) or { locale = name } (API)
     local locale = GetLocale()
     for prof, products in pairs(usedStatic[itemID] or {}) do
         for p in pairs(products) do
-            local name
+            local name, spell
             if type(p) == "number" then
-                name = ns.GetSpellName(p)
+                name, spell = ns.GetSpellName(p), p
             elseif type(p) == "string" then
                 local id = tonumber(p:sub(2))
+                local m = MadeBy(id)
+                spell = m and m.spell
                 name = ns.GetItemInfo(id)
                 if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
             else
                 name = p[locale] or p.enUS
             end
-            add(prof, name)
+            add(prof, name, spell)
         end
     end
     for prof, products in pairs(ns.db.global.reagents[itemID] or {}) do
@@ -1099,6 +1192,42 @@ local ARTISAN = {
     fa = { Horde = { "Doctor Gregory Victor", 1417, 73.4, 36.8, "quest" }, Alliance = { "Doctor Gustaf VanHowzen", 1445, 67.8, 49.0, "quest" } },
 }
 
+-- Specializations (Armorsmith, Weaponsmith and its masters, Goblin or Gnomish Engineer, Dragonscale, Elemental
+-- or Tribal Leatherworking): the ones the player can take now. nil when none (skill too low, already chosen,
+-- profession without specialization). { { spell, name, quest, npc, map, x, y, level, skill, d }, ... }, nearest first
+local function KnowsSpell(spell)
+    if IsPlayerSpell then return IsPlayerSpell(spell) end
+    return IsSpellKnown and IsSpellKnown(spell) or false
+end
+function Crafts:Specializations(prof)
+    local list = ns.CRAFT_SPECS and ns.CRAFT_SPECS[prof]
+    local rank = FG:Skill(prof)
+    if not (list and rank) then return nil end
+    local faction = UnitFactionGroup("player")
+    local fac = faction == "Alliance" and "A" or faction == "Horde" and "H" or ""
+    local _, class = UnitClass("player")
+    -- A specialization already learned closes its tier (the masters stay open to Weaponsmiths)
+    local chosen = {}
+    for _, t in ipairs(list) do
+        if KnowsSpell(t[1]) then chosen[t[8]] = true end
+    end
+    local out, seen = {}, {}
+    for _, t in ipairs(list) do
+        local need = t[8]
+        local open = not chosen[need] and (need == 0 or KnowsSpell(need))
+        local classOK = t[7] == "" or (class and (("," .. t[7] .. ","):find("," .. class .. ",", 1, true)))
+        if open and classOK and rank >= t[2] and (t[6] == "" or t[6] == fac) and not seen[t[1]] then
+            seen[t[1]] = true
+            local mapID, x, y = Point(t, 9)
+            out[#out + 1] = { spell = t[1], name = ns.GetSpellName(t[1]) or ("#" .. t[1]), quest = WName("q", t[4]),
+                npc = WName("n", t[5]), map = mapID, x = x, y = y, level = t[3], skill = t[2], d = Distance(mapID, x, y) or math.huge }
+        end
+    end
+    if #out == 0 then return nil end
+    table.sort(out, function(a, b) return a.d < b.d end)
+    return out
+end
+
 -- Next skill rank when the cap is (almost) reached: text and { name, mapID, x, y } for a map pin
 -- (force: also further from the cap, when the next recipe is beyond it)
 function Crafts:TrainerStep(prof, force)
@@ -1112,7 +1241,26 @@ function Crafts:TrainerStep(prof, force)
             return L[key]:format(who[1], ns.ZoneName(who[2])), { who[1], who[2], who[3], who[4] }
         end
     end
-    return rawget(L, "TRAINER_" .. max)
+    -- Cooking and First Aid: Expert comes from a book (Forever), pin on its nearest vendor of the faction
+    local book = max == 150 and EXPERT_BOOKS[prof]
+    if book then
+        local r = entries[book]
+        local v = r and self:Vendors(r, UnitFactionGroup("player"))[1]
+        local name = ns.GetItemInfo(book) or (r and r.name) or ("#" .. book)
+        if v and v.map then
+            return L["TRAINER_BOOK_150"]:format(name, v.name, ns.ZoneName(v.map)), { v.name, v.map, v.x, v.y }
+        end
+    end
+    -- Trainer ranks: the nearest trainer of the faction teaching this profession at that level (map pin)
+    local text = rawget(L, "TRAINER_" .. max)
+    if text and prof ~= "cook" and prof ~= "fa" then
+        local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+        -- Trainers teaching crafts above the current cap can train the next rank
+        for _, t in ipairs(self:Trainers({ type = prof, req = max + 5 })) do
+            if t.map and (t.faction == "" or t.faction == mine) then return text, { t.name, t.map, t.x, t.y } end
+        end
+    end
+    return text
 end
 
 -- Next recipe to learn: one that is orange at the current skill (a point every time), the one staying

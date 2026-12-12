@@ -95,6 +95,7 @@ L["TRAINER_150"] = "Expert: visit a trainer in a capital (level 20)"
 L["TRAINER_225"] = "Artisan: visit an artisan trainer (level 35)"
 L["TRAINER_300"] = "Master: visit a trainer in Hellfire Peninsula (level 50)"
 L["TRAINER_FISH_150"] = "Expert: book %s, sold by Old Man Heming in Booty Bay"
+L["TRAINER_BOOK_150"] = "Expert: book %s, sold by %s (%s)"
 L["TRAINER_FISH_225"] = "Artisan: quest from Nat Pagle, Dustwallow Marsh (skill 225)"
 
 -- Alerts
@@ -275,6 +276,9 @@ L["No recipe known yet for this profession. Open the vendors who sell recipes: F
 L["Open in %s"] = "Open in %s"
 L["View in %s"] = "View in %s"
 L["Click: open in FieldGuide"] = "Click: open in FieldGuide"
+L["Specialization"] = "Specialization"
+L["choose one (final)"] = "choose one (final)"
+L["%s: quest \"%s\", %s, %s (level %d)"] = "%s: quest \"%s\", %s, %s (level %d)"
 L["Required object"] = "Required object"
 L["%d known places"] = "%d known places"
 L["No known place yet."] = "No known place yet."

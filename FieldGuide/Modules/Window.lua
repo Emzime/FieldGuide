@@ -165,6 +165,9 @@ local function ScrollArea(parent)
 
     function sf:UpdateThumb()
         local viewH, contentH = self:GetHeight(), self.child:GetHeight()
+        -- A taller view (window resized) lowers the scroll range: keep the offset inside it
+        local maxScroll = math.max(0, contentH - viewH)
+        if self:GetVerticalScroll() > maxScroll then self:SetVerticalScroll(maxScroll) end
         if contentH <= viewH + 1 then track:Hide() return end
         track:Show()
         local h = math.max(20, viewH * viewH / contentH)
@@ -878,6 +881,9 @@ function Window:Create()
             elseif self.res then
                 Window:Select(self.res)
                 if self.mapID and not c.isCraft then Window:ShowZonePoints(self.res, self.mapID) end
+                -- Recipe not known yet: a pin on where to get it too (vendor or trainer)
+                local sp = self.srcPin
+                if sp then Window:PinStatus(sp[2], sp[3], sp[4], ns.PlacePin(sp[2], sp[3], sp[4], sp[1], self.srcPurpose)) end
             elseif self.tab then
                 Window:OpenTab(self.tab)
             end
@@ -895,6 +901,11 @@ function Window:Create()
             else
                 GameTooltip:AddLine(self.res and EntryName(self.res) or self.tabName or L["PROF_" .. prof], 1, 1, 1)
                 GameTooltip:AddLine(L["Click to open its sheet."], MUTED[1], MUTED[2], MUTED[3], true)
+                local sp = self.res and self.srcPin
+                if sp then
+                    GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(sp[1], ns.ZoneName(sp[2]), sp[3], sp[4]), P.text[1], P.text[2], P.text[3])
+                    GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
+                end
             end
             GameTooltip:Show()
         end
@@ -1196,6 +1207,9 @@ end
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
+local READY_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local NOT_READY_ICON = "Interface\\RaidFrame\\ReadyCheck-NotReady"
+
 local function CreateRow(parent)
     local b = CreateFrame("Button", nil, parent, TEMPLATE)
     b:SetBackdrop({ bgFile = WHITE })
@@ -1398,17 +1412,32 @@ local function LureText(r, rank)
     return (ns.GetItemInfo(last[1]) or "?") .. " (+" .. last[2] .. ")"
 end
 
+-- Scroll of the sheet after a rebuild: back to the top for another entry, kept for the same one
+-- (refreshes from bag, skill or item-info events must not move the reader)
+function Window:DetailScroll()
+    local key = self.detailShown
+    if key and key == self.detailKey then
+        local keep = self.detailKeep or 0
+        self.detail:SetVerticalScroll(math.min(keep, math.max(0, self.detail.child:GetHeight() - self.detail:GetHeight())))
+    else
+        self.detail:SetVerticalScroll(0)
+    end
+    self.detailKey = key
+    self.detail:UpdateThumb()
+end
+
 function Window:BuildDetail(r)
+    self.detailKeep = self.detail:GetVerticalScroll()
+    self.detailShown = r and r.key
     ReleaseAll()
     local content = self.detail.child
-    if not r then content:SetHeight(1) self.detail:UpdateThumb() return end
+    if not r then content:SetHeight(1) self.detailKey = nil self.detail:UpdateThumb() return end
     local cw = self.detail:GetWidth() - 32
     local y = 14
     if r.craft then
         y = self:BuildRecipeDetail(r, content, cw, y)
         content:SetHeight(y + 10)
-        self.detail:SetVerticalScroll(0)
-        self.detail:UpdateThumb()
+        self:DetailScroll()
         return
     end
 
@@ -1506,8 +1535,7 @@ function Window:BuildDetail(r)
     if r.quest then
         y = self:BuildQuestDetail(r, content, cw, y, rank, max)
         content:SetHeight(y + 10)
-        self.detail:SetVerticalScroll(0)
-        self.detail:UpdateThumb()
+        self:DetailScroll()
         return
     end
 
@@ -1590,22 +1618,20 @@ function Window:BuildDetail(r)
         if r.item then ids[#ids + 1] = r.item end
         for _, id in ipairs(r.extra or {}) do ids[#ids + 1] = id end
         for _, id in ipairs(r.gives or {}) do ids[#ids + 1] = id end
-        local byProf, order = {}, {}
+        local seen = {}
         for _, id in ipairs(ids) do
             for _, u in ipairs(ns.Crafts:UsedIn(id)) do
-                local list = byProf[u[1]]
-                if not list then list = {} byProf[u[1]] = list order[#order + 1] = u[1] end
-                list[u[2]] = true
+                local k = u[1] .. "\001" .. u[2]
+                if not seen[k] then
+                    seen[k] = true
+                    used[#used + 1] = u
+                end
             end
         end
-        for _, prof in ipairs(order) do
-            local names = {}
-            for n in pairs(byProf[prof]) do names[#names + 1] = n end
-            table.sort(names)
-            used[#used + 1] = { prof, names }
-        end
+        table.sort(used, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
     end
     if #used > 0 then
+        -- One line per recipe: opens its sheet (else the profession tab)
         y = SectionTitle(content, y, L["Used by your professions"])
         for _, u in ipairs(used) do
             local row = Acquire("recipe", function() return NewRecipeRow(content) end)
@@ -1616,10 +1642,11 @@ function Window:BuildDetail(r)
             local d = DOT[u[1]] or MUTED
             row.icon:SetColorTexture(d[1], d[2], d[3], 1)
             row.icon:SetSize(8, 8)
-            row.name:SetText(HEX.text .. L["PROF_" .. u[1]] .. "|r  " .. HEX.muted .. table.concat(u[2], ", ") .. "|r")
-            row.link:SetText(L["Open in %s"]:format(L["PROF_" .. u[1]]) .. " \194\187")
+            row.name:SetText(HEX.text .. L["PROF_" .. u[1]] .. "|r  " .. HEX.muted .. u[2] .. "|r")
             local prof = u[1]
-            row.go = function() Window:OpenTab(prof) end
+            local entry = u[3] and ns.Crafts.EntryForSpell(u[3])
+            row.link:SetText((entry and L["View in %s"] or L["Open in %s"]):format(L["PROF_" .. prof]) .. " \194\187")
+            row.go = function() if entry then Window:Select(entry) else Window:OpenTab(prof) end end
             y = y + row:Fit() + 4
         end
         y = y + 4
@@ -1846,8 +1873,7 @@ function Window:BuildDetail(r)
     y = y + 10
 
     content:SetHeight(y)
-    self.detail:SetVerticalScroll(0)
-    self.detail:UpdateThumb()
+    self:DetailScroll()
 end
 
 -- Recipe sheet (crafting tabs): status, where to get it, ingredients to gather
@@ -1970,7 +1996,7 @@ function Window:BuildRecipeDetail(r, content, cw, y)
     end
     if hidden > 0 then Hint(L["%d vendors of the other faction (Vendor faction filter)."]:format(hidden), 28) end
     -- Taught by the profession trainers: the nearest ones of the player's faction (or neutral)
-    if r.trainer then
+    if r.trainer and not r.seen then
         local shown, other = 0, 0
         for _, tr in ipairs(C:Trainers(r)) do
             if tr.faction ~= "" and tr.faction ~= (mine == "Horde" and "H" or "A") then
@@ -2333,6 +2359,7 @@ local function ResetCardLines(c)
     c.targetBtn.pin, c.targetBtn.res, c.targetBtn.mapID, c.targetBtn.tab = nil, nil, nil, nil
     c.zone.pin, c.zone.res, c.zone.mapID = nil, nil, nil
     c.alertBtn.loc, c.alertBtn.res, c.alertBtn.tab, c.alertBtn.mapID = nil, nil, nil, nil
+    c.alertBtn.srcPin, c.targetBtn.srcPin = nil, nil
     c.alert:SetText("")
     c.alert:SetTextColor(P.text[1], P.text[2], P.text[3])
 end
@@ -2377,6 +2404,12 @@ local function UpdateCraftCard(c, prof)
         if recipeLine then
             c.alert:SetText(recipeLine)
             RecipeClick(c.alertBtn)
+            -- No map line left for it: the click also pins where to get it (nearest vendor, else trainer)
+            local src = (v and v.map and v) or (r.key and r.trainer and ns.Crafts:Trainers(r)[1]) or nil
+            if src and src.map and not ns.Crafts:IsKnown(r) then
+                c.alertBtn.srcPin = { src.name, src.map, src.x, src.y }
+                c.alertBtn.srcPurpose = L["PROF_" .. prof] .. " - " .. RecipeName(r)
+            end
             c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), P.text[1], P.text[2], P.text[3] }
         end
     elseif r and r.trainer then
@@ -2413,6 +2446,29 @@ local function UpdateCraftCard(c, prof)
     -- After the next rank: where the recipe is sold
     if step and v and v.map then
         c.tipLines[#c.tipLines + 1] = { v.name .. ", " .. ns.ZoneName(v.map), MUTED[1], MUTED[2], MUTED[3] }
+    end
+    -- Specialization open to the player: on the free line (else in the tooltip), a pin on the nearest quest giver
+    local specs = ns.Crafts:Specializations(prof)
+    if specs then
+        local names = {}
+        for _, o in ipairs(specs) do names[#names + 1] = o.name end
+        local first = specs[1]
+        if (c.alert:GetText() or "") == "" then
+            if first.map then
+                -- Same look as the other reminders: label coloured, the rest grey (accent on hover), pin on click
+                c.alertBtn.loc = { first.npc, first.map, first.x, first.y }
+                c.alertBtn.purpose = L["Specialization"] .. ns.COLON .. first.name .. " - " .. first.quest
+                c.alertBtn.prefix, c.alertBtn.rest = L["Specialization"] .. ns.COLON, table.concat(names, " / ")
+                c.alertBtn:Render(false)
+            else
+                c.alert:SetText(HEX.light .. L["Specialization"] .. ns.COLON .. "|r" .. HEX.muted .. table.concat(names, " / ") .. "|r")
+            end
+        end
+        c.tipLines[#c.tipLines + 1] = { L["Specialization"] .. ns.COLON .. L["choose one (final)"], A[1], A[2], A[3] }
+        for _, o in ipairs(specs) do
+            c.tipLines[#c.tipLines + 1] = { L["%s: quest \"%s\", %s, %s (level %d)"]:format(o.name, o.quest, o.npc,
+                o.map and ns.ZoneName(o.map) or "?", o.level), P.text[1], P.text[2], P.text[3] }
+        end
     end
     -- Trainer recipes are only compared once the profession window was opened
     if not ns.Crafts:WindowRead(prof) then
@@ -2665,13 +2721,16 @@ function Window:Refresh(forceDetail)
         if r == sel then selY = y end
         y = y + ROW_H
         row:SetPoint("RIGHT", child, "RIGHT", -6, 0)
-        local c, reqText, reqColor
+        local c, reqText, reqColor, known
         if r.craft then
             local _
             _, reqColor = RecipeBand(r)
             c = QualityColor(r)
             -- Recipes already known are dimmed
-            if ns.Crafts:IsKnown(r) then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
+            known = ns.Crafts:IsKnown(r)
+            -- Profession not learned: no tick nor cross, every recipe would be "not known"
+            if not FG:Skill(r.type) then known = nil end
+            if known then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
             reqText = (r.req or 0) > 0 and r.req or ""
         else
             local rank = FG:EffSkill(r.type)
@@ -2679,8 +2738,19 @@ function Window:Refresh(forceDetail)
             c = r.loot and P.text or ns.BAND[band]
             reqText = (r.mobs or r.loot) and "" or r.req
         end
-        local d = DOT[r.type] or MUTED
-        row.dot:SetVertexColor(d[1], d[2], d[3], 1)
+        -- Recipes: green tick when known, red cross when not (dot while unknown to FieldGuide)
+        if known ~= nil then
+            row.dot:SetTexture(known and READY_ICON or NOT_READY_ICON)
+            row.dot:SetSize(14, 14)
+            row.dot:SetPoint("LEFT", 9, 0)
+            row.dot:SetVertexColor(1, 1, 1, 1)
+        else
+            local d = DOT[r.type] or MUTED
+            row.dot:SetTexture(MEDIA .. "Dot")
+            row.dot:SetSize(8, 8)
+            row.dot:SetPoint("LEFT", 12, 0)
+            row.dot:SetVertexColor(d[1], d[2], d[3], 1)
+        end
         row.name:SetText(EntryName(r))
         row.name:SetTextColor(c[1], c[2], c[3])
         row.req:SetText(reqText)

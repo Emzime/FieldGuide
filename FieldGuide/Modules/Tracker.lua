@@ -41,14 +41,17 @@ end
 function Tracker:NextTarget(prof)
     local rank = FG:EffSkill(prof)
     if not rank then return nil end
-    local best
+    -- Orange or yellow first; when none is left (fishing past its last threshold), the highest green one:
+    -- it still gives points, and fishing skill-ups depend on the skill rather than on the fish
+    local best, green
     for _, r in ipairs(ns.Data.Resources) do
         if r.type == prof and not r.group then
             local b = ns.Band(r.req, rank, ns.Data:Thresholds(r))
             if (b == "orange" or b == "yellow") and (not best or r.req > best.req) then best = r end
+            if b == "green" and (not green or r.req > green.req) then green = r end
         end
     end
-    return best
+    return best or green
 end
 
 -- Preferred zone of a resource: one on the player's continent when possible
@@ -120,6 +123,14 @@ function Tracker:CheckTrainers()
         if text and not warned[prof .. max] then
             warned[prof .. max] = true
             ns.Alerts:Show("trainer", L["Next skill tier"] .. " - " .. L["PROF_" .. prof], text)
+        end
+        -- Specialization now open (once per tier: the masters come after Weaponsmith)
+        local specs = ns.Crafts.Specializations and ns.Crafts:Specializations(prof)
+        if specs and not warned["spec" .. prof .. specs[1].skill] then
+            warned["spec" .. prof .. specs[1].skill] = true
+            local names = {}
+            for _, o in ipairs(specs) do names[#names + 1] = o.name end
+            ns.Alerts:Show("trainer", L["Specialization"] .. " - " .. L["PROF_" .. prof], table.concat(names, " / "))
         end
     end
 end
