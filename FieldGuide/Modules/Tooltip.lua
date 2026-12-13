@@ -108,6 +108,36 @@ local function LearnMob(prof, name)
     if zone then t[prof][name][zone] = true end
 end
 
+-- Creature ID from its GUID (nil when the game hides it)
+local function NpcID(unit)
+    local guid = UnitGUID(unit)
+    if not guid or ns.IsSecret(guid) then return nil end
+    local kind, _, _, _, _, id = strsplit("-", guid)
+    if kind ~= "Creature" then return nil end
+    return tonumber(id), guid
+end
+
+-- Looted corpses of a beast without the game's "Skinnable" line: after three different ones (and none ever
+-- skinnable), that beast is noted as not skinnable (corpses still holding loot do not count: the line comes after)
+local corpses = {}
+local function NoSkinSeen(id, guid)
+    if not (id and guid) then return end
+    local g = ns.db.global
+    if g.skinOK and g.skinOK[id] then return end
+    if CanLootUnit then
+        local hasLoot = CanLootUnit(guid)
+        if hasLoot == nil or ns.IsSecret(hasLoot) or hasLoot then return end
+    end
+    corpses[id] = corpses[id] or {}
+    corpses[id][guid] = true
+    local n = 0
+    for _ in pairs(corpses[id]) do n = n + 1 end
+    if n >= 3 then
+        g.noSkin = g.noSkin or {}
+        g.noSkin[id] = true
+    end
+end
+
 -- Creatures (skinning, plus mining / herbalism creatures where the game has them)
 function Tooltip:HandleUnit(tt, unit)
     if not ns.db.profile.tooltip.mobs then return end
@@ -125,9 +155,30 @@ function Tooltip:HandleUnit(tt, unit)
     elseif HasLine(tt, _G.UNIT_SKINNABLE_LEATHER) then
         prof = "skin"
     else
+        -- Living beasts: skinnable unless the creature data says it has no skinning loot (forest spiders,
+        -- birds...), or one of the same kind was seen dead without the game's "Skinnable" line. A beast seen
+        -- skinnable in the game always counts as skinnable. A corpse without that line is not skinnable.
         local ctype = UnitCreatureType(unit)
         if ctype and not ns.IsSecret(ctype) and ctype == L["CREATURE_BEAST"] and FG:Skill("skin") then
-            prof = "skin"
+            local id, guid = NpcID(unit)
+            local dead = UnitIsDead(unit)
+            if dead and not ns.IsSecret(dead) then
+                NoSkinSeen(id, guid)
+            else
+                local g = ns.db.global
+                local seenOK = id and g.skinOK and g.skinOK[id]
+                local no = id and ((g.noSkin and g.noSkin[id]) or (ns.NOSKIN_BEASTS and ns.NOSKIN_BEASTS[id]))
+                if seenOK or not no then prof = "skin" end
+            end
+        end
+    end
+    -- Seen skinnable: never listed as not skinnable
+    if prof == "skin" and HasLine(tt, _G.UNIT_SKINNABLE_LEATHER) then
+        local id = NpcID(unit)
+        if id then
+            ns.db.global.skinOK = ns.db.global.skinOK or {}
+            ns.db.global.skinOK[id] = true
+            if ns.db.global.noSkin then ns.db.global.noSkin[id] = nil end
         end
     end
     if not prof then return end

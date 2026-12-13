@@ -379,6 +379,7 @@ local defaults = {
         minimap = { hide = false, lock = false, angle = 215 },
         window = { scale = 1, alpha = 1, session = true, layout = "sidebar" },
         spawns = { enabled = true, bundled = true, recorded = true },
+        guide = { priority = "balanced", ahSource = "auto", gathered = "free" },
     },
     global = {
         learnedZones = {},   -- [resourceKey] = { [mapID] = count }

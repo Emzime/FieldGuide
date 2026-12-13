@@ -24,6 +24,8 @@ Locales\zhTW.lua
 
 FieldGuide.lua
 Modules\Data.lua
+Modules\GatherTrainers.lua
+Modules\NoSkin.lua
 Modules\Spawns.lua
 Modules\SpawnsQuest.lua
 Modules\SpawnMap.lua
@@ -49,5 +51,7 @@ Modules\Alerts.lua
 Modules\Tracker.lua
 Modules\Window.lua
 Modules\Professions.lua
+Modules\Guide.lua
 Modules\Minimap.lua
+Modules\OptionsView.lua
 Modules\Options.lua

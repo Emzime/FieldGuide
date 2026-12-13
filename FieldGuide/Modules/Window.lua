@@ -268,10 +268,10 @@ local ACCENTS = {
     ["Á"] = "a", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u", ["Ñ"] = "n", ["Œ"] = "oe", ["ò"] = "o", ["ì"] = "i", ["Ò"] = "o",
     ["Ì"] = "i", ["æ"] = "ae", ["Æ"] = "ae", ["ÿ"] = "y",
 }
-local GROUP_ORDER = { special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rtrainer = 8, rother = 9 }
+local GROUP_ORDER = { guide = -1, special = 1, quest = 2, raidloot = 3, vendor = 4, rvendor = 5, rquest = 6, rworld = 7, rtrainer = 8, rother = 9 }
 local GROUP_LABEL = { special = "Special leathers and scales", quest = "Nat Pagle quest", raidloot = "Raid loot", vendor = "Sold by vendors",
     rvendor = "At vendors", rquest = "Quest rewards", rworld = "Loot and world objects",
-    rtrainer = "At your profession trainer", rother = "Source not known yet" }
+    rtrainer = "At your profession trainer", rother = "Source not known yet", guide = "Levelling guide" }
 
 -- Name colour of a recipe: its item quality, as in the game (white until the item is loaded)
 local function QualityColor(r)
@@ -397,6 +397,16 @@ function Window:BuildList()
     end
     for _, r in ipairs(MobEntries()) do
         if Matches(r, q, here) then list[#list + 1] = r end
+    end
+    -- Profession tab: its levelling guide first (not filtered, hidden while searching), learned or not
+    if state.tab ~= "all" and ns.L["PROF_" .. state.tab] and q == "" then
+        self.guideEntries = self.guideEntries or {}
+        local g = self.guideEntries[state.tab]
+        if not g then
+            g = { key = "guide_" .. state.tab, type = state.tab, guide = true, group = "guide", req = 0, name = L["Levelling guide"] }
+            self.guideEntries[state.tab] = g
+        end
+        list[#list + 1] = g
     end
     -- Profession order, then required level, then name (alphabetical, accents ignored)
     local rank, names = {}, {}
@@ -878,12 +888,14 @@ function Window:Create()
             if self.pin then
                 local pin = self.pin
                 Window:PinStatus(pin[2], pin[3], pin[4], ns.PlacePin(pin[2], pin[3], pin[4], pin[1], self.purpose))
+            elseif self.res and self.srcPin then
+                -- Recipe not known yet: a pin on where to get it (vendor or trainer)
+                local sp = self.srcPin
+                Window:PinStatus(sp[2], sp[3], sp[4], ns.PlacePin(sp[2], sp[3], sp[4], sp[1], self.srcPurpose))
             elseif self.res then
+                -- Recipe known: its sheet
                 Window:Select(self.res)
                 if self.mapID and not c.isCraft then Window:ShowZonePoints(self.res, self.mapID) end
-                -- Recipe not known yet: a pin on where to get it too (vendor or trainer)
-                local sp = self.srcPin
-                if sp then Window:PinStatus(sp[2], sp[3], sp[4], ns.PlacePin(sp[2], sp[3], sp[4], sp[1], self.srcPurpose)) end
             elseif self.tab then
                 Window:OpenTab(self.tab)
             end
@@ -900,11 +912,13 @@ function Window:Create()
                 GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
             else
                 GameTooltip:AddLine(self.res and EntryName(self.res) or self.tabName or L["PROF_" .. prof], 1, 1, 1)
-                GameTooltip:AddLine(L["Click to open its sheet."], MUTED[1], MUTED[2], MUTED[3], true)
                 local sp = self.res and self.srcPin
                 if sp then
+                    -- Not known yet: where to get it
                     GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(sp[1], ns.ZoneName(sp[2]), sp[3], sp[4]), P.text[1], P.text[2], P.text[3])
                     GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
+                else
+                    GameTooltip:AddLine(L["Click to open its sheet."], MUTED[1], MUTED[2], MUTED[3], true)
                 end
             end
             GameTooltip:Show()
@@ -1004,6 +1018,12 @@ function Window:Create()
     sep:SetPoint("TOPRIGHT")
     sep:SetPoint("BOTTOMRIGHT")
     sep:SetWidth(1)
+    -- Levelling guide kept above the scrolling list (always visible)
+    self.pinned = CreateFrame("Frame", nil, listBg)
+    self.pinned:SetPoint("TOPLEFT", 1, -1)
+    self.pinned:SetPoint("RIGHT", -2, 0)
+    self.pinned:SetHeight(1)
+    self.pinned:Hide()
     self.list = ScrollArea(listBg)
     self.list:SetPoint("TOPLEFT", 1, -1)
     self.list:SetPoint("BOTTOMRIGHT", -2, 1)
@@ -1133,6 +1153,7 @@ function Window:Rebuild()
     old:ClearAllPoints()
     -- Widgets kept by the old window (pooled detail widgets, list headers, layout-specific parts)
     wipe(pools)
+    if ns.OptionsView then ns.OptionsView:Release() end
     self.frame, self.title, self.version, self.barTitle, self.session = nil, nil, nil, nil, nil
     self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
     self:Create()
@@ -1434,6 +1455,12 @@ function Window:BuildDetail(r)
     if not r then content:SetHeight(1) self.detailKey = nil self.detail:UpdateThumb() return end
     local cw = self.detail:GetWidth() - 32
     local y = 14
+    if r.guide then
+        y = self:BuildGuideDetail(r, content, cw, y)
+        content:SetHeight(y + 10)
+        self:DetailScroll()
+        return
+    end
     if r.craft then
         y = self:BuildRecipeDetail(r, content, cw, y)
         content:SetHeight(y + 10)
@@ -1877,6 +1904,291 @@ function Window:BuildDetail(r)
 end
 
 -- Recipe sheet (crafting tabs): status, where to get it, ingredients to gather
+-- Levelling guide of a crafting profession: route from the current skill to 300 (Modules/Guide.lua)
+function Window:BuildGuideDetail(r, content, cw, y)
+    local G = ns.Guide
+    local prof = r.type
+    if not ns.IS_CRAFT[prof] then return self:BuildGatherGuideDetail(r, content, cw, y) end
+    local steps, ranks, stopAt, start, learned = G:Plan(prof)
+    local set = ns.db.profile.guide
+
+    local typeFs = Acquire("title", function() return Text(content, 12, MUTED) end)
+    typeFs:SetPoint("TOPLEFT", 16, -y)
+    typeFs:SetText(L["PROF_" .. prof]:upper())
+    local nameFs = Acquire("bigname", function() return Text(content, 22) end)
+    nameFs:SetPoint("TOPLEFT", 16, -(y + 16))
+    nameFs:SetWidth(cw)
+    nameFs:SetHeight(0)
+    nameFs:SetText(L["Levelling guide"])
+    nameFs:SetTextColor(A[1], A[2], A[3])
+    y = y + 24 + math.ceil(nameFs:GetStringHeight() or 24) + 4
+
+    local function Hint(text, indent, color)
+        local hint = Acquire("hint", function() local t = Text(content, 12, MUTED) t:SetWordWrap(true) return t end)
+        hint:SetPoint("TOPLEFT", indent or 16, -y)
+        hint:SetWidth(cw - ((indent or 16) - 16))
+        hint:SetText(text)
+        local c = color or MUTED
+        hint:SetTextColor(c[1], c[2], c[3])
+        y = y + math.max(18, math.ceil(hint:GetStringHeight() or 14) + 6)
+    end
+    local function PinRow(text, mapID, x, yy, label, purpose)
+        local row = Acquire("vendor", function() return NewVendorRow(content) end)
+        row:SetPoint("TOPLEFT", 28, -y)
+        row:SetWidth(cw - 12)
+        row.mapID, row.x, row.y, row.label, row.purpose = mapID, x, yy, label, purpose
+        row.map:SetAlpha((mapID and x) and 1 or 0.3)
+        row.text:SetText(text)
+        y = y + row:Fit() + 2
+    end
+    local function Price(copper, est) return (est and "\226\137\136 " or "") .. ns.FormatMoney(math.floor(copper + 0.5)) end
+
+    if not steps then
+        Hint(L["Learn this profession to get its levelling guide."])
+        return y
+    end
+    if not learned then self:GuideLearnRow(prof, content, cw, y, Hint, PinRow) end
+
+    -- Totals
+    local crafts, total = 0, 0
+    for _, st in ipairs(steps) do crafts, total = crafts + st.crafts, total + st.cost + (st.learn or 0) end
+    local stats = {
+        { L["Your level"], learned and tostring(start) or "-", P.text },
+        { L["Target"], tostring(stopAt or 300), stopAt and ns.BAND.red or P.text },
+        { L["Crafts"], "\226\137\136 " .. crafts, P.text },
+        { L["Estimated cost"], ns.FormatMoney(math.floor(total + 0.5)), P.text },
+    }
+    local cols, sw = Grid(cw, #stats, 140)
+    for i, st in ipairs(stats) do
+        local b = Acquire("stat", function() return NewStat(content) end)
+        local c, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        b:SetPoint("TOPLEFT", 16 + c * (sw + 8), -(y + row * 58))
+        b:SetWidth(sw)
+        b.label:SetText(st[1])
+        b.value:SetText(st[2])
+        b.value:SetTextColor(st[3][1], st[3][2], st[3][3])
+    end
+    y = y + math.ceil(#stats / cols) * 58 + 4
+    local PRIO = { cost = L["Lowest cost"], balanced = L["Balanced"], speed = L["Fastest"] }
+    Hint(L["Priority: %s - Auction prices: %s - Gathered: %s"]:format(PRIO[set.priority] or "?", G.SourceName(),
+        set.gathered == "free" and L["free"] or L["at auction price"]))
+    Hint(L["Estimates: the chance of a point follows the players' formula (orange 100%, then down to 0 at grey). Change the settings in the options."])
+    if (G.bonus or 0) > 0 then Hint(L["%s: +%s%% chance of a point (Legacy perk)."]:format(ns.GetSpellName(1225451) or "Working Overtime", G.bonus)) end
+
+    if #steps == 0 and not stopAt then
+        Hint(L["Maximum skill reached."], nil, P.text)
+        return y
+    end
+
+    -- Steps, with the ranks to train inserted where the route crosses them
+    y = SectionTitle(content, y + 4, L["Steps"])
+    local ri = 1
+    for _, st in ipairs(steps) do
+        while ranks[ri] and ranks[ri] < st.to do
+            -- Next rank: trainer, book or quest, with a pin on where to go
+            local text, loc = ns.Crafts:TrainerStep(prof, true, ranks[ri])
+            Hint(HEX.light .. ranks[ri] .. "|r  " .. (text or rawget(L, "TRAINER_" .. ranks[ri]) or ""), nil, A)
+            if loc then
+                PinRow(HEX.text .. loc[1] .. "|r  " .. HEX.muted .. ns.ZoneName(loc[2]) .. "|r", loc[2], loc[3], loc[4], loc[1], L["PROF_" .. prof])
+            end
+            ri = ri + 1
+        end
+        local c = st.c
+        local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+        row:SetPoint("TOPLEFT", 16, -y)
+        row:SetWidth(cw)
+        row.itemID = c.product
+        row.icon:SetSize(20, 20)
+        row.icon:SetTexture(c.product and ns.GetItemIcon(c.product) or (ns.GetSpellIcon and ns.GetSpellIcon(c.spell)))
+        local name = ns.GetSpellName(c.spell) or (c.product and ns.GetItemInfo(c.product)) or ("#" .. c.spell)
+        local current = start >= st.from and start < st.to
+        row.name:SetText((current and HEX.light or HEX.text) .. st.from .. " - " .. st.to .. "|r  " .. name
+            .. "\n" .. HEX.muted .. L["%d crafts"]:format(st.crafts) .. " - " .. Price(st.cost, c.estimate) .. "|r")
+        local entry = c.entry
+        row.link:SetText(entry and (L["Open its sheet"] .. " \194\187") or "")
+        row.go = entry and function() Window:Select(entry) end or nil
+        y = y + row:Fit() + 2
+        if current then row:SetBackdropBorderColor(A[1], A[2], A[3], 1) end
+        -- How to get the recipe when it is not known yet
+        if not c.known and c.how == "vendor" and c.where then
+            local v = c.where
+            PinRow(L["Buy the recipe"] .. ns.COLON .. HEX.text .. v.name .. "|r  " .. HEX.muted .. ns.ZoneName(v.map) .. "|r"
+                .. ((st.learn or 0) > 0 and ("  " .. ns.FormatMoney(st.learn)) or ""), v.map, v.x, v.y, v.name, L["PROF_" .. prof] .. " - " .. name)
+        elseif not c.known and c.how == "trainer" then
+            local t = c.where
+            if t and t.map then
+                PinRow(L["Learn it at the trainer"] .. ns.COLON .. HEX.text .. t.name .. "|r  " .. HEX.muted .. ns.ZoneName(t.map) .. "|r",
+                    t.map, t.x, t.y, t.name, L["PROF_" .. prof] .. " - " .. name)
+            else
+                Hint(L["Learn it at the trainer"], 28)
+            end
+        end
+        -- Reagents of the step
+        for j = 1, #c.reagents, 2 do
+            local id, n = c.reagents[j], c.reagents[j + 1] * st.crafts
+            local u = G.Unit(id)
+            local parts = {}
+            if u.gathered then parts[#parts + 1] = L["gathered"] end
+            if u.ah then parts[#parts + 1] = L["AH"] .. " " .. ns.FormatMoney(math.floor(u.ah * n + 0.5)) end
+            if u.vendor then parts[#parts + 1] = L["Vendor"] .. " " .. Price(u.vendor * n, select(2, G.VendorPrice(id))) end
+            if #parts == 0 then parts[#parts + 1] = L["price unknown"] end
+            Hint(n .. " x " .. (ns.GetItemInfo(id) or ("#" .. id)) .. "  " .. HEX.muted .. table.concat(parts, " - ") .. "|r", 40, P.text)
+        end
+        y = y + 4
+    end
+    if stopAt then
+        Hint(L["No recipe you can get gives a point from skill %d: the next ones are not obtainable yet (drop, quest, unknown source)."]:format(stopAt), nil, ns.BAND.red)
+    end
+
+    -- Shopping list of the whole route
+    local list, sum = G.Shopping(steps)
+    if #list > 0 then
+        y = SectionTitle(content, y + 6, L["Shopping list"])
+        for _, it in ipairs(list) do
+            local u = it.unit
+            local parts = {}
+            if u.gathered then parts[#parts + 1] = L["gathered"] end
+            if u.ah then parts[#parts + 1] = L["AH"] .. " " .. ns.FormatMoney(math.floor(u.ah * it.count + 0.5)) end
+            if u.vendor then parts[#parts + 1] = L["Vendor"] .. " " .. Price(u.vendor * it.count, select(2, G.VendorPrice(it.id))) end
+            if #parts == 0 then parts[#parts + 1] = L["price unknown"] end
+            Hint(it.count .. " x " .. (ns.GetItemInfo(it.id) or ("#" .. it.id)) .. "  " .. HEX.muted .. table.concat(parts, " - ") .. "|r", 28, P.text)
+        end
+        Hint(L["Total"] .. ns.COLON .. ns.FormatMoney(math.floor(sum + 0.5)), 28, P.text)
+    end
+    return y
+end
+
+-- Profession not learned yet: where to learn it (nearest trainer of the player's faction first)
+function Window:GuideLearnRow(prof, content, cw, y, Hint, PinRow)
+    Hint(L["You do not know this profession yet: learn it from a trainer (Apprentice), then follow the steps."], nil, ns.BAND.yellow)
+    local loc
+    if ns.IS_CRAFT[prof] then
+        local t = ns.Crafts:Trainers({ type = prof, req = 1 })[1]
+        if t and t.map then loc = { t.name, t.map, t.x, t.y } end
+    else
+        local _, l = ns.Tracker:RankStep(prof, 0)
+        loc = l
+    end
+    if loc and loc[2] then
+        PinRow(HEX.text .. loc[1] .. "|r  " .. HEX.muted .. ns.ZoneName(loc[2]) .. "|r", loc[2], loc[3], loc[4], loc[1], L["PROF_" .. prof])
+    end
+end
+
+-- Levelling guide of a gathering profession: what to gather and where, skill by skill (Guide:PlanGather)
+function Window:BuildGatherGuideDetail(r, content, cw, y)
+    local G = ns.Guide
+    local prof = r.type
+    local steps, ranks, start, learned = G:PlanGather(prof)
+
+    local typeFs = Acquire("title", function() return Text(content, 12, MUTED) end)
+    typeFs:SetPoint("TOPLEFT", 16, -y)
+    typeFs:SetText(L["PROF_" .. prof]:upper())
+    local nameFs = Acquire("bigname", function() return Text(content, 22) end)
+    nameFs:SetPoint("TOPLEFT", 16, -(y + 16))
+    nameFs:SetWidth(cw)
+    nameFs:SetHeight(0)
+    nameFs:SetText(L["Levelling guide"])
+    nameFs:SetTextColor(A[1], A[2], A[3])
+    y = y + 24 + math.ceil(nameFs:GetStringHeight() or 24) + 4
+
+    local function Hint(text, indent, color)
+        local hint = Acquire("hint", function() local t = Text(content, 12, MUTED) t:SetWordWrap(true) return t end)
+        hint:SetPoint("TOPLEFT", indent or 16, -y)
+        hint:SetWidth(cw - ((indent or 16) - 16))
+        hint:SetText(text)
+        local c = color or MUTED
+        hint:SetTextColor(c[1], c[2], c[3])
+        y = y + math.max(18, math.ceil(hint:GetStringHeight() or 14) + 6)
+    end
+    local function PinRow(text, mapID, x, yy, label, purpose)
+        local row = Acquire("vendor", function() return NewVendorRow(content) end)
+        row:SetPoint("TOPLEFT", 28, -y)
+        row:SetWidth(cw - 12)
+        row.mapID, row.x, row.y, row.label, row.purpose = mapID, x, yy, label, purpose
+        row.map:SetAlpha((mapID and x) and 1 or 0.3)
+        row.text:SetText(text)
+        y = y + row:Fit() + 2
+    end
+    if not learned then self:GuideLearnRow(prof, content, cw, y, Hint, PinRow) end
+
+    -- Totals
+    local gathers = 0
+    for _, st in ipairs(steps) do gathers = gathers + (st.gathers or 0) end
+    local stats = {
+        { L["Your level"], learned and tostring(start) or "-", P.text },
+        { L["Target"], "300", P.text },
+    }
+    if prof ~= "fish" then stats[#stats + 1] = { prof == "skin" and L["Beasts to skin"] or L["Gathers"], "\226\137\136 " .. gathers, P.text } end
+    local cols, sw = Grid(cw, #stats, 140)
+    for i, st in ipairs(stats) do
+        local b = Acquire("stat", function() return NewStat(content) end)
+        local c, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        b:SetPoint("TOPLEFT", 16 + c * (sw + 8), -(y + row * 58))
+        b:SetWidth(sw)
+        b.label:SetText(st[1])
+        b.value:SetText(st[2])
+        b.value:SetTextColor(st[3][1], st[3][2], st[3][3])
+    end
+    y = y + math.ceil(#stats / cols) * 58 + 4
+    if prof == "fish" then
+        Hint(L["Fishing: the chance of a point depends on your skill only; the zones are the ones fished without losing catches."])
+    elseif prof == "skin" then
+        Hint(L["Skinning: beasts of the highest level you can skin always give a point (orange)."])
+    else
+        Hint(L["Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."])
+    end
+    if (G.bonus or 0) > 0 and prof ~= "fish" then Hint(L["%s: +%s%% chance of a point (Legacy perk)."]:format(ns.GetSpellName(1225451) or "Working Overtime", G.bonus)) end
+    if #steps == 0 then
+        Hint(L["Maximum skill reached."], nil, P.text)
+        return y
+    end
+
+    -- Skinning brackets of the data (to open the sheet of the beasts of a level)
+    local function SkinEntry(level)
+        for _, e in ipairs(ns.Data.Resources) do
+            if e.type == "skin" and not e.group and e.minLvl and level >= e.minLvl and level <= e.maxLvl then return e end
+        end
+    end
+
+    y = SectionTitle(content, y + 4, L["Steps"])
+    local ri = 1
+    for _, st in ipairs(steps) do
+        while ranks[ri] and ranks[ri] < st.to do
+            local text, loc = ns.Tracker:RankStep(prof, ranks[ri])
+            Hint(HEX.light .. ranks[ri] .. "|r  " .. (text or ""), nil, A)
+            if loc and loc[2] then
+                PinRow(HEX.text .. loc[1] .. "|r  " .. HEX.muted .. ns.ZoneName(loc[2]) .. "|r", loc[2], loc[3], loc[4], loc[1], L["PROF_" .. prof])
+            end
+            ri = ri + 1
+        end
+        local res = st.r or SkinEntry(st.level)
+        local row = Acquire("recipe", function() return NewRecipeRow(content) end)
+        row:SetPoint("TOPLEFT", 16, -y)
+        row:SetWidth(cw)
+        local item = res and (res.item or (res.gives and res.gives[1]))
+        row.itemID = item
+        row.icon:SetSize(20, 20)
+        row.icon:SetTexture(item and ns.GetItemIcon(item) or 134400)
+        local name
+        if prof == "skin" then
+            name = L["Beasts level %d-%d"]:format(st.minLevel, st.level)
+        else
+            name = EntryName(st.r)
+        end
+        local where = st.zone and ns.ZoneName(st.zone) or "?"
+        if (st.points or 0) > 0 then where = where .. " (" .. L["%d spawn points"]:format(st.points) .. ")" end
+        if st.gathers then where = where .. " - " .. (prof == "skin" and L["%d beasts"] or L["%d gathers"]):format(st.gathers) end
+        local current = learned and start >= st.from and start < st.to
+        row.name:SetText((current and HEX.light or HEX.text) .. st.from .. " - " .. st.to .. "|r  " .. name .. "\n" .. HEX.muted .. where .. "|r")
+        row.link:SetText(res and (L["Open its sheet"] .. " \194\187") or "")
+        row.go = res and function() Window:Select(res) end or nil
+        y = y + row:Fit() + 2
+        if current then row:SetBackdropBorderColor(A[1], A[2], A[3], 1) end
+        y = y + 4
+    end
+    return y
+end
+
 function Window:BuildRecipeDetail(r, content, cw, y)
     local C = ns.Crafts
     local _, col = RecipeBand(r)
@@ -2382,11 +2694,19 @@ local function UpdateCraftCard(c, prof)
     end
     local recipeLine = r and (HEX.muted .. L["Next recipe"] .. ns.COLON .. "|r" .. (r.trainer and HEX.text or ns.Hex(QualityColor(r)))
         .. RecipeName(r) .. "|r" .. ((r.req or 0) > 0 and (CraftDiffHex(r, prof) .. " (" .. r.req .. ")|r") or ""))
-    -- The recipe line opens its sheet (trainer recipes: the profession tab)
+    local v = r and not r.trainer and ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
+    -- The recipe line: known, it opens its sheet (trainer recipes: the profession tab); not known yet, a pin on
+    -- where to get it (nearest vendor, else the nearest trainer teaching it)
     local function RecipeClick(btn)
         if r.trainer and not r.key then btn.tab, btn.tabName = prof, RecipeName(r) else btn.res = r end
+        if ns.Crafts:IsKnown(r) then return end
+        local src = (v and v.map and v) or (r.key and r.trainer and ns.Crafts:Trainers(r)[1]) or nil
+        if src and src.map then
+            btn.res = btn.res or r
+            btn.srcPin = { src.name, src.map, src.x, src.y }
+            btn.srcPurpose = L["PROF_" .. prof] .. " - " .. RecipeName(r)
+        end
     end
-    local v = r and not r.trainer and ns.Crafts:Vendors(r, UnitFactionGroup("player"))[1]
     if step then
         -- Next rank first ("Next rank: Artisan"), its trainer or quest giver under it, then the next recipe
         local cut = step:find(":", 1, true)
@@ -2404,12 +2724,6 @@ local function UpdateCraftCard(c, prof)
         if recipeLine then
             c.alert:SetText(recipeLine)
             RecipeClick(c.alertBtn)
-            -- No map line left for it: the click also pins where to get it (nearest vendor, else trainer)
-            local src = (v and v.map and v) or (r.key and r.trainer and ns.Crafts:Trainers(r)[1]) or nil
-            if src and src.map and not ns.Crafts:IsKnown(r) then
-                c.alertBtn.srcPin = { src.name, src.map, src.x, src.y }
-                c.alertBtn.srcPurpose = L["PROF_" .. prof] .. " - " .. RecipeName(r)
-            end
             c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), P.text[1], P.text[2], P.text[3] }
         end
     elseif r and r.trainer then
@@ -2476,7 +2790,7 @@ local function UpdateCraftCard(c, prof)
     end
     local n, known = ns.Crafts:Count(prof)
     if n > 0 then
-        c.tipLines[#c.tipLines + 1] = { L["%d of %d recorded recipes known"]:format(known, n), MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { L["%d of %d recipes known"]:format(known, n), MUTED[1], MUTED[2], MUTED[3] }
     end
 end
 
@@ -2662,6 +2976,55 @@ function Window:UpdateSession()
     self:LayoutHeader()
 end
 
+-- Colors, icon and click of one list row
+local function PaintRow(row, r, sel)
+    local c, reqText, reqColor, known
+    if r.guide then
+        c, reqText = A, ""
+    elseif r.craft then
+        local _
+        _, reqColor = RecipeBand(r)
+        c = QualityColor(r)
+        -- Recipes already known are dimmed
+        known = ns.Crafts:IsKnown(r)
+        -- Profession not learned: no tick nor cross, every recipe would be "not known"
+        if not FG:Skill(r.type) then known = nil end
+        if known then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
+        reqText = (r.req or 0) > 0 and r.req or ""
+    else
+        local rank = FG:EffSkill(r.type)
+        local band = (r.mobs or r.loot) and "grey" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
+        c = r.loot and P.text or ns.BAND[band]
+        reqText = (r.mobs or r.loot) and "" or r.req
+    end
+    -- Recipes: green tick when known, red cross when not (dot while unknown to FieldGuide)
+    if known ~= nil then
+        row.dot:SetTexture(known and READY_ICON or NOT_READY_ICON)
+        row.dot:SetSize(14, 14)
+        row.dot:SetPoint("LEFT", 9, 0)
+        row.dot:SetVertexColor(1, 1, 1, 1)
+    else
+        local d = DOT[r.type] or MUTED
+        row.dot:SetTexture(MEDIA .. "Dot")
+        row.dot:SetSize(8, 8)
+        row.dot:SetPoint("LEFT", 12, 0)
+        row.dot:SetVertexColor(d[1], d[2], d[3], 1)
+    end
+    row.name:SetText(EntryName(r))
+    row.name:SetTextColor(c[1], c[2], c[3])
+    row.req:SetText(reqText)
+    reqColor = reqColor or MUTED
+    row.req:SetTextColor(reqColor[1], reqColor[2], reqColor[3])
+    row.selected = (r == sel)
+    if row.selected then row:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1) else row:SetBackdropColor(0, 0, 0, 0) end
+    row:SetScript("OnClick", function()
+        state.sel = r.key
+        state.status = nil
+        Window:Refresh()
+    end)
+    row:Show()
+end
+
 function Window:Refresh(forceDetail)
     if not self.frame then return end
     local f = self.frame
@@ -2691,14 +3054,37 @@ function Window:Refresh(forceDetail)
     if sv then sv.sel = state.sel end
 
     local child = self.list.child
+    -- Levelling guide pinned above the list: it stays visible when the list scrolls
+    local pin = list[1] and list[1].guide and list[1]
+    if pin then
+        if not self.pinRow then
+            self.pinHeader = self:NewGroupHeader(self.pinned)
+            self.pinHeader:SetPoint("TOPLEFT")
+            self.pinHeader:SetPoint("RIGHT", -6, 0)
+            self.pinRow = CreateRow(self.pinned)
+            self.pinRow:SetPoint("TOPLEFT", 0, -self.pinHeader:GetHeight())
+            self.pinRow:SetPoint("RIGHT", -6, 0)
+        end
+        self.pinHeader.text:SetText(L[GROUP_LABEL.guide]:upper())
+        self.pinned:SetHeight(self.pinHeader:GetHeight() + ROW_H)
+        self.pinned:Show()
+        PaintRow(self.pinRow, pin, sel)
+        self.list:SetPoint("TOPLEFT", self.pinned, "BOTTOMLEFT", 0, 0)
+    else
+        self.pinned:Hide()
+        self.list:SetPoint("TOPLEFT", self.listBg, "TOPLEFT", 1, -1)
+    end
     -- Separator shown above each group (special skins, Nat Pagle quest fish)
     if not self.questHeader then
         self.questHeader = self:NewGroupHeader(child)
     end
     self.groupHeaders = self.groupHeaders or { quest = self.questHeader }
     for _, h in pairs(self.groupHeaders) do h:Hide() end
-    local y, shown, selY = 0, {}, nil
-    for i, r in ipairs(list) do
+    local y, shown, selY, n = 0, {}, nil, 0
+    for _, r in ipairs(list) do
+      if r ~= pin then
+        n = n + 1
+        local i = n
         local g = r.group
         if g and not shown[g] then
             shown[g] = true
@@ -2721,51 +3107,10 @@ function Window:Refresh(forceDetail)
         if r == sel then selY = y end
         y = y + ROW_H
         row:SetPoint("RIGHT", child, "RIGHT", -6, 0)
-        local c, reqText, reqColor, known
-        if r.craft then
-            local _
-            _, reqColor = RecipeBand(r)
-            c = QualityColor(r)
-            -- Recipes already known are dimmed
-            known = ns.Crafts:IsKnown(r)
-            -- Profession not learned: no tick nor cross, every recipe would be "not known"
-            if not FG:Skill(r.type) then known = nil end
-            if known then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
-            reqText = (r.req or 0) > 0 and r.req or ""
-        else
-            local rank = FG:EffSkill(r.type)
-            local band = (r.mobs or r.loot) and "grey" or ns.Band(r.req, rank, ns.Data:Thresholds(r))
-            c = r.loot and P.text or ns.BAND[band]
-            reqText = (r.mobs or r.loot) and "" or r.req
-        end
-        -- Recipes: green tick when known, red cross when not (dot while unknown to FieldGuide)
-        if known ~= nil then
-            row.dot:SetTexture(known and READY_ICON or NOT_READY_ICON)
-            row.dot:SetSize(14, 14)
-            row.dot:SetPoint("LEFT", 9, 0)
-            row.dot:SetVertexColor(1, 1, 1, 1)
-        else
-            local d = DOT[r.type] or MUTED
-            row.dot:SetTexture(MEDIA .. "Dot")
-            row.dot:SetSize(8, 8)
-            row.dot:SetPoint("LEFT", 12, 0)
-            row.dot:SetVertexColor(d[1], d[2], d[3], 1)
-        end
-        row.name:SetText(EntryName(r))
-        row.name:SetTextColor(c[1], c[2], c[3])
-        row.req:SetText(reqText)
-        reqColor = reqColor or MUTED
-        row.req:SetTextColor(reqColor[1], reqColor[2], reqColor[3])
-        row.selected = (r == sel)
-        if row.selected then row:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1) else row:SetBackdropColor(0, 0, 0, 0) end
-        row:SetScript("OnClick", function()
-            state.sel = r.key
-            state.status = nil
-            Window:Refresh()
-        end)
-        row:Show()
+        PaintRow(row, r, sel)
+      end
     end
-    for i = #list + 1, #self.rows do self.rows[i]:Hide() end
+    for i = n + 1, #self.rows do self.rows[i]:Hide() end
     child:SetHeight(math.max(1, y))
     if self.revealSel then
         -- Selection made from elsewhere (card, link): scroll the list to it
@@ -2773,7 +3118,7 @@ function Window:Refresh(forceDetail)
         if selY then
             self.list:Reveal(selY, ROW_H)
         else
-            self.list:SetScroll(0)
+            self.list.SetScroll(0)
         end
     end
     self.list:UpdateThumb()

@@ -1,4 +1,4 @@
--- FieldGuide - options panel (AceConfig, skinned automatically by ElvUI)
+-- FieldGuide - option table: the game settings panel (AceConfig) and the window page (OptionsView) use it
 local ADDON, ns = ...
 local L = ns.L
 
@@ -116,6 +116,36 @@ local function build()
                     recorded = toggle("spawns", "recorded", L["Use the nodes I gathered"], 3),
                 },
             },
+            guide = {
+                type = "group", inline = true, order = 4.7, name = L["Levelling guide"],
+                args = {
+                    priority = {
+                        type = "select", order = 1, width = "double", name = L["Priority"], desc = desc("guide_priority"),
+                        values = { cost = L["Lowest cost"], balanced = L["Balanced"], speed = L["Fastest"] },
+                        sorting = { "cost", "balanced", "speed" },
+                        get = function() return ns.db.profile.guide.priority end,
+                        set = function(_, v) ns.db.profile.guide.priority = v refreshAll() end,
+                    },
+                    ahSource = {
+                        type = "select", order = 2, width = "double", name = L["Auction house prices"], desc = desc("guide_ahSource"),
+                        values = function()
+                            -- Only the sources installed, plus automatic and none
+                            local v = { auto = L["Automatic"], none = L["None"] }
+                            for _, s in ipairs(ns.Guide.SOURCES) do if s.ok() then v[s.key] = s.name end end
+                            return v
+                        end,
+                        get = function() return ns.db.profile.guide.ahSource end,
+                        set = function(_, v) ns.db.profile.guide.ahSource = v refreshAll() end,
+                    },
+                    gathered = {
+                        type = "select", order = 3, width = "double", name = L["Gathered by my characters"], desc = desc("guide_gathered"),
+                        values = { free = L["Free"], ah = L["At auction house price"] },
+                        sorting = { "free", "ah" },
+                        get = function() return ns.db.profile.guide.gathered end,
+                        set = function(_, v) ns.db.profile.guide.gathered = v refreshAll() end,
+                    },
+                },
+            },
             resetGroup = {
                 type = "group", inline = true, order = 5, name = L["Reset"],
                 args = {
@@ -135,43 +165,9 @@ local function build()
     }
 end
 
--- AceGUI container hosting the options page inside the FieldGuide window
--- (AceConfigDialog adds its own scroll frame to containers of an unknown type)
-local HOST = "FieldGuideOptionsHost"
-local function RegisterHost()
-    local AceGUI = LibStub("AceGUI-3.0")
-    if (AceGUI:GetWidgetVersion(HOST) or 0) >= 1 then return end
-    local methods = {
-        OnAcquire = function(self) self.frame:Show() end,
-        OnRelease = function(self) self.frame:Hide() end,
-        LayoutFinished = function() end,
-        OnWidthSet = function(self, width) self.content.width = width - 16 end,
-        OnHeightSet = function(self, height) self.content.height = height - 16 end,
-    }
-    local function Constructor()
-        local frame = CreateFrame("Frame", nil, UIParent)
-        frame:Hide()
-        local content = CreateFrame("Frame", nil, frame)
-        content:SetPoint("TOPLEFT", 8, -8)
-        content:SetPoint("BOTTOMRIGHT", -8, 8)
-        local widget = { frame = frame, content = content, type = HOST }
-        for k, f in pairs(methods) do widget[k] = f end
-        -- Follow the window size; theme colours only while the page is visible
-        content:SetScript("OnSizeChanged", function() widget:DoLayout() end)
-        frame:SetScript("OnShow", function() C_Timer.After(0, function() Options:Theme() end) end)
-        frame:SetScript("OnHide", function() Options:Restore() end)
-        return AceGUI:RegisterAsContainer(widget)
-    end
-    AceGUI:RegisterWidgetType(HOST, Constructor, 1)
-end
-
 function Options:Init()
     LibStub("AceConfig-3.0"):RegisterOptionsTable(ADDON, build)
-    RegisterHost()
-    -- The dialog rebuilds its widgets after every change: the theme colours are applied again each time
-    hooksecurefunc(LibStub("AceConfigDialog-3.0"), "Open", function(_, app)
-        if app == ADDON then C_Timer.After(0, function() Options:Theme() end) end
-    end)
+    -- Game settings panel (AceConfig); the window draws the same options itself (Modules/OptionsView.lua)
     self.panel = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(ADDON, "FieldGuide")
 end
 
@@ -180,84 +176,11 @@ function Options:Open()
     ns.Window:ShowOptions()
 end
 
--- Feed the options into a frame of the window
+-- Options page inside a frame of the window
 function Options:Fill(parent)
-    local host = self.host
-    if not host then
-        host = LibStub("AceGUI-3.0"):Create(HOST)
-        self.host = host
-    end
-    host.frame:SetParent(parent)
-    host.frame:ClearAllPoints()
-    host.frame:SetAllPoints(parent)
-    host.frame:Show()
-    LibStub("AceConfigDialog-3.0"):Open(ADDON, host)
+    ns.OptionsView:Show(parent, build())
 end
 
 function Options:Release()
-    if not self.host then return end
-    self:Restore()
-    LibStub("AceGUI-3.0"):Release(self.host)
-    self.host = nil
-end
-
----------------------------------------------------------------------------
--- Theme colours on the options window. The AceGUI widgets are shared with the other addons'
--- option windows: every colour changed here is put back when the window closes.
----------------------------------------------------------------------------
-local changed = {} -- { restore function, ... }
-
-local function SetText(fs, c)
-    if not fs or not fs.GetTextColor then return end
-    local r, g, b, a = fs:GetTextColor()
-    changed[#changed + 1] = function() fs:SetTextColor(r, g, b, a) end
-    fs:SetTextColor(c[1], c[2], c[3], 1)
-end
-
-local function SetBackdrop(f, bg, border)
-    if not f or not f.SetBackdropBorderColor or not f.GetBackdropBorderColor then return end
-    local br, bgc = { f:GetBackdropBorderColor() }, { f:GetBackdropColor() }
-    changed[#changed + 1] = function()
-        f:SetBackdropBorderColor(br[1] or 0, br[2] or 0, br[3] or 0, br[4] or 1)
-        if bgc[1] then f:SetBackdropColor(bgc[1], bgc[2], bgc[3], bgc[4] or 1) end
-    end
-    f:SetBackdropBorderColor(border[1], border[2], border[3], 1)
-    if bg then f:SetBackdropColor(bg[1], bg[2], bg[3], 1) end
-end
-
-local function SetVertex(tex, c)
-    if not tex or not tex.SetVertexColor then return end
-    local r, g, b, a = tex:GetVertexColor()
-    changed[#changed + 1] = function() tex:SetVertexColor(r, g, b, a) end
-    tex:SetVertexColor(c[1], c[2], c[3], 1)
-end
-
-local function ThemeWidget(w)
-    local P, A = ns.PAL, ns.ACCENT
-    local kind = w.type
-    if kind == "InlineGroup" then
-        SetText(w.titletext, A)
-        SetBackdrop(w.content and w.content:GetParent(), P.card, P.border)
-    elseif kind == "CheckBox" then
-        SetText(w.text, P.text)
-        SetVertex(w.check, A)
-    elseif kind == "Button" then
-        SetText(w.frame and w.frame.GetFontString and w.frame:GetFontString(), A)
-        SetBackdrop(w.frame, P.input, P.border)
-    elseif kind == "Slider" or kind == "Dropdown" then
-        SetText(w.label, A)
-    end
-    for _, child in ipairs(w.children or {}) do ThemeWidget(child) end
-end
-
-function Options:Restore()
-    for i = #changed, 1, -1 do pcall(changed[i]) end
-    wipe(changed)
-end
-
-function Options:Theme()
-    local widget = self.host
-    if not widget or not widget.frame:IsVisible() then return end
-    self:Restore()
-    ThemeWidget(widget)
+    ns.OptionsView:Hide()
 end

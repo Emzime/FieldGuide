@@ -242,6 +242,7 @@ local function Distance(mapID, x, y)
     if not wx or inst ~= pinst then return nil end
     return (wx - px) ^ 2 + (wy - py) ^ 2
 end
+Crafts.Distance = Distance
 
 -- Trainers of a craft, nearest first ({ name, map, x, y, faction = "A"/"H"/"" }). When the trainer lists do not have
 -- it (Forever additions), the trainers of the profession teaching crafts of at least that skill
@@ -597,6 +598,7 @@ function Crafts:Init()
         MERCHANT_SHOW = function() Crafts:ScanMerchant() end,
         TRADE_SKILL_SHOW = function() Crafts:ScanTradeSkill() end,
         CRAFT_SHOW = function() Crafts:ScanCraft() end,
+        TRAINER_SHOW = function() Crafts:ScanTrainer() end,
     }
     for e in pairs(delayed) do pcall(ev.RegisterEvent, ev, e) end -- CRAFT_SHOW only exists on older clients
     -- A recipe was learned: its "known" state may have changed
@@ -605,6 +607,114 @@ function Crafts:Init()
         if delayed[e] then C_Timer.After(0.3, delayed[e]) else wipe(knownCache) wipe(spellsWork) end
     end)
 end
+
+---------------------------------------------------------------------------
+-- Legacy tree perk "Haggling" (2 ranks): lower gold prices at every vendor. The rank is read from the Legacy
+-- tree; the value of one rank is read from the spell, in percent. Prices are kept without
+-- the discount and shown with the current one.
+---------------------------------------------------------------------------
+local HAGGLE = 1225459
+
+-- Ranks of the Legacy tree perks, read with C_Traits: the three Legacy trees (Professions, Adventure,
+-- Resourcefulness) share one config. Cached by spell until the traits change; nil when the game does not tell.
+local LEGACY_TREES = { 1187, 1188, 1189 }
+local legacyRanks
+local function ReadLegacyRanks()
+    legacyRanks = {}
+    if not (C_Traits and C_Traits.GetConfigIDByTreeID) then return end
+    for _, tree in ipairs(LEGACY_TREES) do
+        local ok, config = pcall(C_Traits.GetConfigIDByTreeID, tree)
+        local nodes = ok and config and C_Traits.GetTreeNodes(tree)
+        for _, node in ipairs(nodes or {}) do
+            local info = C_Traits.GetNodeInfo(config, node)
+            local entry = info and info.entryIDs and info.entryIDs[1] and C_Traits.GetEntryInfo(config, info.entryIDs[1])
+            local def = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
+            if def and def.spellID and info.currentRank and not ns.IsSecret(info.currentRank) then
+                legacyRanks[def.spellID] = info.currentRank
+            end
+        end
+    end
+end
+function Crafts.LegacyRank(spellID)
+    if not legacyRanks then pcall(ReadLegacyRanks) end
+    return legacyRanks and legacyRanks[spellID]
+end
+local traitsFrame = CreateFrame("Frame")
+for _, e in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TREE_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+    pcall(traitsFrame.RegisterEvent, traitsFrame, e)
+end
+traitsFrame:SetScript("OnEvent", function()
+    legacyRanks = nil
+    if ns.Window and ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
+end)
+
+-- Rank of a perk read from the Legacy tree (0 when not taken or not given by the game)
+function Crafts.PerkRank(spellID)
+    return Crafts.LegacyRank(spellID) or 0
+end
+
+function Crafts.Haggle()
+    local rank = Crafts.PerkRank(HAGGLE)
+    if rank <= 0 then return 1 end
+    local per = 5
+    local desc = (C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(HAGGLE)) or (GetSpellDescription and GetSpellDescription(HAGGLE))
+    if desc and not ns.IsSecret(desc) then
+        local n = tonumber(((desc:match("(%d+[%.,]?%d*)%s*%%") or ""):gsub(",", ".")))
+        if n and n > 0 and n <= 25 then per = n end
+    end
+    return math.max(0, 1 - rank * per / 100)
+end
+local function BasePrice(price)
+    local f = Crafts.Haggle()
+    return f > 0 and math.floor(price / f + 0.5) or price
+end
+
+---------------------------------------------------------------------------
+-- Trainer window: what each recipe costs to learn (levelling guide). The craft is found from what it makes.
+---------------------------------------------------------------------------
+function Crafts:ScanTrainer()
+    if not (GetNumTrainerServices and GetTrainerServiceCost) then return end
+    local costs = ns.db.global.trainerCosts or {}
+    ns.db.global.trainerCosts = costs
+    for i = 1, GetNumTrainerServices() do
+        local cost = GetTrainerServiceCost(i)
+        local link = GetTrainerServiceItemLink and GetTrainerServiceItemLink(i)
+        local itemID = link and not ns.IsSecret(link) and tonumber(link:match("item:(%d+)"))
+        local m = itemID and MadeBy(itemID)
+        if m and m.spell and cost and not ns.IsSecret(cost) then costs[m.spell] = cost end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Auction house: lowest unit buyout seen in searches (FieldGuide's own price source for the levelling guide)
+---------------------------------------------------------------------------
+local function KeepAH(itemID, unit)
+    if not (itemID and unit and unit > 0) or ns.IsSecret(unit) then return end
+    local t = ns.db.global.ahPrices or {}
+    ns.db.global.ahPrices = t
+    local old = t[itemID]
+    -- A new search replaces readings older than a day; the same day keeps the lowest
+    if not old or (time() - old[2]) > 86400 or unit < old[1] then t[itemID] = { math.floor(unit + 0.5), time() } end
+end
+local ahFrame = CreateFrame("Frame")
+for _, e in ipairs({ "AUCTION_ITEM_LIST_UPDATE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED" }) do
+    pcall(ahFrame.RegisterEvent, ahFrame, e)
+end
+ahFrame:SetScript("OnEvent", function(_, e, arg)
+    if e == "AUCTION_ITEM_LIST_UPDATE" and GetNumAuctionItems and GetAuctionItemInfo then
+        -- Classic auction house: one page of results
+        for i = 1, GetNumAuctionItems("list") do
+            local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = GetAuctionItemInfo("list", i)
+            if buyout and buyout > 0 and count and count > 0 then KeepAH(itemID, buyout / count) end
+        end
+    elseif e == "COMMODITY_SEARCH_RESULTS_UPDATED" and C_AuctionHouse and arg then
+        local r = C_AuctionHouse.GetCommoditySearchResultInfo(arg, 1)
+        if r then KeepAH(arg, r.unitPrice) end
+    elseif e == "ITEM_SEARCH_RESULTS_UPDATED" and C_AuctionHouse and arg then
+        local r = C_AuctionHouse.GetItemSearchResultInfo(arg, 1)
+        if r and r.buyoutAmount then KeepAH(arg.itemID, r.buyoutAmount) end
+    end
+end)
 
 ---------------------------------------------------------------------------
 -- Known state: the recipe tooltip says "Already known"
@@ -737,12 +847,16 @@ function Crafts:Vendors(r, faction, guessOnly)
         e.map = v.map or e.map
         e.x, e.y = v.x or e.x, v.y or e.y
         if v.faction ~= nil then e.faction = v.faction or nil end
-        e.price, e.limited, e.seen, e.recorded = v.price, v.limited, v.seen, true
+        e.price, e.limited, e.seen, e.recorded = v.price and math.floor(v.price * Crafts.Haggle() + 0.5), v.limited, v.seen, true
     end
     local mine = UnitFactionGroup("player")
     local function rank(e) return (e.faction == mine and 0) or (not e.faction and 1) or 2 end
+    -- Own faction, then neutral, then the other one; nearest first in each (unknown positions last)
+    for _, e in ipairs(list) do e.d = Distance(e.map, e.x, e.y) end
     table.sort(list, function(a, b)
         if rank(a) ~= rank(b) then return rank(a) < rank(b) end
+        if (a.d ~= nil) ~= (b.d ~= nil) then return a.d ~= nil end
+        if a.d and b.d and a.d ~= b.d then return a.d < b.d end
         return a.name < b.name
     end)
     if faction and faction ~= "all" then
@@ -965,11 +1079,11 @@ end
 local function MerchantPrice(i)
     if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
         local info = C_MerchantFrame.GetItemInfo(i)
-        if info then return info.price, info.numAvailable end
+        if info then return info.price, info.numAvailable, info.stackCount end
     end
     if GetMerchantItemInfo then
-        local _, _, price, _, numAvailable = GetMerchantItemInfo(i)
-        return price, numAvailable
+        local _, _, price, quantity, numAvailable = GetMerchantItemInfo(i)
+        return price, numAvailable, quantity
     end
 end
 
@@ -999,12 +1113,19 @@ function Crafts:ScanMerchant()
                 rec.req = MinSkill(MerchantLines(i)) or rec.req
                 rec.vendors[npc] = {
                     map = mapID, x = x and math.floor(x * 1000 + 0.5) / 10, y = y and math.floor(y * 1000 + 0.5) / 10,
-                    faction = faction, price = price, limited = numAvailable and numAvailable >= 0 or false, seen = time(),
+                    faction = faction, price = price and not ns.IsSecret(price) and BasePrice(price) or nil, limited = numAvailable and numAvailable >= 0 or false, seen = time(),
                 }
                 local r = Entry(itemID, prof)
                 if rec.req then r.req = rec.req end
                 UpdateZones(r)
                 found = found + 1
+            elseif ns.CRAFT_REAGENT_VENDORS and ns.CRAFT_REAGENT_VENDORS[itemID] then
+                -- Reagent sold here: its unit price, for the levelling guide
+                local price, _, quantity = MerchantPrice(i)
+                if price and price > 0 and not ns.IsSecret(price) then
+                    ns.db.global.vendorPrices = ns.db.global.vendorPrices or {}
+                    ns.db.global.vendorPrices[itemID] = BasePrice(price) / math.max(1, quantity or 1)
+                end
             end
         end
     end
@@ -1230,8 +1351,10 @@ end
 
 -- Next skill rank when the cap is (almost) reached: text and { name, mapID, x, y } for a map pin
 -- (force: also further from the cap, when the next recipe is beyond it)
-function Crafts:TrainerStep(prof, force)
+-- atCap: the rank ending at this cap instead of the current one (levelling guide, ranks further on the route)
+function Crafts:TrainerStep(prof, force, atCap)
     local rank, max = FG:Skill(prof)
+    if atCap then max, force = atCap, true end
     if not rank or max >= ns.MaxCap or (rank < max - 10 and not force) then return nil end
     if max == 225 then
         local t = ARTISAN[prof]
@@ -1253,7 +1376,7 @@ function Crafts:TrainerStep(prof, force)
     end
     -- Trainer ranks: the nearest trainer of the faction teaching this profession at that level (map pin)
     local text = rawget(L, "TRAINER_" .. max)
-    if text and prof ~= "cook" and prof ~= "fa" then
+    if text and (not EXPERT_BOOKS[prof] or max ~= 150) then
         local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
         -- Trainers teaching crafts above the current cap can train the next rank
         for _, t in ipairs(self:Trainers({ type = prof, req = max + 5 })) do
@@ -1319,13 +1442,19 @@ function Crafts:WindowRead(prof)
     return set and next(set) ~= nil
 end
 
+-- All the recipes of a profession FieldGuide lists (recipe items, trainer recipes, crafts seen in game) and
+-- how many the character knows. One craft taught by several items counts once.
 function Crafts:Count(prof)
-    local n, known = 0, 0
-    for _, r in pairs(entries) do
-        if r.type == prof then
-            n = n + 1
-            if self:IsKnown(r) then known = known + 1 end
-        end
+    local n, known, seen = 0, 0, {}
+    local function add(r)
+        if r.type ~= prof then return end
+        local k = r.spell or r.key
+        if seen[k] then return end
+        seen[k] = true
+        n = n + 1
+        if self:IsKnown(r) then known = known + 1 end
     end
+    for _, r in pairs(entries) do add(r) end
+    for _, r in pairs(trainerEntries) do add(r) end
     return n, known
 end

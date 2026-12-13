@@ -74,6 +74,11 @@ end
 function Tracker:TrainerText(prof)
     local rank, max = FG:Skill(prof)
     if not rank or max >= ns.MaxCap or rank < max - 10 then return nil end
+    return self:RankStep(prof, max)
+end
+
+-- Next rank after a cap (75, 150, 225; 0 = learn the profession): text and where to go { name, mapID, x, y }
+function Tracker:RankStep(prof, max)
     local T = ns.Data.TRAINERS
     if prof == "fish" and max == 150 then
         local book = ns.GetItemInfo(ns.Data.ExpertFishingBook) or "Expert Fishing"
@@ -82,7 +87,20 @@ function Tracker:TrainerText(prof)
         local np = ns.Data.NAT_PAGLE
         return L["TRAINER_FISH_225"], { np.npc, np.map, np.x, np.y }
     end
-    local text = rawget(L, "TRAINER_" .. max)
+    local text = max > 0 and rawget(L, "TRAINER_" .. max) or nil
+    -- The nearest trainer of this profession for the player's faction (or for both), else the capital's one
+    local list = ns.GATHER_TRAINERS and ns.GATHER_TRAINERS[prof]
+    if list then
+        local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+        local best, bestD
+        for _, t in ipairs(list) do
+            if t[2] == "" or t[2] == mine then
+                local d = ns.Crafts.Distance(t[3], t[4], t[5])
+                if d and (not bestD or d < bestD) then best, bestD = t, d end
+            end
+        end
+        if best then return text, { ns.GatherTrainerName(best[1]), best[3], best[4], best[5] } end
+    end
     local byFaction = T[prof]
     return text, byFaction and byFaction[UnitFactionGroup("player") or "Horde"]
 end
