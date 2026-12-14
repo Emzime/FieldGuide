@@ -363,3 +363,8 @@ L["Fishing: the chance of a point depends on your skill only; the zones are the 
 L["Skinning: beasts of the highest level you can skin always give a point (orange)."] = "剥皮：你能剥皮的最高等级野兽总能提升技能（橙色）。"
 L["Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."] = "区域：该资源刷新点最多的区域，优先你所在的大陆。估算：技能提升几率采用玩家公式。"
 L["%d beasts"] = "%d 只野兽"
+L["resold to a vendor: %s"] = "卖给商人：%s"
+L["%d already in your bags or bank"] = "背包或银行中已有 %d"
+L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "制作次数和材料按每一步 10 次中 9 次能完成来计算，而不只是平均值。总计不含背包或银行中已有的物品。"
+L["inside a dungeon"] = "在地下城内"
+L["inside a battleground"] = "在战场内"

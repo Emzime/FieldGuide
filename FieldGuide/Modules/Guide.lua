@@ -1,8 +1,8 @@
 -- FieldGuide - levelling guide: for a crafting profession, the cheapest (or fastest) series of recipes from the
 -- current skill to 300, with the reagents to buy or gather, the recipes to learn and the ranks to train.
 --
--- The chance of a skill point is the players' estimate (the game files store neither the green threshold nor the
--- chance itself): 1 while orange, then (grey - skill) / (grey - yellow), 0 from grey (Crafts.Chance).
+-- The chance of a skill point follows the colours (the game files store neither the green threshold nor the
+-- chance itself): 1 while orange, 1 down to 1/2 through yellow, 1/2 down to 0 through green (Crafts.Chance).
 -- A step is a run of one recipe; the route is the one with the lowest total, where each skill point costs
 -- (price of one craft + weight of one craft) / chance, and learning a recipe costs once (its price).
 local _, ns = ...
@@ -97,6 +97,9 @@ local function Unit(id)
     if u then return u end
     local ah = Guide.AuctionPrice(id)
     local vendor, vendorEst = Guide.VendorPrice(id)
+    -- A vendor price not read at a vendor is only a guess (some sellers are limited or seasonal, e.g. the
+    -- Darkmoon Faire herbs): with an auction price known, the guess is not used nor shown
+    if ah and vendorEst then vendor, vendorEst = nil, nil end
     local gathered = GatheredByMe(id)
     local cost, est
     if gathered and Settings().gathered == "free" then
@@ -150,9 +153,11 @@ local function Candidates(prof)
     local out = {}
     local faction = UnitFactionGroup("player")
     for spell, d in pairs(ns.CRAFT_SPELLS or {}) do
-        if d[1] == prof then
+        -- A craft the Forever windows do not offer is only used when the player knows it
+        local retired = ns.CRAFT_RETIRED and ns.CRAFT_RETIRED[spell] and not (IsPlayerSpell and IsPlayerSpell(spell))
+        if d[1] == prof and not retired then
             local entry = C.EntryForSpell(spell)
-            local levels = C.Levels(spell, entry and entry.req)
+            local levels = C.Levels(spell, entry and entry.req, entry and entry.trainer)
             local known = (entry and C:IsKnown(entry)) or (IsPlayerSpell and IsPlayerSpell(spell)) or false
             local acq, how, where
             if known then
@@ -161,7 +166,8 @@ local function Candidates(prof)
                 -- Fee read at a trainer (0 until a trainer window lists it)
                 acq, how = ns.db.global.trainerCosts and ns.db.global.trainerCosts[spell] or 0, "trainer"
                 where = C:Trainers(entry)[1]
-            elseif entry and not entry.trainer then
+            elseif entry and not entry.trainer and C.ReputationOK(entry.item) ~= false then
+                -- Vendor recipes asking for a reputation the character does not have are left out
                 local v = C:Vendors(entry, faction)[1]
                 if v and v.map then
                     local catalogue = ns.CRAFT_FOREVER and entry.item and ns.CRAFT_FOREVER[entry.item]
@@ -177,9 +183,11 @@ local function Candidates(prof)
                     cost = cost + u.cost * r[i + 1]
                     est = est or u.estimate
                 end
+                -- craft (to choose the route): less what the product sells for; gross (shown): what is spent
                 local value = d[5] > 0 and select(11, ns.GetItemInfo(d[5])) or 0
                 out[#out + 1] = { spell = spell, entry = entry, levels = levels, known = known, acq = acq, how = how, where = where,
-                    reagents = r, craft = math.max(0, cost - (value or 0)), estimate = est, product = d[5] > 0 and d[5] or nil }
+                    reagents = r, craft = math.max(0, cost - (value or 0)), gross = cost, estimate = est, product = d[5] > 0 and d[5] or nil,
+                    value = value or 0, ups = (ns.db.global.skillUps and ns.db.global.skillUps[spell]) or 1 }
             end
         end
     end
@@ -203,37 +211,97 @@ function Guide:Plan(prof)
     local bonus = Guide.LegacyBonus()
     self.bonus = bonus
     local INF = math.huge
-    -- dp[s]: lowest total to reach skill s; f[c][s]: lowest total reaching s with c as the running recipe
-    local dp, from, pick = { [start] = 0 }, {}, {}
+    -- dp[s]: lowest total to reach skill s; f[c][t]: lowest total reaching t with c as the running recipe.
+    -- A craft gives one point, or several while orange when the game says so (skillUps read in the
+    -- profession window), so a craft can jump from s to s + ups.
+    local dp, pick = { [start] = 0 }, {}
     local f, segStart = {}, {}
     for i = 1, #cands do f[i], segStart[i] = {}, {} end
+    local reach = start -- highest skill reached so far
     for s = start, MAX - 1 do
-        local base = dp[s] or INF
-        local best, bestI = INF, nil
-        for i, c in ipairs(cands) do
-            local p = Chance(c.levels, s, bonus)
-            if p and p > 0 then
-                local point = (c.craft + W) / p
-                local keep = f[i][s] or INF
-                local new = base + c.acq
-                local v, st
-                if keep <= new then v, st = keep, segStart[i][s] else v, st = new, s end
-                if v < INF then
-                    v = v + point
-                    f[i][s + 1], segStart[i][s + 1] = v, st
-                    if v < best then best, bestI = v, i end
+        if s > start then
+            local best, bestI = INF, nil
+            for i = 1, #cands do
+                local v = f[i][s]
+                if v and v < best then best, bestI = v, i end
+            end
+            if bestI then dp[s], pick[s] = best, bestI end
+        end
+        local base = dp[s]
+        if base then
+            local any = false
+            for i, c in ipairs(cands) do
+                local p = Chance(c.levels, s, bonus)
+                if p and p > 0 then
+                    local g = 1
+                    if p >= 1 and (c.ups or 1) > 1 then g = math.max(1, math.min(c.ups, c.levels[4] - s, MAX - s)) end
+                    local keep = f[i][s] or INF
+                    local new = base + c.acq
+                    local v, st
+                    if keep <= new then v, st = keep, segStart[i][s] else v, st = new, s end
+                    v = v + (c.craft + W) / p
+                    local t = s + g
+                    if v < (f[i][t] or INF) then
+                        f[i][t], segStart[i][t] = v, st
+                        any = true
+                        if t > reach then reach = t end
+                    end
                 end
             end
+            if not any and reach <= s then
+                -- No recipe gives a point here: the route stops
+                local steps, ranks = self:Back(cands, pick, segStart, start, s, prof)
+                return steps, ranks, s, start, learned
+            end
         end
-        if not bestI then
-            -- No recipe gives a point here: the route stops
-            local steps, ranks = self:Back(cands, pick, segStart, start, s, prof)
-            return steps, ranks, s, start, learned
+    end
+    do
+        local best, bestI = INF, nil
+        for i = 1, #cands do
+            local v = f[i][MAX]
+            if v and v < best then best, bestI = v, i end
         end
-        dp[s + 1], pick[s + 1] = best, bestI
+        pick[MAX] = bestI
     end
     local steps, ranks = self:Back(cands, pick, segStart, start, MAX, prof)
     return steps, ranks, nil, start, learned
+end
+
+-- Crafts that reach `to` from `from` in 9 runs out of 10 (not only on average): the chance of each point
+-- changes with the skill, so the odds of having 0, 1, 2... points are followed craft after craft. A craft
+-- gives `ups` points while orange.
+local CONFIDENCE = 0.9
+function Guide.CoveredCrafts(c, from, to, bonus)
+    local need = to - from
+    if need <= 0 then return 0 end
+    local chance, gain = {}, {}
+    for k = 0, need - 1 do
+        local p = Chance(c.levels, from + k, bonus) or 0
+        chance[k] = p
+        gain[k] = (p >= 1 and (c.ups or 1) > 1) and math.max(1, math.min(c.ups, need - k, c.levels[4] - (from + k))) or 1
+    end
+    local odds, nxt = { [0] = 1 }, {}
+    local crafts = 0
+    while (odds[need] or 0) < CONFIDENCE and crafts < 5000 do
+        crafts = crafts + 1
+        wipe(nxt)
+        nxt[need] = odds[need] or 0
+        for k = 0, need - 1 do
+            local o = odds[k]
+            if o and o > 0 then
+                local p = chance[k]
+                if p > 0 then
+                    local t = math.min(need, k + gain[k])
+                    nxt[k] = (nxt[k] or 0) + o * (1 - p)
+                    nxt[t] = (nxt[t] or 0) + o * p
+                else
+                    nxt[k] = (nxt[k] or 0) + o
+                end
+            end
+        end
+        odds, nxt = nxt, odds
+    end
+    return crafts
 end
 
 -- Walks the route back from `stop` into steps: the best recipe reaching s, from where its run started
@@ -244,14 +312,9 @@ function Guide:Back(cands, pick, segStart, start, stop, prof)
         local i = pick[s]
         local k = segStart[i][s]
         local c = cands[i]
-        local crafts, cost = 0, 0
-        for j = k, s - 1 do
-            local p = Chance(c.levels, j, self.bonus or 0)
-            crafts = crafts + 1 / p
-        end
-        crafts = math.ceil(crafts)
-        cost = crafts * c.craft
-        table.insert(steps, 1, { from = k, to = s, c = c, crafts = crafts, cost = cost })
+        local crafts = Guide.CoveredCrafts(c, k, s, self.bonus or 0)
+        table.insert(steps, 1, { from = k, to = s, c = c, crafts = crafts, cost = crafts * c.gross,
+            resale = c.product and crafts * (c.value or 0) or 0 })
         s = k
     end
     -- Learning costs once, on the first step of each recipe
@@ -283,8 +346,12 @@ function Guide.Shopping(steps, first, last)
     local out, total = {}, 0
     for _, id in ipairs(order) do
         local u = Unit(id)
-        out[#out + 1] = { id = id, count = need[id], unit = u }
-        total = total + u.cost * need[id]
+        -- Already in the bags or the bank: only the rest is bought
+        local have = (GetItemCount and GetItemCount(id, true)) or 0
+        if ns.IsSecret(have) then have = 0 end
+        local buy = math.max(0, need[id] - have)
+        out[#out + 1] = { id = id, count = need[id], have = math.min(have, need[id]), buy = buy, unit = u }
+        total = total + u.cost * buy
     end
     return out, total
 end
@@ -357,7 +424,8 @@ end
 
 -- Chance of a point when gathering a resource (players' estimate, same shape as crafting)
 local function GatherChance(req, skill, bonus)
-    local p = ns.Crafts.Chance({ req, req + 25, req + 50, req + 100 }, skill)
+    -- Green taken halfway between yellow and grey: the usual estimate for gathering
+    local p = ns.Crafts.Chance({ req, req + 25, req + 62, req + 100 }, skill)
     if p and p > 0 and p < 1 and (bonus or 0) > 0 then p = math.min(1, p + bonus / 100) end
     return p or 0
 end

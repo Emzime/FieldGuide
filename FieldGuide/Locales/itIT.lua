@@ -361,3 +361,8 @@ L["Fishing: the chance of a point depends on your skill only; the zones are the 
 L["Skinning: beasts of the highest level you can skin always give a point (orange)."] = "Scuoiatura: le bestie del livello più alto che puoi scuoiare danno sempre un punto (arancione)."
 L["Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."] = "Zone: quella con più punti di comparsa della risorsa, prima nel tuo continente. Stime: la probabilità di un punto segue la formula dei giocatori."
 L["%d beasts"] = "%d bestie"
+L["resold to a vendor: %s"] = "rivenduto al mercante: %s"
+L["%d already in your bags or bank"] = "%d già nelle borse o in banca"
+L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "Creazioni e reagenti sono contati per riuscire ogni passo 9 volte su 10, non solo in media. Il totale esclude ciò che hai già nelle borse o in banca."
+L["inside a dungeon"] = "dentro un dungeon"
+L["inside a battleground"] = "dentro un campo di battaglia"

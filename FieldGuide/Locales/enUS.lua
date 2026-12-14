@@ -408,3 +408,8 @@ L["Fishing: the chance of a point depends on your skill only; the zones are the 
 L["Skinning: beasts of the highest level you can skin always give a point (orange)."] = "Skinning: beasts of the highest level you can skin always give a point (orange)."
 L["Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."] = "Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."
 L["%d beasts"] = "%d beasts"
+L["resold to a vendor: %s"] = "resold to a vendor: %s"
+L["%d already in your bags or bank"] = "%d already in your bags or bank"
+L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."
+L["inside a dungeon"] = "inside a dungeon"
+L["inside a battleground"] = "inside a battleground"

@@ -33,6 +33,11 @@ Modules\CraftsData.lua
 Modules\CraftsForever.lua
 Modules\CraftsForeverUses.lua
 Modules\CraftsLevels.lua
+Modules\CraftsRetired.lua
+Modules\CraftsObserved.lua
+Modules\RecipeVendorsSeen.lua
+Modules\RecipeReputation.lua
+Modules\InsideVendors.lua
 Modules\CraftsWorld.lua
 Modules\CraftsFocus.lua
 Modules\CraftsSeen.lua

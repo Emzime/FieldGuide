@@ -437,6 +437,8 @@ function Crafts:Init()
     for prof, list in pairs(ns.CRAFT_DATA or {}) do
         for _, c in ipairs(list) do
             local spell, skill, recipeItem, sources, result, reagents = c[1], c[2], c[4], c[5], c[6], c[7]
+            -- Crafts the Forever profession windows do not offer are left out
+            if ns.CRAFT_RETIRED and ns.CRAFT_RETIRED[spell] then reagents, sources, recipeItem = {}, "", 0 end
             for i = 1, #reagents, 2 do
                 local id = reagents[i]
                 usedStatic[id] = usedStatic[id] or {}
@@ -444,7 +446,7 @@ function Crafts:Init()
                 usedStatic[id][prof][spell] = true
             end
             -- Taught by the trainers ("T") or with the profession itself ("A")
-            if c[3]:find("T", 1, true) or c[3]:find("A", 1, true) then
+            if (c[3]:find("T", 1, true) or c[3]:find("A", 1, true)) and not (ns.CRAFT_RETIRED and ns.CRAFT_RETIRED[spell]) then
                 trainerCrafts[prof] = trainerCrafts[prof] or {}
                 table.insert(trainerCrafts[prof], { spell = spell, req = skill, product = result > 0 and result or nil, reagents = reagents })
             end
@@ -524,7 +526,7 @@ function Crafts:Init()
     for _, sp in pairs(ns.RECIPE_TEACHES or {}) do taught[sp] = true end
     for _, list in pairs(ns.CRAFT_DATA or {}) do for _, c in ipairs(list) do inCatalogue[c[1]] = true end end
     for spell, d in pairs(CS) do
-        if not taught[spell] and not inCatalogue[spell] then
+        if not taught[spell] and not inCatalogue[spell] and not (ns.CRAFT_RETIRED and ns.CRAFT_RETIRED[spell]) then
             trainerCrafts[d[1]] = trainerCrafts[d[1]] or {}
             table.insert(trainerCrafts[d[1]], { spell = spell, req = d[2] > 1 and d[2] or 0 })
         end
@@ -532,7 +534,7 @@ function Crafts:Init()
     for prof, list in pairs(trainerCrafts) do
         local keep = {}
         for _, t in ipairs(list) do
-            t.levels = Crafts.Levels(t.spell, t.req)
+            t.levels = Crafts.Levels(t.spell, t.req, true)
             -- Forever additions are only kept with known colours (some are quest or event crafts)
             if t.levels or inCatalogue[t.spell] then keep[#keep + 1] = t end
         end
@@ -573,7 +575,10 @@ function Crafts:Init()
     end
     -- Ingredients to gather: the gathered resources among the reagents
     for _, r in pairs(entries) do
-        r.levels = Crafts.Levels(r.spell, r.req)
+        -- Skill asked by the recipe, as other players read it at the vendors on Forever, when unknown
+        local seenVendors = ns.RECIPE_VENDORS_SEEN and r.item and ns.RECIPE_VENDORS_SEEN[r.item]
+        if seenVendors and seenVendors[1] > 1 and (r.req or 0) <= 1 then r.req = seenVendors[1] end
+        r.levels = Crafts.Levels(r.spell, r.req, r.trainer)
         local seen = {}
         for i = 1, #(r.reagents or {}), 2 do
             local g = GatherResource(r.reagents[i])
@@ -670,6 +675,51 @@ local function BasePrice(price)
 end
 
 ---------------------------------------------------------------------------
+-- Reputation a recipe asks for before its vendor sells it. Known recipes: RecipeReputation.lua (faction,
+-- standing) against the character's standing. Others (Forever additions): the recipe's tooltip, where the game
+-- writes the "Requires <faction> - <standing>" line in red while it is not reached.
+-- Returns true when the character can buy it, false when not; nil when nothing is known.
+---------------------------------------------------------------------------
+local function Standing(factionID)
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+        local d = C_Reputation.GetFactionDataByID(factionID)
+        if d and not ns.IsSecret(d) then return d.reaction end
+    end
+    if GetFactionInfoByID then
+        local name, _, standing = GetFactionInfoByID(factionID)
+        if name and not ns.IsSecret(standing) then return standing end
+    end
+end
+
+local repPattern
+local function TooltipRep(item)
+    if not (C_TooltipInfo and C_TooltipInfo.GetItemByID and ITEM_REQ_REPUTATION) then return nil end
+    repPattern = repPattern or ("^" .. ITEM_REQ_REPUTATION:gsub("([%(%)%.%-%+%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)") .. "$")
+    local info = C_TooltipInfo.GetItemByID(item)
+    if not info or ns.IsSecret(info) then return nil end
+    for _, line in ipairs(info.lines or {}) do
+        local text = line.leftText
+        if text and not ns.IsSecret(text) and text:find(repPattern) then
+            local c = line.leftColor
+            -- Red: not reached yet
+            if c and c.r and c.r > 0.9 and c.g < 0.3 and c.b < 0.3 then return false end
+            return true
+        end
+    end
+    return nil
+end
+
+function Crafts.ReputationOK(item)
+    if not item then return nil end
+    local need = ns.RECIPE_REPUTATION and ns.RECIPE_REPUTATION[item]
+    if need then
+        local standing = Standing(need[1])
+        return (standing or 0) >= need[2]
+    end
+    return TooltipRep(item)
+end
+
+---------------------------------------------------------------------------
 -- Trainer window: what each recipe costs to learn (levelling guide). The craft is found from what it makes.
 ---------------------------------------------------------------------------
 function Crafts:ScanTrainer()
@@ -682,6 +732,14 @@ function Crafts:ScanTrainer()
         local itemID = link and not ns.IsSecret(link) and tonumber(link:match("item:(%d+)"))
         local m = itemID and MadeBy(itemID)
         if m and m.spell and cost and not ns.IsSecret(cost) then costs[m.spell] = cost end
+        -- Skill the trainer asks for this recipe (the start of its orange; the client tables leave it at 1)
+        if m and m.spell and GetTrainerServiceSkillReq then
+            local _, level = GetTrainerServiceSkillReq(i)
+            if type(level) == "number" and not ns.IsSecret(level) and level > 0 then
+                ns.db.global.trainerReqs = ns.db.global.trainerReqs or {}
+                ns.db.global.trainerReqs[m.spell] = level
+            end
+        end
     end
 end
 
@@ -811,6 +869,11 @@ end
 -- Vendors: static ones and the ones read in game, merged by name
 ---------------------------------------------------------------------------
 -- Returns { name, map, faction, x, y, price, limited, seen, recorded } sorted: player's faction, neutral, other
+-- Sellers of content not open yet on Forever: left out of the vendors (sheets, pins, levelling guide) until
+-- the game shows them (a vendor window opened in game is always recorded).
+-- Zul'Gurub: Rin'wosho the Trader, Zandalar Tribe recipes on Yojamba Isle (Stranglethorn Vale)
+ns.CLOSED_NPCS = { [14921] = true }
+
 function Crafts:Vendors(r, faction, guessOnly)
     local list, byName = {}, {}
     for _, v in ipairs(r.vendors or {}) do
@@ -822,11 +885,35 @@ function Crafts:Vendors(r, faction, guessOnly)
     local w = World(r)
     for _, v in ipairs(w and w.v or {}) do
         local name = WName("n", v[1])
-        if not byName[name] then
+        if not byName[name] and not ns.CLOSED_NPCS[v[1]] then
             local map, x, y = Point(v, 4, guessOnly)
-            local e = { name = name, map = map, x = x, y = y, faction = FACTION_KEY[v[2]], limited = v[3] == 1 }
+            local e = { name = name, map = map, x = x, y = y, faction = FACTION_KEY[v[2]], limited = v[3] == 1, npc = v[1] }
             list[#list + 1] = e
             byName[name] = e
+        end
+    end
+    -- Vendors read in game on Forever by other players (RecipeVendorsSeen.lua): new vendors, and the price
+    local seenList = ns.RECIPE_VENDORS_SEEN and r.item and ns.RECIPE_VENDORS_SEEN[r.item]
+    if seenList then
+        local f = Crafts.Haggle()
+        for i = 2, #seenList do
+            local v = seenList[i]
+            if not ns.CLOSED_NPCS[v[1]] then
+                local e
+                for _, o in ipairs(list) do if o.npc == v[1] then e = o break end end
+                if not e then
+                    local name = WName("n", v[1])
+                    local names = ns.RECIPE_VENDOR_NAMES and ns.RECIPE_VENDOR_NAMES[v[1]]
+                    if name:sub(1, 1) == "#" and names then name = (GetLocale() == "deDE" and names[2]) or names[1] end
+                    e = byName[name]
+                    if not e then
+                        e = { name = name, map = v[3] > 0 and v[3] or nil, x = v[4], y = v[5], faction = FACTION_KEY[v[2]], npc = v[1] }
+                        list[#list + 1] = e
+                        byName[name] = e
+                    end
+                end
+                if v[6] >= 0 and not e.price then e.price = math.floor(v[6] * f + 0.5) end
+            end
         end
     end
     -- Read in game: same vendor by name, or at the same place (names differ between languages)
@@ -847,7 +934,8 @@ function Crafts:Vendors(r, faction, guessOnly)
         e.map = v.map or e.map
         e.x, e.y = v.x or e.x, v.y or e.y
         if v.faction ~= nil then e.faction = v.faction or nil end
-        e.price, e.limited, e.seen, e.recorded = v.price and math.floor(v.price * Crafts.Haggle() + 0.5), v.limited, v.seen, true
+        if v.price then e.price = math.floor(v.price * Crafts.Haggle() + 0.5) end
+        e.limited, e.seen, e.recorded = v.limited, v.seen, true
     end
     local mine = UnitFactionGroup("player")
     local function rank(e) return (e.faction == mine and 0) or (not e.faction and 1) or 2 end
@@ -1026,9 +1114,15 @@ function Crafts:SourceKinds(r)
     if rec and next(rec.quests or {}) then add("Q") end
     if r.drop or (rec and next(rec.drops or {})) then add("D") end
     if r.object then add("C") end
+    local seenList = ns.RECIPE_VENDORS_SEEN and r.item and ns.RECIPE_VENDORS_SEEN[r.item]
+    for i = 2, #(seenList or {}) do
+        if not ns.CLOSED_NPCS[seenList[i][1]] then add("V") break end
+    end
     local w = World(r)
     if w then
-        if w.v then add("V") end
+        for _, v in ipairs(w.v or {}) do
+            if not ns.CLOSED_NPCS[v[1]] then add("V") break end
+        end
         if w.q then add("Q") end
         if w.dn then add("D") end
         if w.o then add("C") end
@@ -1171,15 +1265,28 @@ function Crafts:ScanTradeSkill()
     if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
 end
 
+-- Skill points one craft of a recipe gives while orange, as the profession window shows it
+local function KeepSkillUps(spell, ups)
+    if ns.IsSecret(ups) or ups < 1 then return end
+    ns.db.global.skillUps = ns.db.global.skillUps or {}
+    ns.db.global.skillUps[spell] = ups > 1 and ups or nil
+end
+
 function Crafts:ScanTradeSkillLists()
     -- Classic API
     if GetNumTradeSkills and GetTradeSkillLine then
         local prof = ProfFromName((GetTradeSkillLine()))
         if not prof then return end
         for i = 1, GetNumTradeSkills() do
-            local name, kind = GetTradeSkillInfo(i)
+            local name, kind, _, _, _, ups = GetTradeSkillInfo(i)
             if name and kind ~= "header" then
                 Known(prof, name)
+                -- Points one craft gives while orange (levelling guide)
+                if kind == "optimal" and type(ups) == "number" and not ns.IsSecret(ups) and GetTradeSkillRecipeLink then
+                    local link = GetTradeSkillRecipeLink(i)
+                    local spell = link and not ns.IsSecret(link) and tonumber(link:match("enchant:(%d+)"))
+                    if spell then KeepSkillUps(spell, ups) end
+                end
                 for j = 1, (GetTradeSkillNumReagents(i) or 0) do Note(prof, name, GetTradeSkillReagentItemLink(i, j)) end
             end
         end
@@ -1201,6 +1308,7 @@ function Crafts:ScanTradeSkillLists()
             local ri = C_TradeSkillUI.GetRecipeInfo(id)
             local schem = C_TradeSkillUI.GetRecipeSchematic and C_TradeSkillUI.GetRecipeSchematic(id, false)
             if ri and ri.learned then Known(prof, ri.name) end
+            if ri and ri.relativeDifficulty == 0 and type(ri.numSkillUps) == "number" then KeepSkillUps(id, ri.numSkillUps) end
             if ri and ri.learned and schem then
                 for _, slot in ipairs(schem.reagentSlotSchematics or {}) do
                     local rg = slot.reagents and slot.reagents[1]
@@ -1269,15 +1377,25 @@ end
 
 -- Skill-up colours of a craft: { orange, yellow, green, grey }, from the game data. The game leaves the
 -- orange start at 1 on many crafts: the recipe's own requirement is used instead.
-function Crafts.Levels(spell, req)
+function Crafts.Levels(spell, req, trainer)
     local d = spell and ns.CRAFT_SPELLS and ns.CRAFT_SPELLS[spell]
     if not d then return nil end
     local orange, yellow, grey = d[2], d[3], d[4]
+    -- Requirement read at a trainer comes first (the game's own value)
+    local read = ns.db and ns.db.global.trainerReqs and ns.db.global.trainerReqs[spell]
+    if orange <= 1 and read then orange = math.max(1, read) end
     if orange <= 1 and (req or 0) > 1 then orange = req end
-    -- Orange start unknown (left at 1 by the game, no recipe requirement): only plausible at the very start
-    if orange <= 1 and yellow > 25 then return nil end
+    -- Then the skill where players first saw it orange in game (CraftsObserved.lua): never earlier than seen
+    local seen = ns.CRAFT_OBSERVED and ns.CRAFT_OBSERVED[spell]
+    if orange <= 1 and seen and seen[1] > 1 then orange = seen[1] end
+    -- Orange start still unknown (left at 1 by the game): kept for an apprentice recipe of a trainer
+    -- (requirement 1, yellow at 60 at most: Linen Bandage...); else only plausible at the very start
+    if orange <= 1 and yellow > 25 and not (read or (trainer and req == 1 and yellow <= 60)) then return nil end
     if orange > yellow then orange = yellow end
-    return { orange, yellow, math.floor((yellow + grey) / 2), grey }
+    -- Green start: seen in game when known, else halfway between yellow and grey
+    local green = math.floor((yellow + grey) / 2)
+    if seen and seen[2] > yellow and seen[2] < grey then green = seen[2] end
+    return { orange, yellow, green, grey }
 end
 
 -- Colour of a craft at a skill: red (cannot learn yet), orange (point every time), yellow, green, grey
@@ -1290,13 +1408,18 @@ function Crafts.Difficulty(levels, rank)
     return "grey"
 end
 
--- Chance that one craft gives a skill point: 1 while orange, then (grey - skill) / (grey - yellow)
--- through yellow and green, 0 from grey; nil while the recipe cannot be learned yet
+-- Chance that one craft gives a skill point, following the colour the game shows: 1 while orange; through
+-- yellow, from 1 down to 1/2 where green starts; through green, from 1/2 down to 0 at grey. With green halfway
+-- between yellow and grey this is the usual players' estimate (grey - skill) / (grey - yellow); with a green
+-- start seen in game, a green recipe never counts as more likely than 1/2. nil while it cannot be learned yet.
 function Crafts.Chance(levels, rank)
     if not levels or not rank or rank < levels[1] then return nil end
-    if rank < levels[2] then return 1 end
-    if rank >= levels[4] or levels[4] <= levels[2] then return 0 end
-    return math.min(1, (levels[4] - rank) / (levels[4] - levels[2]))
+    local yellow, grey = levels[2], levels[4]
+    if rank < yellow then return 1 end
+    if rank >= grey or grey <= yellow then return 0 end
+    local green = math.max(yellow, math.min(grey, levels[3] or math.floor((yellow + grey) / 2)))
+    if rank < green then return 1 - 0.5 * (rank - yellow) / (green - yellow) end
+    return 0.5 * (grey - rank) / (grey - green)
 end
 
 -- Artisan rank (skill 225): where to train it. { name, mapID, x, y, kind } per faction, Neutral for both.

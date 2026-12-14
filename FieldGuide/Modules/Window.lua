@@ -1973,6 +1973,7 @@ function Window:BuildGuideDetail(r, content, cw, y)
     Hint(L["Priority: %s - Auction prices: %s - Gathered: %s"]:format(PRIO[set.priority] or "?", G.SourceName(),
         set.gathered == "free" and L["free"] or L["at auction price"]))
     Hint(L["Estimates: the chance of a point follows the players' formula (orange 100%, then down to 0 at grey). Change the settings in the options."])
+    Hint(L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."])
     if (G.bonus or 0) > 0 then Hint(L["%s: +%s%% chance of a point (Legacy perk)."]:format(ns.GetSpellName(1225451) or "Working Overtime", G.bonus)) end
 
     if #steps == 0 and not stopAt then
@@ -2003,7 +2004,8 @@ function Window:BuildGuideDetail(r, content, cw, y)
         local name = ns.GetSpellName(c.spell) or (c.product and ns.GetItemInfo(c.product)) or ("#" .. c.spell)
         local current = start >= st.from and start < st.to
         row.name:SetText((current and HEX.light or HEX.text) .. st.from .. " - " .. st.to .. "|r  " .. name
-            .. "\n" .. HEX.muted .. L["%d crafts"]:format(st.crafts) .. " - " .. Price(st.cost, c.estimate) .. "|r")
+            .. "\n" .. HEX.muted .. L["%d crafts"]:format(st.crafts) .. " - " .. Price(st.cost, c.estimate)
+            .. ((st.resale or 0) > 0 and (" - " .. L["resold to a vendor: %s"]:format(ns.FormatMoney(math.floor(st.resale + 0.5)))) or "") .. "|r")
         local entry = c.entry
         row.link:SetText(entry and (L["Open its sheet"] .. " \194\187") or "")
         row.go = entry and function() Window:Select(entry) end or nil
@@ -2012,7 +2014,11 @@ function Window:BuildGuideDetail(r, content, cw, y)
         -- How to get the recipe when it is not known yet
         if not c.known and c.how == "vendor" and c.where then
             local v = c.where
-            PinRow(L["Buy the recipe"] .. ns.COLON .. HEX.text .. v.name .. "|r  " .. HEX.muted .. ns.ZoneName(v.map) .. "|r"
+            -- Vendor found only inside a dungeon or a battleground: said on the step
+            local inside = v.npc and ns.INSIDE_VENDORS and ns.INSIDE_VENDORS[v.npc]
+            local where = ns.ZoneName(v.map) .. (inside == "dungeon" and (" - " .. L["inside a dungeon"])
+                or inside == "battleground" and (" - " .. L["inside a battleground"]) or "")
+            PinRow(L["Buy the recipe"] .. ns.COLON .. HEX.text .. v.name .. "|r  " .. HEX.muted .. where .. "|r"
                 .. ((st.learn or 0) > 0 and ("  " .. ns.FormatMoney(st.learn)) or ""), v.map, v.x, v.y, v.name, L["PROF_" .. prof] .. " - " .. name)
         elseif not c.known and c.how == "trainer" then
             local t = c.where
@@ -2051,6 +2057,7 @@ function Window:BuildGuideDetail(r, content, cw, y)
             if u.ah then parts[#parts + 1] = L["AH"] .. " " .. ns.FormatMoney(math.floor(u.ah * it.count + 0.5)) end
             if u.vendor then parts[#parts + 1] = L["Vendor"] .. " " .. Price(u.vendor * it.count, select(2, G.VendorPrice(it.id))) end
             if #parts == 0 then parts[#parts + 1] = L["price unknown"] end
+            if it.have > 0 then parts[#parts + 1] = L["%d already in your bags or bank"]:format(it.have) end
             Hint(it.count .. " x " .. (ns.GetItemInfo(it.id) or ("#" .. it.id)) .. "  " .. HEX.muted .. table.concat(parts, " - ") .. "|r", 28, P.text)
         end
         Hint(L["Total"] .. ns.COLON .. ns.FormatMoney(math.floor(sum + 0.5)), 28, P.text)

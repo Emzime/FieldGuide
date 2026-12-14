@@ -363,3 +363,8 @@ L["Fishing: the chance of a point depends on your skill only; the zones are the 
 L["Skinning: beasts of the highest level you can skin always give a point (orange)."] = "무두질: 무두질할 수 있는 가장 높은 레벨의 야수는 항상 숙련도를 올려 줍니다 (주황)."
 L["Zones: the one with the most spawn points for the resource, on your continent first. Estimates: the chance of a point follows the players' formula."] = "지역: 자원 생성 지점이 가장 많은 곳, 내 대륙 우선. 추정치: 숙련도 상승 확률은 플레이어 공식을 따릅니다."
 L["%d beasts"] = "야수 %d마리"
+L["resold to a vendor: %s"] = "상인 판매: %s"
+L["%d already in your bags or bank"] = "가방 또는 은행에 %d개 있음"
+L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "제작 횟수와 재료는 평균이 아니라 10번 중 9번 각 단계를 달성하도록 계산됩니다. 합계에는 가방이나 은행에 이미 있는 것은 빠집니다."
+L["inside a dungeon"] = "던전 안"
+L["inside a battleground"] = "전장 안"
