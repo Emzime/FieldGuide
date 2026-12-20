@@ -389,14 +389,18 @@ function Data:Init()
     for _, l in ipairs(self.Lures) do preload(l[1]) end
     preload(self.ExpertFishingBook)
     self:BuildNodeNames()
-    ns.FG:RegisterEvent("GET_ITEM_INFO_RECEIVED", function() Data:OnItemInfo() end)
+    ns.FG:RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, itemID) Data:OnItemInfo(itemID) end)
 end
 
+-- The client loads item data all the time (players around, chat links, other addons): only the items FieldGuide
+-- asked for refresh the window, at most once a second, so it does not rebuild itself while running in a city
 local pending
-function Data:OnItemInfo()
+function Data:OnItemInfo(itemID)
+    if not (itemID and ns.waitingItems[itemID]) then return end
+    ns.waitingItems[itemID] = nil
     if pending then return end
     pending = true
-    C_Timer.After(0.5, function()
+    C_Timer.After(1, function()
         pending = nil
         Data:BuildNodeNames()
         if ns.Window and ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end

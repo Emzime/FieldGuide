@@ -24,7 +24,16 @@ end
 ---------------------------------------------------------------------------
 -- API compatibility (Classic Era, TBC, MoP Classic, WoW Forever)
 ---------------------------------------------------------------------------
-ns.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local RawItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+-- Items asked for while not in the client cache yet: only their arrival refreshes the window
+ns.waitingItems = {}
+local function Noted(item, name, ...)
+    if name == nil and type(item) == "number" then ns.waitingItems[item] = true end
+    return name, ...
+end
+function ns.GetItemInfo(item, ...)
+    return Noted(item, RawItemInfo(item, ...))
+end
 ns.GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 ns.GetItemCount = (C_Item and C_Item.GetItemCount) or GetItemCount
 ns.IsEquippedItem = (C_Item and C_Item.IsEquippedItem) or IsEquippedItem

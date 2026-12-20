@@ -650,6 +650,7 @@ for _, e in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TREE_C
 end
 traitsFrame:SetScript("OnEvent", function()
     legacyRanks = nil
+    if ns.Guide then ns.Guide:Invalidate() end
     if ns.Window and ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
 end)
 
@@ -723,6 +724,7 @@ end
 -- Trainer window: what each recipe costs to learn (levelling guide). The craft is found from what it makes.
 ---------------------------------------------------------------------------
 function Crafts:ScanTrainer()
+    if ns.Guide then ns.Guide:Invalidate() end
     if not (GetNumTrainerServices and GetTrainerServiceCost) then return end
     local costs = ns.db.global.trainerCosts or {}
     ns.db.global.trainerCosts = costs
@@ -752,7 +754,10 @@ local function KeepAH(itemID, unit)
     ns.db.global.ahPrices = t
     local old = t[itemID]
     -- A new search replaces readings older than a day; the same day keeps the lowest
-    if not old or (time() - old[2]) > 86400 or unit < old[1] then t[itemID] = { math.floor(unit + 0.5), time() } end
+    if not old or (time() - old[2]) > 86400 or unit < old[1] then
+        t[itemID] = { math.floor(unit + 0.5), time() }
+        if ns.Guide then ns.Guide:Invalidate() end
+    end
 end
 local ahFrame = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_ITEM_LIST_UPDATE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED" }) do
@@ -1182,6 +1187,7 @@ local function MerchantPrice(i)
 end
 
 function Crafts:ScanMerchant()
+    if ns.Guide then ns.Guide:Invalidate() end
     if not (GetMerchantNumItems and GetMerchantItemLink) then return end
     local npc = UnitName("npc")
     if not npc or ns.IsSecret(npc) then return end
@@ -1260,6 +1266,7 @@ local function ProfFromName(name)
 end
 
 function Crafts:ScanTradeSkill()
+    if ns.Guide then ns.Guide:Invalidate() end
     self:ScanTradeSkillLists()
     wipe(knownCache)
     if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end
@@ -1321,6 +1328,7 @@ end
 
 -- Enchanting uses the craft window on older clients
 function Crafts:ScanCraft()
+    if ns.Guide then ns.Guide:Invalidate() end
     if not (GetNumCrafts and GetCraftDisplaySkillLine) then return end
     wipe(knownCache)
     C_Timer.After(0, function() if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh(true) end end)

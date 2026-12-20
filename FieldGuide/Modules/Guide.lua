@@ -199,7 +199,31 @@ end
 ---------------------------------------------------------------------------
 -- Steps from the current skill to 300: steps { { from, to, c (candidate), crafts, cost, learn }, ... }, ranks to
 -- train on the way, the skill where the route stops when no usable recipe is left (nil when it reaches 300), start
+-- Routes are kept a little while: the window rebuilds its sheet often (item data arriving, bags, clicks) and a
+-- route only changes with the skill, the settings or the prices
+local planCache = {}
+local function Pack(...) return { n = select("#", ...), ... } end
+local PLAN_TTL = 30
+function Guide:Invalidate() wipe(planCache) end
+local function Cached(kind, prof, compute)
+    local rank, max = FG:Skill(prof)
+    local set = Settings()
+    local key = table.concat({ kind, prof, tostring(rank), tostring(max), set.priority or "", set.ahSource or "",
+        set.gathered or "", tostring(Guide.LegacyBonus()), tostring(ns.Crafts.Haggle()) }, ":")
+    Guide.bonus = Guide.LegacyBonus()
+    local c = planCache[key]
+    if not (c and GetTime() - c.t < PLAN_TTL) then
+        c = { t = GetTime(), r = Pack(compute()) }
+        planCache[key] = c
+    end
+    return unpack(c.r, 1, c.r.n)
+end
+
 function Guide:Plan(prof)
+    return Cached("craft", prof, function() return self:ComputePlan(prof) end)
+end
+
+function Guide:ComputePlan(prof)
     wipe(unitCache)
     -- Profession not learned yet: the route starts at 1 (learn it at a trainer first)
     local start = FG:Skill(prof)
@@ -432,6 +456,10 @@ end
 
 -- Steps { from, to, r (resource, nil for skinning), zone, points, level (skinning), gathers }, ranks, start, learned
 function Guide:PlanGather(prof)
+    return Cached("gather", prof, function() return self:ComputePlanGather(prof) end)
+end
+
+function Guide:ComputePlanGather(prof)
     local start = FG:Skill(prof)
     local learned = start ~= nil
     start = start or 1
