@@ -384,3 +384,7 @@ L["%d already in your bags or bank"] = "%d déjà dans vos sacs ou en banque"
 L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "Les fabrications et les composants sont comptés pour réussir chaque étape 9 fois sur 10, pas seulement en moyenne. Le total ne compte pas ce que vous avez déjà dans vos sacs ou en banque."
 L["inside a dungeon"] = "dans un donjon"
 L["inside a battleground"] = "dans un champ de bataille"
+L["PROF_lock"] = "Crochetage"
+L["PROF_poison"] = "Poisons" -- replaced by the client's own name at load
+L["Locks to pick"] = "Serrures à crocheter"
+L["%d locks"] = "%d serrures"

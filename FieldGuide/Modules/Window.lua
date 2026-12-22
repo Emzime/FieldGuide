@@ -544,7 +544,8 @@ local DOT = {
 }
 
 -- Label of a tab (gathering tabs keep their short names, crafts use the profession name)
-local GATHER_TABS = { { "all", "All" }, { "herb", "Herbs" }, { "ore", "Ores" }, { "skin", "Skinning" }, { "fish", "Fishing" } }
+local GATHER_TABS = { { "all", "All" }, { "herb", "Herbs" }, { "ore", "Ores" }, { "skin", "Skinning" }, { "fish", "Fishing" },
+    { "lock", "PROF_lock" } }
 local function TabLabel(key)
     for _, t in ipairs(GATHER_TABS) do if t[1] == key then return L[t[2]] end end
     return L["PROF_" .. key]
@@ -617,10 +618,10 @@ function Window:CreateNav(f)
         y = y + NAV_ROW + 1
     end
     Section(L["Gathering"])
-    for _, t in ipairs(GATHER_TABS) do NavButton(t[1]) end
+    for _, t in ipairs(GATHER_TABS) do if ns.ShownProf(t[1]) then NavButton(t[1]) end end
     y = y + 8
     Section(L["Crafting"])
-    for _, p in ipairs(ns.CRAFTS) do NavButton(p) end
+    for _, p in ipairs(ns.CRAFTS) do if ns.ShownProf(p) then NavButton(p) end end
     function tabs:Update(isOn)
         for _, b in ipairs(self.buttons) do
             local on = isOn(b.key)
@@ -796,8 +797,12 @@ function Window:Create()
     if layout == "classic" then
         self.searchBox = SearchBox(bar, 200, 32)
         local gatherItems, craftItems = {}, {}
-        for _, t in ipairs(GATHER_TABS) do gatherItems[#gatherItems + 1] = { key = t[1], label = L[t[2]] } end
-        for _, p in ipairs(ns.CRAFTS) do craftItems[#craftItems + 1] = { key = p, label = L["PROF_" .. p] } end
+        for _, t in ipairs(GATHER_TABS) do
+            if ns.ShownProf(t[1]) then gatherItems[#gatherItems + 1] = { key = t[1], label = L[t[2]] } end
+        end
+        for _, p in ipairs(ns.CRAFTS) do
+            if ns.ShownProf(p) then craftItems[#craftItems + 1] = { key = p, label = L["PROF_" .. p] } end
+        end
         local tabs = SegGroup(bar, gatherItems, function(k) Window:OpenTab(k) end)
         local craftTabs = SegGroup(bar, craftItems, function(k) Window:OpenTab(k) end)
         self.tabGroups = { tabs, craftTabs }
@@ -2125,7 +2130,10 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
         { L["Your level"], learned and tostring(start) or "-", P.text },
         { L["Target"], "300", P.text },
     }
-    if prof ~= "fish" then stats[#stats + 1] = { prof == "skin" and L["Beasts to skin"] or L["Gathers"], "\226\137\136 " .. gathers, P.text } end
+    if prof ~= "fish" then
+        local label = prof == "skin" and L["Beasts to skin"] or prof == "lock" and L["Locks to pick"] or L["Gathers"]
+        stats[#stats + 1] = { label, "\226\137\136 " .. gathers, P.text }
+    end
     local cols, sw = Grid(cw, #stats, 140)
     for i, st in ipairs(stats) do
         local b = Acquire("stat", function() return NewStat(content) end)
@@ -2182,9 +2190,13 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
         else
             name = EntryName(st.r)
         end
-        local where = st.zone and ns.ZoneName(st.zone) or "?"
+        -- Lockboxes: from Pick Pocket (the client's own spell name)
+        local where = st.zone and ns.ZoneName(st.zone) or (st.r and st.r.pick and (ns.GetSpellName(921) or "?")) or "?"
         if (st.points or 0) > 0 then where = where .. " (" .. L["%d spawn points"]:format(st.points) .. ")" end
-        if st.gathers then where = where .. " - " .. (prof == "skin" and L["%d beasts"] or L["%d gathers"]):format(st.gathers) end
+        if st.gathers then
+            local fmt = prof == "skin" and L["%d beasts"] or prof == "lock" and L["%d locks"] or L["%d gathers"]
+            where = where .. " - " .. fmt:format(st.gathers)
+        end
         local current = learned and start >= st.from and start < st.to
         row.name:SetText((current and HEX.light or HEX.text) .. st.from .. " - " .. st.to .. "|r  " .. name .. "\n" .. HEX.muted .. where .. "|r")
         row.link:SetText(res and (L["Open its sheet"] .. " \194\187") or "")

@@ -216,6 +216,8 @@ function SpawnMap:Supports(r)
     if r.inside then return r.entrance ~= nil end
     -- Skinning: only the places where the player skinned (beasts move, no database)
     if r.type == "skin" then return r.group == nil or r.group == "special" end
+    -- Lockpicking: chests and footlockers (lockboxes come from Pick Pocket)
+    if r.type == "lock" then return r.obj ~= nil end
     if not r.item then return false end
     if r.type == "fish" then return r.group == nil or r.group == "quest" end
     return (r.type == "herb" or r.type == "ore") and not r.group

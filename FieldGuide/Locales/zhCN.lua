@@ -368,3 +368,7 @@ L["%d already in your bags or bank"] = "背包或银行中已有 %d"
 L["Crafts and reagents are counted to reach each step 9 times out of 10, not only on average. The total leaves out what is already in your bags or bank."] = "制作次数和材料按每一步 10 次中 9 次能完成来计算，而不只是平均值。总计不含背包或银行中已有的物品。"
 L["inside a dungeon"] = "在地下城内"
 L["inside a battleground"] = "在战场内"
+L["PROF_lock"] = "开锁"
+L["PROF_poison"] = "毒药" -- replaced by the client's own name at load
+L["Locks to pick"] = "需开的锁"
+L["%d locks"] = "%d 把锁"

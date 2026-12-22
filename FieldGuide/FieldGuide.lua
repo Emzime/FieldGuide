@@ -152,13 +152,22 @@ end
 ---------------------------------------------------------------------------
 ns.PROFS = { "herb", "ore", "skin", "fish" }
 -- Crafting professions (and the two secondary ones): where to buy their recipes
-ns.CRAFTS = { "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa" }
-ns.ALLPROFS = { "herb", "ore", "skin", "fish", "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa" }
-ns.IS_CRAFT = { cook = true, alch = true, bs = true, tail = true, ench = true, eng = true, lw = true, fa = true }
+-- (rogue class skills: Lockpicking "lock" is gathered like a resource, Poisons "poison" is crafted)
+ns.CRAFTS = { "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa", "poison" }
+ns.ALLPROFS = { "herb", "ore", "skin", "fish", "lock", "cook", "alch", "bs", "tail", "ench", "eng", "lw", "fa", "poison" }
+ns.IS_CRAFT = { cook = true, alch = true, bs = true, tail = true, ench = true, eng = true, lw = true, fa = true, poison = true }
+-- Class skills: no trainer ranks, the cap follows the character's level (5 per level)
+ns.CLASS_SKILL = { lock = true, poison = true }
 local SKILLLINE_ID = { herb = 182, ore = 186, skin = 393, fish = 356, cook = 185, alch = 171, bs = 164, tail = 197,
-    ench = 333, eng = 202, lw = 165, fa = 129 }
+    ench = 333, eng = 202, lw = 165, fa = 129, lock = 633, poison = 40 }
 -- Profession spells: the client gives their name in its own language (no translation to invent)
-local PROF_SPELL = { cook = 2550, alch = 2259, bs = 2018, tail = 3908, ench = 7411, eng = 4036, lw = 2108, fa = 3273 }
+local PROF_SPELL = { cook = 2550, alch = 2259, bs = 2018, tail = 3908, ench = 7411, eng = 4036, lw = 2108, fa = 3273, poison = 2842 }
+
+-- The rogue's skills are shown to rogues only
+function ns.ShownProf(p)
+    if not ns.CLASS_SKILL[p] then return true end
+    return select(2, UnitClass("player")) == "ROGUE"
+end
 
 function ns.InitProfNames()
     for p, id in pairs(PROF_SPELL) do
@@ -170,16 +179,16 @@ end
 -- Skill line names as the skill list shows them (SkillLine DB2, DisplayName_lang): some differ from the
 -- profession spell name used for display (frFR "Secourisme" / "Premiers soins", "Ingénierie" / "Ingénieur")
 local SKILL_NAMES = {
-    enUS = { herb = "Herbalism", ore = "Mining", skin = "Skinning", fish = "Fishing", cook = "Cooking", alch = "Alchemy", bs = "Blacksmithing", tail = "Tailoring", ench = "Enchanting", eng = "Engineering", lw = "Leatherworking", fa = "First Aid" },
-    frFR = { herb = "Herboristerie", ore = "Minage", skin = "Dépeçage", fish = "Pêche", cook = "Cuisine", alch = "Alchimie", bs = "Forge", tail = "Couture", ench = "Enchantement", eng = "Ingénierie", lw = "Travail du cuir", fa = "Secourisme" },
-    deDE = { herb = "Kräuterkunde", ore = "Bergbau", skin = "Kürschnerei", fish = "Angeln", cook = "Kochkunst", alch = "Alchimie", bs = "Schmiedekunst", tail = "Schneiderei", ench = "Verzauberkunst", eng = "Ingenieurskunst", lw = "Lederverarbeitung", fa = "Erste Hilfe" },
-    esES = { herb = "Botánica", ore = "Minería", skin = "Desollar", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Costura", ench = "Encantamiento", eng = "Ingeniería", lw = "Marroquinería", fa = "Primeros auxilios" },
-    esMX = { herb = "Herboristería", ore = "Minería", skin = "Desuello", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Sastrería", ench = "Encantamiento", eng = "Ingeniería", lw = "Peletería", fa = "Primeros auxilios" },
-    ptBR = { herb = "Herborismo", ore = "Mineração", skin = "Esfolamento", fish = "Pesca", cook = "Culinária", alch = "Alquimia", bs = "Ferraria", tail = "Alfaiataria", ench = "Encantamento", eng = "Engenharia", lw = "Couraria", fa = "Primeiros Socorros" },
-    ruRU = { herb = "Травничество", ore = "Горное дело", skin = "Снятие шкур", fish = "Рыбная ловля", cook = "Кулинария", alch = "Алхимия", bs = "Кузнечное дело", tail = "Портняжное дело", ench = "Наложение чар", eng = "Инженерное дело", lw = "Кожевничество", fa = "Первая помощь" },
-    koKR = { herb = "약초 채집", ore = "채광", skin = "무두질", fish = "낚시", cook = "요리", alch = "연금술", bs = "대장기술", tail = "재봉술", ench = "마법부여", eng = "기계공학", lw = "가죽 세공", fa = "응급치료" },
-    zhCN = { herb = "草药学", ore = "采矿", skin = "剥皮", fish = "钓鱼", cook = "烹饪", alch = "炼金术", bs = "锻造", tail = "裁缝", ench = "附魔", eng = "工程学", lw = "制皮", fa = "急救" },
-    zhTW = { herb = "草藥學", ore = "採礦", skin = "剝皮", fish = "釣魚", cook = "烹飪", alch = "煉金術", bs = "鍛造", tail = "裁縫", ench = "附魔", eng = "工程學", lw = "製皮", fa = "急救" },
+    enUS = { herb = "Herbalism", ore = "Mining", skin = "Skinning", fish = "Fishing", cook = "Cooking", alch = "Alchemy", bs = "Blacksmithing", tail = "Tailoring", ench = "Enchanting", eng = "Engineering", lw = "Leatherworking", fa = "First Aid", lock = "Lockpicking", poison = "Poisons" },
+    frFR = { herb = "Herboristerie", ore = "Minage", skin = "Dépeçage", fish = "Pêche", cook = "Cuisine", alch = "Alchimie", bs = "Forge", tail = "Couture", ench = "Enchantement", eng = "Ingénierie", lw = "Travail du cuir", fa = "Secourisme", lock = "Crochetage", poison = "Poisons" },
+    deDE = { herb = "Kräuterkunde", ore = "Bergbau", skin = "Kürschnerei", fish = "Angeln", cook = "Kochkunst", alch = "Alchimie", bs = "Schmiedekunst", tail = "Schneiderei", ench = "Verzauberkunst", eng = "Ingenieurskunst", lw = "Lederverarbeitung", fa = "Erste Hilfe", lock = "Schlossknacken", poison = "Gifte" },
+    esES = { herb = "Botánica", ore = "Minería", skin = "Desollar", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Costura", ench = "Encantamiento", eng = "Ingeniería", lw = "Marroquinería", fa = "Primeros auxilios", lock = "Ganzúa", poison = "Venenos" },
+    esMX = { herb = "Herboristería", ore = "Minería", skin = "Desuello", fish = "Pesca", cook = "Cocina", alch = "Alquimia", bs = "Herrería", tail = "Sastrería", ench = "Encantamiento", eng = "Ingeniería", lw = "Peletería", fa = "Primeros auxilios", lock = "Ganzúa", poison = "Venenos" },
+    ptBR = { herb = "Herborismo", ore = "Mineração", skin = "Esfolamento", fish = "Pesca", cook = "Culinária", alch = "Alquimia", bs = "Ferraria", tail = "Alfaiataria", ench = "Encantamento", eng = "Engenharia", lw = "Couraria", fa = "Primeiros Socorros", lock = "Arrombamento", poison = "Venenos" },
+    ruRU = { herb = "Травничество", ore = "Горное дело", skin = "Снятие шкур", fish = "Рыбная ловля", cook = "Кулинария", alch = "Алхимия", bs = "Кузнечное дело", tail = "Портняжное дело", ench = "Наложение чар", eng = "Инженерное дело", lw = "Кожевничество", fa = "Первая помощь", lock = "Вскрытие замков", poison = "Яды" },
+    koKR = { herb = "약초 채집", ore = "채광", skin = "무두질", fish = "낚시", cook = "요리", alch = "연금술", bs = "대장기술", tail = "재봉술", ench = "마법부여", eng = "기계공학", lw = "가죽 세공", fa = "응급치료", lock = "자물쇠 따기", poison = "독" },
+    zhCN = { herb = "草药学", ore = "采矿", skin = "剥皮", fish = "钓鱼", cook = "烹饪", alch = "炼金术", bs = "锻造", tail = "裁缝", ench = "附魔", eng = "工程学", lw = "制皮", fa = "急救", lock = "开锁", poison = "毒药" },
+    zhTW = { herb = "草藥學", ore = "採礦", skin = "剝皮", fish = "釣魚", cook = "烹飪", alch = "煉金術", bs = "鍛造", tail = "裁縫", ench = "附魔", eng = "工程學", lw = "製皮", fa = "急救", lock = "開鎖", poison = "毒藥" },
 }
 
 function ns.NameToProf(name, list)

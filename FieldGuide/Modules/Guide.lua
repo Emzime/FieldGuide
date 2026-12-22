@@ -164,7 +164,8 @@ local function Candidates(prof)
                 acq, how = 0, "known"
             elseif entry and entry.trainer and not entry.seen then
                 -- Fee read at a trainer (0 until a trainer window lists it)
-                acq, how = ns.db.global.trainerCosts and ns.db.global.trainerCosts[spell] or 0, "trainer"
+                local training = ns.POISON_TRAINING and ns.POISON_TRAINING[spell]
+                acq, how = (ns.db.global.trainerCosts and ns.db.global.trainerCosts[spell]) or (training and training[2]) or 0, "trainer"
                 where = C:Trainers(entry)[1]
             elseif entry and not entry.trainer and C.ReputationOK(entry.item) ~= false then
                 -- Vendor recipes asking for a reputation the character does not have are left out
@@ -350,7 +351,7 @@ function Guide:Back(cands, pick, segStart, start, stop, prof)
     -- Ranks to train on the way (75, 150, 225), from the current cap
     local _, max = FG:Skill(prof)
     local ranks = {}
-    for _, r in ipairs(RANKS) do
+    for _, r in ipairs(ns.CLASS_SKILL[prof] and {} or RANKS) do
         if r >= (max or 0) and r < (steps[#steps] and steps[#steps].to or 0) then ranks[#ranks + 1] = r end
     end
     return steps, ranks
@@ -399,15 +400,17 @@ local function Farmable(r)
     return n >= 10 or r.type == "fish"
 end
 
-local function GatherTarget(prof, skill)
+local function GatherTarget(prof, skill, boxes)
     local best, green
     for _, r in ipairs(ns.Data.Resources) do
-        if r.type == prof and Farmable(r) then
+        -- Lockpicking: chests and footlockers first; lockboxes (from Pick Pocket) only where none fits
+        if r.type == prof and Farmable(r) and (not r.pick or boxes) then
             local b = ns.Band(r.req, skill, ns.Data:Thresholds(r))
             if (b == "orange" or b == "yellow") and (not best or r.req > best.req) then best = r end
             if b == "green" and (not green or r.req > green.req) then green = r end
         end
     end
+    if not (best or green) and prof == "lock" and not boxes then return GatherTarget(prof, skill, true) end
     return best or green
 end
 
@@ -494,7 +497,7 @@ function Guide:ComputePlanGather(prof)
     for _, st in ipairs(steps) do st.gathers = prof ~= "fish" and math.ceil(st.gathers) or nil end
     local _, max = FG:Skill(prof)
     local ranks = {}
-    for _, r in ipairs(RANKS) do
+    for _, r in ipairs(ns.CLASS_SKILL[prof] and {} or RANKS) do
         if r >= (max or 0) and r < (steps[#steps] and steps[#steps].to or 0) then ranks[#ranks + 1] = r end
     end
     return steps, ranks, start, learned

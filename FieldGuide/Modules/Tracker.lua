@@ -72,6 +72,7 @@ end
 
 -- Returns the reminder text and where to go: { name, mapID, x, y }
 function Tracker:TrainerText(prof)
+    if ns.CLASS_SKILL[prof] then return nil end
     local rank, max = FG:Skill(prof)
     if not rank or max >= ns.MaxCap or rank < max - 10 then return nil end
     return self:RankStep(prof, max)
@@ -164,7 +165,7 @@ function Tracker:OnSkillsChanged()
         if before and now and now > before then
             self.session.points = self.session.points + (now - before)
             for _, r in ipairs(ns.Data.Resources) do
-                if not ns.IS_CRAFT[prof] and r.type == prof and not r.group then
+                if not ns.IS_CRAFT[prof] and not ns.CLASS_SKILL[prof] and r.type == prof and not r.group then
                     local th = ns.Data:Thresholds(r)
                     local icon = r.item and ns.GetItemIcon(r.item) or (r.gives and ns.GetItemIcon(r.gives[1]))
                     if a.newNode and before < r.req and now >= r.req then

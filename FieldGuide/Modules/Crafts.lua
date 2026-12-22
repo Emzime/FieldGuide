@@ -247,7 +247,36 @@ Crafts.Distance = Distance
 -- Trainers of a craft, nearest first ({ name, map, x, y, faction = "A"/"H"/"" }). When the trainer lists do not have
 -- it (Forever additions), the trainers of the profession teaching crafts of at least that skill
 local trainerTier
+-- Reagent of a craft (vendor prices read for the levelling guide, e.g. the poison suppliers)
+local reagentSet
+function Crafts.IsReagent(itemID)
+    if not reagentSet then
+        reagentSet = {}
+        for _, d in pairs(ns.CRAFT_SPELLS or {}) do
+            for i = 1, #d[6], 2 do reagentSet[d[6][i]] = true end
+        end
+    end
+    return reagentSet[itemID] or false
+end
+
 function Crafts:Trainers(r)
+    -- Poisons: the rogue trainers
+    if r.type == "poison" then
+        local out = {}
+        for _, t in ipairs(ns.GATHER_TRAINERS and ns.GATHER_TRAINERS.poison or {}) do
+            out[#out + 1] = { name = ns.GatherTrainerName(t[1]), map = t[3], x = t[4], y = t[5], faction = t[2], d = Distance(t[3], t[4], t[5]) }
+        end
+        local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+        local function rank(t) return t.faction == mine and 0 or t.faction == "" and 1 or 2 end
+        table.sort(out, function(a, b)
+            local fa, fb = rank(a), rank(b)
+            if fa ~= fb then return fa < fb end
+            if (a.d ~= nil) ~= (b.d ~= nil) then return a.d ~= nil end
+            if a.d and b.d and a.d ~= b.d then return a.d < b.d end
+            return a.name < b.name
+        end)
+        return out
+    end
     local ids = ns.CRAFT_TRAINERS and ns.CRAFT_TRAINERS[r.spell]
     if not ids then
         if not trainerTier then
@@ -1219,7 +1248,7 @@ function Crafts:ScanMerchant()
                 if rec.req then r.req = rec.req end
                 UpdateZones(r)
                 found = found + 1
-            elseif ns.CRAFT_REAGENT_VENDORS and ns.CRAFT_REAGENT_VENDORS[itemID] then
+            elseif (ns.CRAFT_REAGENT_VENDORS and ns.CRAFT_REAGENT_VENDORS[itemID]) or Crafts.IsReagent(itemID) then
                 -- Reagent sold here: its unit price, for the levelling guide
                 local price, _, quantity = MerchantPrice(i)
                 if price and price > 0 and not ns.IsSecret(price) then
@@ -1398,7 +1427,8 @@ function Crafts.Levels(spell, req, trainer)
     if orange <= 1 and seen and seen[1] > 1 then orange = seen[1] end
     -- Orange start still unknown (left at 1 by the game): kept for an apprentice recipe of a trainer
     -- (requirement 1, yellow at 60 at most: Linen Bandage...); else only plausible at the very start
-    if orange <= 1 and yellow > 25 and not (read or (trainer and req == 1 and yellow <= 60)) then return nil end
+    local starter = ns.CRAFT_STARTERS and ns.CRAFT_STARTERS[spell]
+    if orange <= 1 and yellow > 25 and not (read or starter or (trainer and req == 1 and yellow <= 60)) then return nil end
     if orange > yellow then orange = yellow end
     -- Green start: seen in game when known, else halfway between yellow and grey
     local green = math.floor((yellow + grey) / 2)
@@ -1484,6 +1514,7 @@ end
 -- (force: also further from the cap, when the next recipe is beyond it)
 -- atCap: the rank ending at this cap instead of the current one (levelling guide, ranks further on the route)
 function Crafts:TrainerStep(prof, force, atCap)
+    if ns.CLASS_SKILL[prof] then return nil end
     local rank, max = FG:Skill(prof)
     if atCap then max, force = atCap, true end
     if not rank or max >= ns.MaxCap or (rank < max - 10 and not force) then return nil end
