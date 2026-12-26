@@ -162,6 +162,9 @@ local function Candidates(prof)
             local acq, how, where
             if known then
                 acq, how = 0, "known"
+            elseif ns.CRAFT_STARTERS and ns.CRAFT_STARTERS[spell] then
+                -- Comes with the skill itself (Instant Poison): nothing to learn
+                acq, how = 0, "skill"
             elseif entry and entry.trainer and not entry.seen then
                 -- Fee read at a trainer (0 until a trainer window lists it)
                 local training = ns.POISON_TRAINING and ns.POISON_TRAINING[spell]

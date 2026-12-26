@@ -1988,6 +1988,7 @@ function Window:BuildGuideDetail(r, content, cw, y)
 
     -- Steps, with the ranks to train inserted where the route crosses them
     y = SectionTitle(content, y + 4, L["Steps"])
+    if prof == "poison" and not learned then self:RogueSteps("poison", learned, Hint, PinRow) end
     local ri = 1
     for _, st in ipairs(steps) do
         while ranks[ri] and ranks[ri] < st.to do
@@ -2071,9 +2072,42 @@ function Window:BuildGuideDetail(r, content, cw, y)
 end
 
 -- Profession not learned yet: where to learn it (nearest trainer of the player's faction first)
+-- First step of the rogue guides: the quests that give Poisons (and Instant Poison), or the first lockpicking quests
+-- (after Pick Lock at a rogue trainer), quest by quest: what to do, who gives it, who to bring it back to
+function Window:RogueSteps(kind, learned, Hint, PinRow)
+    local chains = ns.ROGUE_CHAINS and ns.ROGUE_CHAINS[kind]
+    local chain = chains and chains[UnitFactionGroup("player") == "Horde" and "H" or "A"]
+    if not chain then return end
+    local loc = GetLocale()
+    local function N(t) return t[loc] or t.enUS end
+    local function Where(npc) return HEX.text .. N(npc.names) .. "|r  " .. HEX.muted .. ns.ZoneName(npc.map) .. "|r" end
+    local title = kind == "poison" and L["Before you start: learn Poisons (from level %d)"]
+        or L["Before you start: first lockpicking quests (from level %d)"]
+    Hint(HEX.light .. title:format(chains.level) .. "|r", nil, A)
+    local n = 0
+    if kind == "lock" and not learned then
+        n = n + 1
+        Hint(HEX.text .. n .. ". " .. L["Pick Lock is learned from a rogue trainer at level %d."]:format(16) .. "|r", 28)
+        local t = ns.Crafts:Trainers({ type = "poison" })[1]
+        if t and t.map then
+            PinRow(HEX.text .. t.name .. "|r  " .. HEX.muted .. ns.ZoneName(t.map) .. "|r", t.map, t.x, t.y, t.name, L["PROF_lock"])
+        end
+    end
+    for i, q in ipairs(chain) do
+        n = n + 1
+        Hint(HEX.text .. n .. ". " .. N(q.names) .. "|r", 28)
+        Hint(N(q.goals), 40)
+        if i == 1 then PinRow(L["Given by"] .. ns.COLON .. Where(q.from), q.from.map, q.from.x, q.from.y, N(q.from.names), N(q.names)) end
+        PinRow(L["Hand in to"] .. ns.COLON .. Where(q.to), q.to.map, q.to.x, q.to.y, N(q.to.names), N(q.names))
+    end
+    if kind == "poison" then Hint(L["The last quest teaches Poisons and Instant Poison."], 28, ns.BAND.yellow) end
+end
+
 function Window:GuideLearnRow(prof, content, cw, y, Hint, PinRow)
-    Hint(L["You do not know this profession yet: learn it from a trainer (Apprentice), then follow the steps."], nil, ns.BAND.yellow)
     local loc
+    -- Rogue skills: how to get them is the first step of the guide (Window:RogueSteps)
+    if ns.CLASS_SKILL[prof] then return end
+    Hint(L["You do not know this profession yet: learn it from a trainer (Apprentice), then follow the steps."], nil, ns.BAND.yellow)
     if ns.IS_CRAFT[prof] then
         local t = ns.Crafts:Trainers({ type = prof, req = 1 })[1]
         if t and t.map then loc = { t.name, t.map, t.x, t.y } end
@@ -2122,7 +2156,6 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
         y = y + row:Fit() + 2
     end
     if not learned then self:GuideLearnRow(prof, content, cw, y, Hint, PinRow) end
-
     -- Totals
     local gathers = 0
     for _, st in ipairs(steps) do gathers = gathers + (st.gathers or 0) end
@@ -2166,6 +2199,7 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
     end
 
     y = SectionTitle(content, y + 4, L["Steps"])
+    if prof == "lock" and (not learned or start < 100) then self:RogueSteps("lock", learned, Hint, PinRow) end
     local ri = 1
     for _, st in ipairs(steps) do
         while ranks[ri] and ranks[ri] < st.to do
@@ -2183,7 +2217,7 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
         local item = res and (res.item or (res.gives and res.gives[1]))
         row.itemID = item
         row.icon:SetSize(20, 20)
-        row.icon:SetTexture(item and ns.GetItemIcon(item) or 134400)
+        row.icon:SetTexture((item and ns.GetItemIcon(item)) or (res and res.icon) or 134400)
         local name
         if prof == "skin" then
             name = L["Beasts level %d-%d"]:format(st.minLevel, st.level)
@@ -2260,7 +2294,7 @@ function Window:BuildRecipeDetail(r, content, cw, y)
     head.go = nil
     head.link:SetText("")
     head.icon:SetSize(20, 20)
-    head.icon:SetTexture(r.item and ns.GetItemIcon(r.item) or (r.spell and ns.GetSpellIcon and ns.GetSpellIcon(r.spell)))
+    head.icon:SetTexture(r.item and ns.GetItemIcon(r.item) or (r.spell and ns.GetSpellIcon and ns.GetSpellIcon(r.spell)) or r.icon)
     head.name:SetText(ns.Hex(QualityColor(r)) .. EntryName(r) .. "|r")
     y = y + head:Fit() + 8
 

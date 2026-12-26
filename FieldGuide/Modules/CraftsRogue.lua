@@ -157,5 +157,6 @@ for _, t in ipairs(ns.LOCK_TARGETS) do
     table.sort(zones)
     -- (lockboxes: "loot" keeps them out of the gathered items used for prices and tooltips)
     R[#R + 1] = { key = t[1], type = "lock", req = t[2], objects = t[3], obj = t[3] and t[3][1], item = t[4],
-        loot = t[4] and true or nil, pick = t[4] and true or nil, zones = zones }
+        loot = t[4] and true or nil, pick = t[4] and true or nil, zones = zones,
+        icon = not t[4] and "Interface\\Icons\\INV_Box_02" or nil }
 end
