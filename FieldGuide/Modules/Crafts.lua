@@ -1501,7 +1501,7 @@ function Crafts:Specializations(prof)
         if open and classOK and rank >= t[2] and (t[6] == "" or t[6] == fac) and not seen[t[1]] then
             seen[t[1]] = true
             local mapID, x, y = Point(t, 9)
-            out[#out + 1] = { spell = t[1], name = ns.GetSpellName(t[1]) or ("#" .. t[1]), quest = WName("q", t[4]),
+            out[#out + 1] = { spell = t[1], name = ns.GetSpellName(t[1]) or ("#" .. t[1]), quest = WName("q", t[4]), questID = t[4],
                 npc = WName("n", t[5]), map = mapID, x = x, y = y, level = t[3], skill = t[2], d = Distance(mapID, x, y) or math.huge }
         end
     end

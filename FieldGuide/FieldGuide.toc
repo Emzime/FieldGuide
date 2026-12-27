@@ -34,7 +34,7 @@ Modules\CraftsForever.lua
 Modules\CraftsForeverUses.lua
 Modules\CraftsLevels.lua
 Modules\CraftsRogue.lua
-Modules\PoisonQuests.lua
+Modules\QuestChains.lua
 Modules\CraftsRetired.lua
 Modules\CraftsObserved.lua
 Modules\RecipeVendorsSeen.lua

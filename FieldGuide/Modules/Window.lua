@@ -1989,13 +1989,14 @@ function Window:BuildGuideDetail(r, content, cw, y)
     -- Steps, with the ranks to train inserted where the route crosses them
     y = SectionTitle(content, y + 4, L["Steps"])
     if prof == "poison" and not learned then self:RogueSteps("poison", learned, Hint, PinRow) end
+    self:SpecSteps(prof, Hint, PinRow)
     local ri = 1
     for _, st in ipairs(steps) do
         while ranks[ri] and ranks[ri] < st.to do
             -- Next rank: trainer, book or quest, with a pin on where to go
             local text, loc = ns.Crafts:TrainerStep(prof, true, ranks[ri])
             Hint(HEX.light .. ranks[ri] .. "|r  " .. (text or rawget(L, "TRAINER_" .. ranks[ri]) or ""), nil, A)
-            if loc then
+            if not self:RankQuestSteps(prof, ranks[ri], Hint, PinRow) and loc then
                 PinRow(HEX.text .. loc[1] .. "|r  " .. HEX.muted .. ns.ZoneName(loc[2]) .. "|r", loc[2], loc[3], loc[4], loc[1], L["PROF_" .. prof])
             end
             ri = ri + 1
@@ -2072,35 +2073,220 @@ function Window:BuildGuideDetail(r, content, cw, y)
 end
 
 -- Profession not learned yet: where to learn it (nearest trainer of the player's faction first)
+local QUEST_DONE = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
+local QUEST_WAIT = "|TInterface\\RaidFrame\\ReadyCheck-Waiting:14:14|t "
+local QUEST_NEXT = "|TInterface\\ChatFrame\\ChatFrameExpandArrow:14:14|t "
+
+-- Quest log state of the rogue chain quests: "done", "ready" (objectives complete), "log" (accepted) or nil
+local function QuestDone(id)
+    if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then return C_QuestLog.IsQuestFlaggedCompleted(id) end
+    if IsQuestFlaggedCompleted then return IsQuestFlaggedCompleted(id) end
+    if GetQuestsCompleted then local t = {} GetQuestsCompleted(t) return t[id] and true or false end
+    return false
+end
+-- Quest log entries by quest ID and by title (the title catches a client whose quest IDs differ)
+-- Both the modern C_QuestLog API and the classic GetQuestLogTitle API are read, whichever the client has
+local function QuestLogEntries()
+    local byID, byTitle = {}, {}
+    local function Add(questID, title, ready, goals)
+        local e = { ready = ready and true or false, goals = goals or {} }
+        if questID and questID > 0 then byID[questID] = e end
+        if title then byTitle[title] = e end
+    end
+    local function Goals(questID, index)
+        local goals = {}
+        if questID and C_QuestLog and C_QuestLog.GetQuestObjectives then
+            local ok, list = pcall(C_QuestLog.GetQuestObjectives, questID)
+            if ok and type(list) == "table" then
+                for _, o in ipairs(list) do
+                    if o.text and o.text ~= "" then goals[#goals + 1] = { text = o.text, done = o.finished and true or false } end
+                end
+                if #goals > 0 then return goals end
+            end
+        end
+        if index and GetNumQuestLeaderBoards and GetQuestLogLeaderBoard then
+            for j = 1, GetNumQuestLeaderBoards(index) or 0 do
+                local text, _, finished = GetQuestLogLeaderBoard(j, index)
+                if text and text ~= "" then goals[#goals + 1] = { text = text, done = finished and true or false } end
+            end
+        end
+        return goals
+    end
+    local function Ready(questID, isComplete)
+        if isComplete == 1 or isComplete == true then return true end
+        if questID and C_QuestLog then
+            if C_QuestLog.ReadyForTurnIn then local ok, r = pcall(C_QuestLog.ReadyForTurnIn, questID) if ok and r then return true end end
+            if C_QuestLog.IsComplete then local ok, r = pcall(C_QuestLog.IsComplete, questID) if ok and r then return true end end
+        end
+        return false
+    end
+    if C_QuestLog and C_QuestLog.GetInfo and C_QuestLog.GetNumQuestLogEntries then
+        for i = 1, C_QuestLog.GetNumQuestLogEntries() or 0 do
+            local info = C_QuestLog.GetInfo(i)
+            if info and not info.isHeader then
+                Add(info.questID, info.title, Ready(info.questID, info.isComplete), Goals(info.questID, i))
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, GetNumQuestLogEntries() or 0 do
+            local title, _, _, isHeader, _, isComplete, _, questID = GetQuestLogTitle(i)
+            if title and not isHeader then Add(questID, title, Ready(questID, isComplete), Goals(questID, i)) end
+        end
+    end
+    return byID, byTitle
+end
+
+-- State of every quest of a chain; a later quest done or accepted means the earlier ones are done
+function Window:RogueChainState(chain)
+    local byID, byTitle = QuestLogEntries()
+    local states, later, loc = {}, false, GetLocale()
+    for i = #chain, 1, -1 do
+        local q = chain[i]
+        local e = byID[q.id] or byTitle[q.names[loc] or q.names.enUS]
+        if later or QuestDone(q.id) then
+            states[i] = { state = "done" }
+            later = true
+        elseif e then
+            states[i] = { state = e.ready and "ready" or "log", goals = e.goals }
+            later = true
+        else
+            states[i] = {}
+        end
+    end
+    return states
+end
+
+-- Quests of a guide step, quest by quest: what to do, who gives it, who to bring it back to, and where the player
+-- stands (done, in the quest log with the objectives, ready to hand in, next to take)
+-- title: heading line (nil: none); pre: extra first step (rogue Pick Lock at a trainer) returning true when shown
+function Window:QuestSteps(chain, title, Hint, PinRow, pre, indent)
+    if not chain or #chain == 0 then return end
+    indent = indent or 0
+    local loc = GetLocale()
+    local function N(t) return t[loc] or t.enUS end
+    local function Where(npc) return HEX.text .. N(npc.names) .. "|r  " .. HEX.muted .. ns.ZoneName(npc.map) .. "|r" end
+    local states = self:RogueChainState(chain)
+    local doneCount = 0
+    for i = 1, #chain do if states[i].state == "done" then doneCount = doneCount + 1 end end
+    local count = HEX.muted .. L["%d/%d quests done"]:format(doneCount, #chain) .. "|r"
+    if title then Hint(HEX.light .. title .. "|r  " .. count, 16 + indent, A) end
+    local green, yellow = ns.BAND.green[4], ns.BAND.yellow[4]
+    local n, current = 0, nil
+    if pre then
+        n = n + 1
+        current = pre(n, 28 + indent) or nil
+    end
+    for i, q in ipairs(chain) do
+        n = n + 1
+        local st = states[i]
+        local name = N(q.names)
+        if st.state == "done" then
+            Hint(QUEST_DONE .. "|c" .. green .. n .. ". " .. name .. "|r  " .. HEX.dim .. L["Completed"] .. "|r", 28 + indent)
+        else
+            local isNext = not current
+            current = true
+            local tag = st.state == "ready" and ("|c" .. green .. L["Ready to hand in"] .. "|r")
+                or st.state == "log" and (HEX.light .. L["In your quest log"] .. "|r")
+                or isNext and ("|c" .. yellow .. L["Next quest"] .. "|r") or ""
+            Hint((isNext and QUEST_NEXT or "") .. HEX.text .. n .. ". " .. name .. "|r" .. (tag ~= "" and ("  " .. tag) or ""), 28 + indent)
+            if st.goals and #st.goals > 0 then
+                for _, g in ipairs(st.goals) do
+                    Hint((g.done and (QUEST_DONE .. "|c" .. green) or (QUEST_WAIT .. HEX.text)) .. g.text .. "|r", 40 + indent)
+                end
+            else
+                Hint(N(q.goals), 40 + indent)
+            end
+            if not st.state then
+                PinRow(L["Given by"] .. ns.COLON .. Where(q.from), q.from.map, q.from.x, q.from.y, N(q.from.names), name)
+            end
+            PinRow(L["Hand in to"] .. ns.COLON .. Where(q.to), q.to.map, q.to.x, q.to.y, N(q.to.names), name)
+        end
+    end
+    return doneCount == #chain
+end
+
 -- First step of the rogue guides: the quests that give Poisons (and Instant Poison), or the first lockpicking quests
--- (after Pick Lock at a rogue trainer), quest by quest: what to do, who gives it, who to bring it back to
+-- (after Pick Lock at a rogue trainer)
 function Window:RogueSteps(kind, learned, Hint, PinRow)
     local chains = ns.ROGUE_CHAINS and ns.ROGUE_CHAINS[kind]
     local chain = chains and chains[UnitFactionGroup("player") == "Horde" and "H" or "A"]
     if not chain then return end
-    local loc = GetLocale()
-    local function N(t) return t[loc] or t.enUS end
-    local function Where(npc) return HEX.text .. N(npc.names) .. "|r  " .. HEX.muted .. ns.ZoneName(npc.map) .. "|r" end
-    local title = kind == "poison" and L["Before you start: learn Poisons (from level %d)"]
-        or L["Before you start: first lockpicking quests (from level %d)"]
-    Hint(HEX.light .. title:format(chains.level) .. "|r", nil, A)
-    local n = 0
+    local title = (kind == "poison" and L["Before you start: learn Poisons (from level %d)"]
+        or L["Before you start: first lockpicking quests (from level %d)"]):format(chains.level)
+    local pre
     if kind == "lock" and not learned then
-        n = n + 1
-        Hint(HEX.text .. n .. ". " .. L["Pick Lock is learned from a rogue trainer at level %d."]:format(16) .. "|r", 28)
-        local t = ns.Crafts:Trainers({ type = "poison" })[1]
-        if t and t.map then
-            PinRow(HEX.text .. t.name .. "|r  " .. HEX.muted .. ns.ZoneName(t.map) .. "|r", t.map, t.x, t.y, t.name, L["PROF_lock"])
+        pre = function(n, indent)
+            Hint(QUEST_NEXT .. HEX.text .. n .. ". " .. L["Pick Lock is learned from a rogue trainer at level %d."]:format(16) .. "|r", indent)
+            local t = ns.Crafts:Trainers({ type = "poison" })[1]
+            if t and t.map then
+                PinRow(HEX.text .. t.name .. "|r  " .. HEX.muted .. ns.ZoneName(t.map) .. "|r", t.map, t.x, t.y, t.name, L["PROF_lock"])
+            end
+            return true
         end
     end
-    for i, q in ipairs(chain) do
-        n = n + 1
-        Hint(HEX.text .. n .. ". " .. N(q.names) .. "|r", 28)
-        Hint(N(q.goals), 40)
-        if i == 1 then PinRow(L["Given by"] .. ns.COLON .. Where(q.from), q.from.map, q.from.x, q.from.y, N(q.from.names), N(q.names)) end
-        PinRow(L["Hand in to"] .. ns.COLON .. Where(q.to), q.to.map, q.to.x, q.to.y, N(q.to.names), N(q.names))
-    end
+    self:QuestSteps(chain, title, Hint, PinRow, pre)
     if kind == "poison" then Hint(L["The last quest teaches Poisons and Instant Poison."], 28, ns.BAND.yellow) end
+end
+
+-- Artisan rank given by a quest (last quest ID of the chain, by faction)
+local RANK_QUESTS = {
+    fish = { [225] = { A = 6607, H = 6607 } },
+    cook = { [225] = { A = 6610, H = 6610 } },
+    fa = { [225] = { A = 6624, H = 6622 } },
+}
+function Window:RankQuestSteps(prof, rank, Hint, PinRow)
+    local t = RANK_QUESTS[prof] and RANK_QUESTS[prof][rank]
+    local last = t and t[UnitFactionGroup("player") == "Horde" and "H" or "A"]
+    local chain = last and ns.QUEST_CHAINS and ns.QUEST_CHAINS[last]
+    if not chain then return false end
+    self:QuestSteps(chain, nil, Hint, PinRow)
+    return true
+end
+
+-- Specializations open to the player now: each option with its quests (one choice, final)
+function Window:SpecSteps(prof, Hint, PinRow)
+    local specs = ns.Crafts:Specializations(prof)
+    if not specs then return end
+    Hint(HEX.light .. L["Specialization"] .. ns.COLON .. L["choose one (final)"] .. "|r", nil, A)
+    for _, o in ipairs(specs) do
+        local chain = o.questID and ns.QUEST_CHAINS and ns.QUEST_CHAINS[o.questID]
+        if chain then
+            self:QuestSteps(chain, o.name .. "  " .. HEX.muted .. L["from level %d"]:format(o.level) .. "|r", Hint, PinRow, nil, 12)
+        end
+    end
+end
+
+-- Quest log changes redraw an open levelling guide (at most once a second)
+do
+    local qf, pending = CreateFrame("Frame"), nil
+    for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do pcall(qf.RegisterEvent, qf, e) end
+    qf:SetScript("OnEvent", function()
+        if pending then return end
+        pending = true
+        C_Timer.After(1, function()
+            pending = nil
+            local f = Window.frame
+            if not (f and f:IsShown() and type(state.sel) == "string" and state.sel:find("^guide_")) then return end
+            -- Redraw only when a chain quest changed (QUEST_LOG_UPDATE also fires on every kill or loot)
+            local sig, side = {}, UnitFactionGroup("player") == "Horde" and "H" or "A"
+            local chains = {}
+            for _, kind in ipairs({ "poison", "lock" }) do
+                chains[#chains + 1] = ns.ROGUE_CHAINS and ns.ROGUE_CHAINS[kind] and ns.ROGUE_CHAINS[kind][side] or {}
+            end
+            for _, c in pairs(ns.QUEST_CHAINS or {}) do chains[#chains + 1] = c end
+            for _, chain in ipairs(chains) do
+                for i, st in ipairs(Window:RogueChainState(chain)) do
+                    sig[#sig + 1] = chain[i].id .. (st.state or "-")
+                    for _, g in ipairs(st.goals or {}) do sig[#sig + 1] = g.text .. (g.done and "1" or "0") end
+                end
+            end
+            sig = table.concat(sig, ";")
+            if sig ~= Window.rogueSig then
+                Window.rogueSig = sig
+                Window:Refresh(true)
+            end
+        end)
+    end)
 end
 
 function Window:GuideLearnRow(prof, content, cw, y, Hint, PinRow)
@@ -2205,7 +2391,7 @@ function Window:BuildGatherGuideDetail(r, content, cw, y)
         while ranks[ri] and ranks[ri] < st.to do
             local text, loc = ns.Tracker:RankStep(prof, ranks[ri])
             Hint(HEX.light .. ranks[ri] .. "|r  " .. (text or ""), nil, A)
-            if loc and loc[2] then
+            if not self:RankQuestSteps(prof, ranks[ri], Hint, PinRow) and loc and loc[2] then
                 PinRow(HEX.text .. loc[1] .. "|r  " .. HEX.muted .. ns.ZoneName(loc[2]) .. "|r", loc[2], loc[3], loc[4], loc[1], L["PROF_" .. prof])
             end
             ri = ri + 1
