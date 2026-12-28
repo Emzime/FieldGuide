@@ -17,7 +17,7 @@ ns.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 do
     local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     local v = getMeta and getMeta(ADDON, "Version")
-    if not v or v == "" or v:find("@", 1, true) then v = "1.0.0" end
+    if not v or v == "" or v:find("@", 1, true) then v = "?" end    -- never an invented number
     ns.VERSION = v
 end
 
