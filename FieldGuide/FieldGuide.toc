@@ -23,6 +23,7 @@ Locales\zhCN.lua
 Locales\zhTW.lua
 
 FieldGuide.lua
+Modules\Book.lua
 Modules\Data.lua
 Modules\GatherTrainers.lua
 Modules\NoSkin.lua
@@ -81,6 +82,8 @@ Modules\Leveling\Data\Dungeons.lua
 Modules\Leveling\Data\NavEK.lua
 Modules\Leveling\Data\NavKalimdor.lua
 Modules\Leveling\Data\NavZephras.lua
+Modules\Leveling\Data\Foes.lua
+Modules\Leveling\Data\Heights.lua
 Modules\Leveling\World.lua
 Modules\Leveling\Quests.lua
 Modules\Leveling\Planner.lua
@@ -88,10 +91,15 @@ Modules\Leveling\Path.lua
 Modules\Leveling\State.lua
 Modules\Leveling\Sync.lua
 Modules\Leveling\Harvest.lua
+Modules\Leveling\Flights.lua
 Modules\Leveling\Guide.lua
+Modules\Leveling\Auto.lua
 Modules\Leveling\Draw.lua
 Modules\Leveling\Locate.lua
 Modules\Leveling\Dungeon.lua
+Modules\Leveling\Compass.lua
+Modules\Leveling\Trackers.lua
+Modules\Leveling\QuestLog.lua
 Modules\Leveling\Panel.lua
 Modules\Leveling\Page.lua
 Modules\Leveling\DungeonMap.lua

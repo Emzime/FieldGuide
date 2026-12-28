@@ -159,7 +159,9 @@ function Sync.AskPlan() Send("Q|", "Q") end
 -- The chief's route: number of the plan, step under way, steps
 function Sync.SendPlan(plan)
     local t = {}
-    for i = plan.at, min(#plan.steps, plan.at + 9) do t[#t + 1] = Sync.PackStep(plan.steps[i]) end
+    for i = plan.at, min(#plan.steps, plan.at + 9) do
+        if plan.steps[i].kind ~= "flight" then t[#t + 1] = Sync.PackStep(plan.steps[i]) end
+    end
     Send(("P|%d|%s"):format(plan.number, table.concat(t, ";")), "P")
 end
 

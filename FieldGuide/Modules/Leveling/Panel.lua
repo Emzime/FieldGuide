@@ -3,14 +3,14 @@ local ns = select(2, ...).Leveling.module
 local core, L = ns.core, ns.L
 local State, Guide, Sync, Quests, Draw = ns.State, ns.Guide, ns.Sync, ns.Quests, ns.Draw
 local floor, max, min, atan2, sqrt = math.floor, math.max, math.min, math.atan2, math.sqrt
-local UI = core.UI
-local P, HEX = core.PAL, core.HEX
+local UI = core.BUI
+local P, HEX = core.BPAL, core.BHEX
 
 local Panel = {}
 ns.Panel = Panel
 
 local WIDTH, MAX_WIDTH, MAX_HEIGHT, PAD, ROW, MAX_ROWS = 290, 700, 800, 10, 18, 20
-local KIND_LABEL = { accept = "Take", objective = "Do", turnin = "Hand in", grind = "Kill" }
+local KIND_LABEL = { accept = "Take", objective = "Do", turnin = "Hand in", grind = "Kill", flight = "Discover" }
 
 function Panel.Duration(s)
     if not s or s == math.huge then return "-" end
@@ -69,12 +69,12 @@ end
 -- Handle on a side or a corner: h = -1 left, 1 right, 0 none; v = 1 top, -1 bottom, 0 none
 local EDGE, CORNER = 6, 14
 local function Grip(h, v)
-    local host = f.skin or f
+    local host = f.banner or f.skin or f
     local g = CreateFrame("Button", nil, f)
     g:SetFrameLevel(f:GetFrameLevel() + (f.skin and 520 or 20))
     local side = (v == 1 and "TOP" or v == -1 and "BOTTOM" or "") .. (h == -1 and "LEFT" or h == 1 and "RIGHT" or "")
     local lit = g:CreateTexture(nil, "OVERLAY")
-    lit:SetColorTexture(core.ACCENT[1], core.ACCENT[2], core.ACCENT[3], 0.9)
+    lit:SetColorTexture(core.BACCENT[1], core.BACCENT[2], core.BACCENT[3], 0.9)
     lit:Hide()
     if h ~= 0 and v ~= 0 then
         g:SetSize(CORNER, CORNER)
@@ -174,27 +174,41 @@ local function Row(i)
     r.dot:SetTexture(core.MEDIA .. "Dot")
     r.dot:SetSize(7, 7)
     r.dot:SetPoint("TOPLEFT", 6, -6)
+    if f.banner then
+        r.dot:SetSize(17, 17)
+        r.dot:SetPoint("TOPLEFT", 0, 0)
+    end
     r.text = UI.Text(r, 12, P.muted)
     r.text:SetPoint("TOPLEFT", 20, -2)
-    r.text:SetPoint("TOPRIGHT", -4, -2)
     r.text:SetWordWrap(true)
     r.sub = UI.Text(r, 11, P.dim)
     r.sub:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
-    r.sub:SetPoint("TOPRIGHT", r.text, "BOTTOMRIGHT", 0, -2)
-    r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
-        if not self.step then return end
-        self.hover:Show()
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(Guide.Title(self.step), 1, 0.82, 0)
-        GameTooltip:AddLine(Guide.Text(self.step), 1, 1, 1, true)
-        local zone = Draw.ZoneOf(self.step.place.m, self.step.place.x, self.step.place.y)
-        if zone then GameTooltip:AddLine(zone, 0.7, 0.7, 0.7) end
-        GameTooltip:Show()
-    end)
-    r:SetScript("OnLeave", function(self) self.hover:Hide() GameTooltip_Hide() end)
+    ns.QuestLog.Line(r, f)
     f.rows[i] = r
     return r
+end
+
+-- Skipping a step: asked first, unless switched off in the options
+StaticPopupDialogs["FIELDGUIDE_SKIP_STEP"] = {
+    text = "%s", button1 = YES, button2 = NO,
+    OnAccept = function(_, key) Panel.SkipNow(key) end,
+    OnHide = function() Panel.asked = nil end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+local function StepKey(s) return s and s.kind .. ":" .. (s.q and s.q.id or Guide.Title(s)) end
+-- The step may have changed while the question was on screen: only the one asked about is skipped
+function Panel.SkipNow(key)
+    if key and key == StepKey(Guide.Step()) then Guide.Skip() end
+end
+function Panel.AskSkip()
+    local s = Guide.Step()
+    if not s then return end
+    local key = StepKey(s)
+    if not ns.Opt().confirmSkip then return Panel.SkipNow(key) end
+    local text = L["Skip this step: %s?"]:format(Panel.KindLabel(s) .. " - " .. Guide.Title(s))
+    if s.q then text = text .. "\n\n" .. L["The quest leaves the guide. You can put it back from the levelling page."] end
+    StaticPopup_Show("FIELDGUIDE_SKIP_STEP", text, nil, key)
+    Panel.asked = key
 end
 
 -- From top to bottom: level and XP, card of the present step, next steps, then, held at the bottom, the party and the buttons
@@ -215,7 +229,7 @@ local function Create()
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("RIGHT", UIParent, "RIGHT", -40, 60) end
 
     -- Level, share of the level done
-    f.level = UI.Text(f, 13, core.ACCENT)
+    f.level = UI.Text(f, 13, core.BACCENT)
     f.level:SetPoint("TOPLEFT", PAD, -9)
     f.rate = UI.Text(f, 12, P.muted, "RIGHT")
     f.rate:SetPoint("TOPRIGHT", -30, -9)
@@ -230,6 +244,7 @@ local function Create()
     f.stone = f:CreateTexture(nil, "BACKGROUND")
     f.stone:SetAllPoints()
     f.stone:Hide()
+    core.BannerFrame(f)
     if core.GameFrame(f, "FieldGuide", { close = function() core.Leveling:Stop() end }) then
         close:Hide()
         f.stone:Show()
@@ -244,7 +259,12 @@ local function Create()
     f.bar = f:CreateTexture(nil, "ARTWORK", nil, 2)
     f.bar:SetPoint("TOPLEFT", f.barBg)
     f.bar:SetHeight(3)
-    f.bar:SetColorTexture(core.ACCENT[1], core.ACCENT[2], core.ACCENT[3], 1)
+    f.bar:SetColorTexture(core.BACCENT[1], core.BACCENT[2], core.BACCENT[3], 1)
+    if f.banner then
+        f.barBg:SetColorTexture(0, 0, 0, 0.6)
+        f.barBg:SetHeight(5)
+        f.bar:SetHeight(5)
+    end
 
     -- Present step: direction and distance on the left, what to do on the right
     local c = UI.Box(f, "card")
@@ -255,10 +275,23 @@ local function Create()
     c.mark:SetPoint("TOPLEFT", 0, 0)
     c.mark:SetPoint("BOTTOMLEFT", 0, 0)
     c.mark:SetWidth(2)
+    c.hover = c:CreateTexture(nil, "BORDER")
+    c.hover:SetPoint("TOPLEFT", 1, -1)
+    c.hover:SetPoint("BOTTOMRIGHT", -1, 1)
+    c.hover:SetColorTexture(P.hover[1], P.hover[2], P.hover[3], 1)
+    c.hover:Hide()
+    ns.QuestLog.Line(c, f)
     f.arrow = c:CreateTexture(nil, "OVERLAY")
-    f.arrow:SetTexture(core.MEDIA .. "Arrow")
+    f.arrow:SetTexture(core.Book() and core.BOOK_ART .. "Arrow" or core.MEDIA .. "Arrow")
     f.arrow:SetSize(30, 30)
     f.arrow:SetPoint("TOP", c, "TOPLEFT", 29, -8)
+    if core.Book() then
+        f.arrow:SetSize(38, 38)
+        f.arrow:SetPoint("TOP", c, "TOPLEFT", 29, -5)
+        f.gem = c:CreateTexture(nil, "OVERLAY", nil, 1)
+        f.gem:SetTexture(core.BOOK_ART .. "Gem")
+        f.gem:SetAllPoints(f.arrow)
+    end
     f.dist = UI.Text(c, 11, P.muted, "CENTER")
     f.dist:SetPoint("TOP", c, "TOPLEFT", 29, -42)
     f.kind = UI.Text(c, 11, P.muted)
@@ -269,7 +302,7 @@ local function Create()
     f.lines:SetSpacing(2)
 
     -- Next steps
-    f.nextHead = UI.Text(f, 11, core.ACCENT)
+    f.nextHead = UI.Text(f, 11, core.BACCENT)
     f.nextHead:SetText(L["Route ahead"])
     f.nextRule = Rule(f)
     f.nextRule:SetPoint("LEFT", f.nextHead, "RIGHT", 8, 0)
@@ -282,7 +315,7 @@ local function Create()
     f.party = UI.Text(f, 11, P.muted)
     f.party:SetWordWrap(true)
     f.party:SetSpacing(2)
-    f.skip = SmallButton(f, L["Skip"], L["Leave this quest out of the guide"], function() Guide.Skip() end)
+    f.skip = SmallButton(f, L["Skip"], L["Leave this quest out of the guide"], Panel.AskSkip)
     f.again = SmallButton(f, L["Recompute"], L["Compute the route again from here"], function() Guide.Replan("asked", true) end)
     f.page = SmallButton(f, L["Details"], L["Open the levelling page"], function() core.Window:ShowPage("leveling") end)
     f.page:SetPoint("BOTTOMRIGHT", -PAD, PAD)
@@ -300,30 +333,17 @@ end
 
 -- Direction of the way ahead, seen from where the player looks
 function Panel.Turn()
-    if not f.pointing then f.arrow:Hide() return end
-    if State.inside then
-        -- The camera's own direction stands for the player's
-        local D, Loc = ns.Dungeon, ns.Locate
-        local p = D.sure and D.path
-        if not p or #p < 4 or not Loc.yaw or not ns.Opt().arrow then f.arrow:Hide() return end
-        local x, y = p[3], p[4]
-        for i = 3, #p - 1, 2 do
-            x, y = p[i], p[i + 1]
-            if (x - p[1]) ^ 2 + (y - p[2]) ^ 2 > 144 then break end
-        end
-        f.arrow:Show()
-        f.arrow:SetRotation(atan2(y - p[2], x - p[1]) - Loc.yaw)
-        f.arrow:SetVertexColor(core.ACCENT[1], core.ACCENT[2], core.ACCENT[3], 1)
+    local angle = f.pointing and ns.Opt().arrow and ns.Compass.Angle()
+    f.arrow:SetShown(angle and true or false)
+    if f.gem then f.gem:SetShown(angle and true or false) end
+    if not angle then return end
+    f.arrow:SetRotation(angle)
+    if f.gem then
+        f.gem:SetRotation(angle)
+        f.gem:SetVertexColor(ns.Compass.GemTint(angle))
         return
     end
-    local x, y = Guide.Ahead(18)
-    local facing = GetPlayerFacing and GetPlayerFacing()
-    if not x or not facing or core.IsSecret(facing) or not ns.Opt().arrow or Guide.AtWork() then f.arrow:Hide() return end
-    f.arrow:Show()
-    -- North is x, west is y; angles grow to the left, like the game's facing
-    f.arrow:SetRotation(atan2(y - State.y, x - State.x) - facing)
-    local a = core.ACCENT
-    f.arrow:SetVertexColor(a[1], a[2], a[3], 1)
+    f.arrow:SetVertexColor(core.BACCENT[1], core.BACCENT[2], core.BACCENT[3], 1)
 end
 
 local function Color(c, text) return core.Hex(c) .. text .. "|r" end
@@ -393,7 +413,7 @@ function Panel.Update()
         if g and g.yards and g.yards < 1e5 then dist = (D.sure and "" or "~") .. L["%d yd"]:format(g.yards) end
         for i = 2, #D.goals do
             local n = D.goals[i]
-            coming[#coming + 1] = { color = Draw.KIND[n.kind], text = n.title or "" }
+            coming[#coming + 1] = { kind = n.kind, color = Draw.KIND[n.kind], text = n.title or "" }
         end
     elseif State.inside then
         title, lines = L["Guide paused inside"], L["It goes on as soon as you come out."]
@@ -414,26 +434,30 @@ function Panel.Update()
         if Guide.left and not Guide.flying then dist = Guide.AtWork() and L["here"] or L["%d yd"]:format(Guide.left) end
         for i = Guide.plan.at + 1, #Guide.plan.steps do
             local st = Guide.plan.steps[i]
-            coming[#coming + 1] = { color = Draw.KIND[st.kind], text = Panel.KindLabel(st) .. core.COLON .. Guide.Title(st), step = st }
+            coming[#coming + 1] = { kind = st.kind, color = Draw.KIND[st.kind], text = Panel.KindLabel(st) .. core.COLON .. Guide.Title(st), step = st }
         end
     end
     -- The column of the arrow is there only when there is somewhere to go
-    f.pointing = tint ~= nil
-    if not f.pointing then f.arrow:Hide() end
+    -- (and the arrow has not been taken out of the panel)
+    f.pointing = tint ~= nil and not ns.Compass.Free()
+    if not f.pointing then
+        f.arrow:Hide()
+        if f.gem then f.gem:Hide() end
+        dist = ""
+    end
     local c, left, y = f.card, f.pointing and 58 or 12, 8
     f.kind:SetText(kind)
     f.title:SetText(title)
     f.lines:SetText(lines)
     f.dist:SetText(dist)
-    c.mark:SetShown(f.pointing)
+    c.mark:SetShown(tint ~= nil)
     if tint then c.mark:SetColorTexture(tint[1], tint[2], tint[3], 1) end
     local function Place(fs, gap)
         fs:SetShown(fs:GetText() ~= nil and fs:GetText() ~= "")
         if not fs:IsShown() then return end
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", left, -y)
-        fs:SetPoint("TOPRIGHT", -8, -y)
-        y = y + math.ceil(fs:GetStringHeight()) + gap
+        y = y + UI.Fit(fs, f:GetWidth() - 2 * PAD - left - 8) + gap
     end
     Place(f.kind, 3)
     Place(f.title, 4)
@@ -442,18 +466,23 @@ function Panel.Update()
     if f.pointing then y = max(y, dist ~= "" and 62 or 46) end
     c:SetHeight(y)
     c:SetShown(title ~= "")
+    c.step = not State.inside and not capped and s or nil
     y = title ~= "" and 38 + y or 34
 
     -- Bottom: party, then the buttons
-    f.skip:SetShown(s ~= nil and not Guide.chief and not State.inside and not capped)
+    f.skip:SetShown(s ~= nil and (not Guide.chief or s.kind == "flight") and not State.inside and not capped)
     f.again:SetShown(not Guide.chief and not State.inside and not capped)
-    local x = PAD
-    for _, b in ipairs({ f.skip, f.again }) do
-        if b:IsShown() then
-            b:ClearAllPoints()
-            b:SetPoint("BOTTOMLEFT", x, PAD)
-            x = x + b:GetWidth() + 6
-        end
+    -- Recompute on the left, Details on the right, Skip halfway between them
+    f.again:ClearAllPoints()
+    f.again:SetPoint("BOTTOMLEFT", PAD, PAD)
+    local from = f.again:IsShown() and PAD + f.again:GetWidth() or PAD
+    local to = f:GetWidth() - PAD - f.page:GetWidth()
+    f.skip:ClearAllPoints()
+    f.skip:SetPoint("BOTTOMLEFT", floor((from + to - f.skip:GetWidth()) / 2 + 0.5), PAD)
+    -- The step asked about is over: the question goes away
+    if Panel.asked and Panel.asked ~= StepKey(s) then
+        Panel.asked = nil
+        StaticPopup_Hide("FIELDGUIDE_SKIP_STEP")
     end
     local foot = PAD + 22 + 8
     local party = table.concat(Panel.PartyLines(), "\n")
@@ -463,8 +492,7 @@ function Panel.Update()
     if party ~= "" then
         f.party:ClearAllPoints()
         f.party:SetPoint("BOTTOMLEFT", PAD + 2, foot)
-        f.party:SetPoint("BOTTOMRIGHT", -PAD, foot)
-        foot = foot + math.ceil(f.party:GetStringHeight()) + 7
+        foot = foot + UI.Fit(f.party, f:GetWidth() - 2 * PAD - 4) + 7
         f.footRule:ClearAllPoints()
         f.footRule:SetPoint("BOTTOMLEFT", PAD, foot)
         f.footRule:SetPoint("BOTTOMRIGHT", -PAD, foot)
@@ -483,7 +511,8 @@ function Panel.Update()
         r:SetWidth(f:GetWidth() - 2 * PAD)
         r.text:SetText(e.text)
         r.sub:SetText(fixed and e.step and Panel.Where(e.step) or "")
-        plain[i] = max(ROW, math.ceil(r.text:GetStringHeight()) + 5)
+        plain[i] = max(ROW, UI.Fit(r.text, f:GetWidth() - 2 * PAD - 24) + 5)
+        r.sub:SetWidth(f:GetWidth() - 2 * PAD - 24)
         height[i] = plain[i] + (r.sub:GetText() ~= "" and 15 or 0)
         full = full + height[i]
     end
@@ -502,7 +531,7 @@ function Panel.Update()
         n = i
         r.step = coming[i].step
         local k = coming[i].color
-        r.dot:SetVertexColor(k[1], k[2], k[3], 1)
+        if f.banner then core.SetMark(r.dot, coming[i].kind) else r.dot:SetVertexColor(k[1], k[2], k[3], 1) end
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", PAD, -top)
         r:SetPoint("TOPRIGHT", -PAD, -top)
@@ -512,6 +541,10 @@ function Panel.Update()
     end
     f.fullHeight = full + foot + 4
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
+    local head, told = Guide.Heading()
+    f.nextHead:SetText(State.inside and L["Route ahead"] or head)
+    local hc = told and P.text or core.BACCENT
+    f.nextHead:SetTextColor(hc[1], hc[2], hc[3])
     f.nextHead:SetShown(n > 0)
     f.nextRule:SetShown(n > 0)
     f.nextHead:ClearAllPoints()
@@ -528,6 +561,7 @@ function Panel.Refresh()
         local c = P.win
         f:SetBackdropColor(c[1], c[2], c[3], ns.Opt().alpha)
         if f.skin then core.PaintBackground(f.stone, ns.Opt().alpha) end
+        if f.banner then f.banner:Paint(ns.Opt().alpha) end
         local a = P.card
         f.card:SetBackdropColor(a[1], a[2], a[3], ns.Opt().alpha)
         f:Show()

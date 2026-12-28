@@ -199,6 +199,25 @@ local function Nearest(list, ref)
 end
 Planner.Nearest = Nearest
 
+-- Place where to work on an objective. A small corner on the edge of the area is often the nearest one, but it does not
+-- hold enough for the whole quest: the less a place holds next to the best one, the further away it counts.
+local CORNER, CORNER_EACH = 400, 50     -- yards, at most and for each thing still to get
+local function Spot(o, ref, left)
+    local best, bestD, most = nil, huge, 1
+    for _, p in ipairs(o.places) do if p.h and (p.count or 1) > most then most = p.count end end
+    local far = min(CORNER, CORNER_EACH * max(1, o.n * (left or 1)))
+    for _, p in ipairs(o.places) do
+        if p.h then
+            local d = ref and (p.m == ref.m and sqrt((p.x - ref.x) ^ 2 + (p.y - ref.y) ^ 2) or 1e5) or 0
+            -- Already inside a place: no reason to leave it
+            if d > max(40, p.r or 0) then d = d + far * (1 - min(1, (p.count or 1) / most)) end
+            if d < bestD then best, bestD = p, d end
+        end
+    end
+    return best
+end
+Planner.Spot = Spot
+
 local worth, worthLevel = {}, nil
 -- "started" belongs to the engine and stays as it is
 function Planner.SetMode(m)
@@ -220,7 +239,7 @@ local function Worth(q, V)
     for _, o in ipairs(q.objs) do
         local s, x = Work(o, V.level)
         cost, xp = cost + s * V.pace, xp + x
-        local p = Nearest(o.places, at)
+        local p = Spot(o, at)
         if p and at then
             cost = cost + World.Pair(at, p, V.speed) * 0.6
             at = p
@@ -268,11 +287,11 @@ local function Candidates(V, list, tick)
                         local s, x = Work(o, V.level, left)
                         s = s * V.pace
                         total = total + s + 15
-                        todo[#todo + 1] = { i, o, s, x }
+                        todo[#todo + 1] = { i, o, s, x, left }
                     end
                 end
                 for _, t in ipairs(todo) do
-                    local p = Nearest(t[2].places, V.pos)
+                    local p = Spot(t[2], V.pos, t[5])
                     if p then
                         local share = (t[3] + 15) / total
                         local back = Nearest(q.ends, p)
@@ -302,9 +321,9 @@ local function Candidates(V, list, tick)
     return out
 end
 
--- A place to kill creatures of the right level
+-- A place to kill creatures of the right level; those the player has skipped only when there is nothing else
 function Planner.Camp(V, from, zone)
-    local best, bestS = nil, 0
+    local best, bestS, other, otherS = nil, 0, nil, 0
     for i, c in ipairs(ns.CAMPS) do
         local lvl = c[1]
         if lvl <= V.level and lvl >= V.level - 4 and (c[2] == 3 or c[2] == V.side)
@@ -314,11 +333,16 @@ function Planner.Camp(V, from, zone)
             if t < huge then
                 local rate = Quests.MobXP(V.level, lvl) / KillSec(V.level, lvl) * min(1, 0.7 + c[7] / 40)
                 local s = rate * 900 / (900 + t * T.travel)
-                if s > bestS then best, bestS = { place = place, level = lvl, npc = c[8], time = t, index = i }, s end
+                local camp = { place = place, level = lvl, npc = c[8], time = t, index = i }
+                if V.noCamp and V.noCamp[c[8]] then
+                    if s > otherS then other, otherS = camp, s end
+                elseif s > bestS then
+                    best, bestS = camp, s
+                end
             end
         end
     end
-    return best
+    return best or not zone and other or nil
 end
 
 -- The step of killing creatures at a camp, up to a quarter of an hour or the next level
@@ -356,7 +380,7 @@ local function Virtual(S)
     end
     local V = {
         level = S.level, xp = S.xp, side = S.side, race = S.race, class = S.class, pos = S.pos, speed = S.speed, pace = S.pace or 1,
-        log = log, logMax = S.logMax or 20, group = S.group, skipped = S.skipped or {}, hearth = S.hearth, time = 0,
+        log = log, logMax = S.logMax or 20, group = S.group, skipped = S.skipped or {}, noCamp = S.noCamp, hearth = S.hearth, time = 0,
         done = function(id) return doneV[id] or S.done(id) end, doneV = doneV,
         who = S.who or { S },
         zone = S.mode == "zone" and (S.zone or World.Zone(S.pos)) or nil,
@@ -528,14 +552,20 @@ function Planner.Route(S, n, tick, keep, first)
     local V = Virtual(S)
     local list = Planner.Pool(S, tick)
     local steps = {}
-    for i = 1, n do
+    for i = 1, n * 3 do
         local s = i == 1 and first and Redo(V, first) and first or Planner.Next(V, list, tick, i == 1 and keep or nil)
         if not s then break end
         s.at = V.time
         s.playerLevel = V.level
-        steps[i] = s
         Planner.Apply(V, s)
-        if V.level >= Quests.MAX_LEVEL then break end
+        -- Same creatures again up to the same level: one single step
+        local last = steps[#steps]
+        if s.kind == "grind" and last and last.kind == "grind" and last.camp == s.camp and last.toLevel == s.toLevel then
+            last.work, last.xp = last.work + s.work, last.xp + s.xp
+        else
+            steps[#steps + 1] = s
+        end
+        if #steps >= n or V.level >= Quests.MAX_LEVEL then break end
     end
     return steps, V
 end

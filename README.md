@@ -66,7 +66,13 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 - **Uniquement les quêtes vues sur Forever** par de vrais joueurs.
 - **Quatre styles** : le plus rapide, rester dans la zone, quêtes avant tout, peu de déplacements.
 - **Chemin dessiné en temps réel** sur la carte du monde et la minicarte, vols, bateaux et zeppelins compris.
-- **Panneau de suivi** : étape en cours, flèche et distance, étapes suivantes, XP par heure. Il se redimensionne par tous ses bords.
+- **Panneau de suivi** : étape en cours, étapes suivantes, XP par heure. Clic gauche sur une quête : le journal de quêtes s'ouvre sur elle ; clic droit, ou quête pas encore prise : un repère est posé sur la carte. Le repère disparaît quand vous y arrivez. Il se redimensionne par tous ses bords. Le bouton « Passer » demande une confirmation, à désactiver dans les options si vous le souhaitez.
+- **Flèche de direction** : elle indique le chemin et la distance. Elle se place où vous voulez à l'écran, sa taille se règle à la molette ou en tirant son coin, et elle peut revenir dans le panneau de suivi.
+- **Points de vol** : près d'un maître de vol que vous ne connaissez pas encore, la première étape est d'aller le voir.
+- **Routes d'abord** : à pied, le trajet suit les routes tant que le détour est raisonnable et évite arbres, rochers et falaises.
+- **Ennemis contournés** : le trajet évite les créatures qui attaquent à vue, selon votre niveau, quand le détour en vaut la peine.
+- **Quêtes prises et rendues automatiquement** : seules les quêtes du guide sont prises, et les quêtes finies sont rendues. Chaque automatisme a son option ; Maj enfoncée le suspend, et le choix d'une récompense vous est toujours laissé.
+- **Autres suivis de quêtes** : en option, le suivi du jeu et ceux des autres addons (Questie et tous les autres) sont masqués quand le guide est actif, et reviennent à son arrêt.
 - **Temps estimé** du niveau 1 au 60 et temps restant, à titre indicatif.
 - **Récolte en chemin** : les plantes et minerais à votre portée le long du trajet (désactivable).
 - **En groupe** : les joueurs qui ont FieldGuide suivent le même trajet et les mêmes étapes, calculés par le chef de groupe. Les quêtes d'escorte attendent que tout le monde soit prêt. Si le chef change, le nouveau reprend là où en était l'ancien.
@@ -93,11 +99,15 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 ### Fenêtre et options
 
 - **Options dans la fenêtre** : l'engrenage ouvre les paramètres à la place de la liste, et chaque option est expliquée dans son info-bulle.
-- **Quatre thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange) et « Fenêtres Blizzard » (le cadre des fenêtres du jeu). Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
+- **Cinq thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange), « Fenêtres Blizzard » (le cadre des fenêtres du jeu) et « Livre ouvert » (sommaire et liste sur la page de gauche, contenu sur la page de droite, suivi en bannière et flèche à gemme). La couverture du livre suit la faction, bleue pour l'Alliance et rouge sombre pour la Horde, ou la couleur choisie dans les options. Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
 - **Réglages par personnage** : chaque personnage garde ses propres options ; les découvertes faites en jeu restent communes au compte.
 - Fenêtre redimensionnable par l'angle, colonne de liste réglable à la souris, mise en page qui s'adapte à la largeur, barre de défilement que l'on peut faire glisser.
 
 ![Thème « Fenêtres Blizzard »](.github/images/blizzard-fr.jpg)
+
+![Thème « Livre ouvert », couverture de l'Alliance](.github/images/book-fr.png)
+
+![Thème « Livre ouvert », couverture de la Horde](.github/images/book-horde-fr.png)
 
 ### Installation
 
@@ -118,7 +128,7 @@ Vous avez trouvé une recette, un marchand ou un butin qui manque dans FieldGuid
 
 ### Compatibilité
 
-Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Trois des thèmes sont inspirés d'ElvUI, le quatrième reprend les fenêtres du jeu ; police d'ElvUI utilisée s'il est installé. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
+Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Trois des thèmes sont inspirés d'ElvUI, le quatrième reprend les fenêtres du jeu, le cinquième est dessiné pour FieldGuide ; police d'ElvUI utilisée s'il est installé. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
 
 ---
 
@@ -182,7 +192,13 @@ For every race, class and faction. It is **off by default**: its data are only l
 - **Only quests seen in Forever** by real players.
 - **Four styles**: fastest, stay in the zone, quests first, few trips.
 - **Path drawn live** on the world map and the minimap, flights, boats and zeppelins included.
-- **Tracking panel**: present step, arrow and distance, next steps, XP per hour. It can be resized from any edge.
+- **Tracking panel**: present step, next steps, XP per hour. Left click on a quest: the quest log opens on it; right click, or a quest not taken yet: a map pin is placed. The pin goes away when you get there. It can be resized from any edge. The "Skip" button asks for a confirmation, which can be switched off in the options.
+- **Direction arrow**: it shows the way and the distance. Drag it anywhere on the screen, change its size with the mouse wheel or by dragging its corner, or put it back in the tracking panel.
+- **Flight points**: near a flight master you do not know yet, the first step is to go and see him.
+- **Roads first**: on foot, the way follows the roads as long as the detour is reasonable, and keeps away from trees, rocks and cliffs.
+- **Around the enemies**: the way avoids the creatures that attack on sight, according to your level, when the detour is worth it.
+- **Quests taken and handed in automatically**: only the quests of the guide are taken, and finished quests are handed in. Each has its own option; holding Shift suspends it, and the choice of a reward is always yours.
+- **Other quest trackers**: as an option, the game's tracker and those of other addons (Questie and any other) are hidden while the guide is running, and come back when it stops.
 - **Estimated time** from level 1 to 60 and time left, as a rough guide.
 - **Gathering on the way**: the herbs and ores within your reach along the route (can be switched off).
 - **In a group**: players who have FieldGuide follow the same route and the same steps, computed by the group leader. Escort quests wait until everybody is ready. If the leader changes, the new one takes over where it was.
@@ -209,11 +225,15 @@ For every race, class and faction. It is **off by default**: its data are only l
 ### Window and options
 
 - **Options inside the window**: the gear button shows the settings in place of the list, and every option is explained in its tooltip.
-- **Four themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours) and "Blizzard windows" (the frame of the game's own windows). A button next to the gear changes the theme at once, without reloading the interface.
+- **Five themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours), "Blizzard windows" (the frame of the game's own windows) and "Open book" (contents and list on the left page, details on the right page, tracking panel as a banner and an arrow with a gem). The cover of the book follows your faction, blue for the Alliance and dark red for the Horde, or the colour chosen in the options. A button next to the gear changes the theme at once, without reloading the interface.
 - **Settings per character**: each character keeps its own options; what you discover in game stays shared by the account.
 - Window resizable from its corner, list column width adjustable with the mouse, layout that adapts to the width, draggable scrollbar.
 
 !["Blizzard windows" theme](.github/images/blizzard-en.jpg)
+
+!["Open book" theme, Alliance cover](.github/images/book-en.png)
+
+!["Open book" theme, Horde cover](.github/images/book-horde-en.png)
 
 ### Installation
 
@@ -234,7 +254,7 @@ Found a recipe, a vendor or a drop missing from FieldGuide? FieldGuide records i
 
 ### Compatibility
 
-Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. Three of the themes are inspired by ElvUI, the fourth uses the game's own windows; ElvUI's font is used when ElvUI is installed. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
+Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. Three of the themes are inspired by ElvUI, the fourth uses the game's own windows, the fifth is drawn for FieldGuide; ElvUI's font is used when ElvUI is installed. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
 
 ---
 

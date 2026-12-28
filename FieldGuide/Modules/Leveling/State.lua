@@ -328,11 +328,18 @@ end
 ------------------------------------------------------------------------
 -- Snapshot for the planner
 ------------------------------------------------------------------------
+-- Creatures skipped by the player: left aside until the next level or a new computation asked for
+function State.NoCamp(npc)
+    local n = State.noCamp
+    if not n or n.level ~= State.level then n = { level = State.level } State.noCamp = n end
+    if npc then n[npc] = true end
+    return n
+end
 function State.Snapshot()
     return {
         level = State.level, xp = State.xp, side = State.side, race = State.race, class = State.class, pos = State.pos,
         speed = State.speed, pace = State.pace, log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
-        skipped = State.char.skipped, hearth = State.HearthReady(), group = ns.Opt().groupQuests,
+        skipped = State.char.skipped, noCamp = State.NoCamp(), hearth = State.HearthReady(), group = ns.Opt().groupQuests,
         mode = ns.Opt().mode, zone = State.char.zone,
     }
 end

@@ -6,7 +6,7 @@ Levelling guide of FieldGuide (GPL-3.0, Emzime) - all the code is written for Fi
 - forever-db: creature and object data of WoW Forever, GPL-3.0; CMaNGOS classic data, GPL-3.0.
 - QuestieDB (https://github.com/Questie/questiedb, Questie project and its contributors): order and conditions of the quests, areas of exploration.
 - Forever Dungeon Routes by Checkov23, MIT (LICENSE-DungeonRoutes.txt): ways inside the dungeons.
-- CMaNGOS classic-db (https://github.com/cmangos/classic-db), GPL-3.0: creatures, bosses and entrances of the dungeons.
+- CMaNGOS classic-db (https://github.com/cmangos/classic-db), GPL-3.0: creatures, bosses and entrances of the dungeons; heights of the creatures and objects outside.
 - OneForAll by Smoergi, GPL-3.0: the idea of finding the player in a dungeon with the game's navigation marker, the
   measured field of view, and the table of flight master positions (from the game's TaxiNodes table). The code is ours.
 - GatherLite by Wuild, MIT (LICENSE-GatherLite.txt): herb and ore spawn points used for harvesting on the way.

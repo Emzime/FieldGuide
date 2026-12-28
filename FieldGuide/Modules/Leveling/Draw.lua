@@ -10,7 +10,7 @@ ns.Draw = Draw
 local COLOR = {
     walk = { 0.98, 0.80, 0.20 }, fly = { 0.35, 0.75, 1.00 }, ride = { 0.35, 0.75, 1.00 }, hearth = { 0.60, 0.90, 0.60 },
 }
-Draw.KIND = { accept = { 1.00, 0.82, 0.10 }, objective = { 0.95, 0.45, 0.30 }, turnin = { 0.35, 0.85, 0.40 }, grind = { 0.80, 0.55, 0.95 }, boss = { 0.90, 0.25, 0.25 } }
+Draw.KIND = { accept = { 1.00, 0.82, 0.10 }, objective = { 0.95, 0.45, 0.30 }, turnin = { 0.35, 0.85, 0.40 }, grind = { 0.80, 0.55, 0.95 }, flight = { 0.40, 0.75, 1.00 }, boss = { 0.90, 0.25, 0.25 } }
 
 Draw.NODE = { herb = { 0.45, 0.95, 0.35 }, ore = { 1.00, 0.62, 0.25 } }
 
@@ -58,7 +58,7 @@ local function Lines(parent, layer)
             l = { parent:CreateLine(nil, layer, nil, 1), parent:CreateLine(nil, layer, nil, 2) }
             pool[n] = l
         end
-        l[1]:SetColorTexture(0, 0, 0, 0.55 * alpha)
+        l[1]:SetColorTexture(0, 0, 0, 0.85 * alpha)
         l[1]:SetThickness(width * 1.9)
         l[2]:SetColorTexture(c[1], c[2], c[3], alpha)
         l[2]:SetThickness(width)
@@ -235,12 +235,27 @@ local function DrawMap()
     for i = used + 1, #map.pins do map.pins[i]:Hide() end
 end
 
+-- The game paints the explored areas over the map in layers of its own: the route goes just above them, under the
+-- icons. The layers move when something adds one, so the level is asked again each time the map opens.
+local LAYERS = { "PIN_FRAME_LEVEL_MAP_HIGHLIGHT", "PIN_FRAME_LEVEL_QUEST_BLOB", "PIN_FRAME_LEVEL_FOG_OF_WAR", "PIN_FRAME_LEVEL_MAP_EXPLORATION" }
+local function Level()
+    local best = 2010
+    local levels = WorldMapFrame.GetPinFrameLevelsManager and WorldMapFrame:GetPinFrameLevelsManager()
+    if levels and levels.GetValidFrameLevel then
+        for _, name in ipairs(LAYERS) do
+            local ok, n = pcall(levels.GetValidFrameLevel, levels, name)
+            if ok and type(n) == "number" and n >= best then best = n + 1 end
+        end
+    end
+    return best
+end
+
 local function InitMap()
     if map or not (WorldMapFrame and WorldMapFrame.GetCanvas) then return end
     local canvas = WorldMapFrame:GetCanvas()
     map = CreateFrame("Frame", nil, canvas)
     map:SetAllPoints(canvas)
-    map:SetFrameLevel(2000)
+    map:SetFrameLevel(Level())
     map.pins, map.dots = {}, {}
     map.lines = Lines(map, "ARTWORK")
     map.lines.anchor = "TOPLEFT"
@@ -251,7 +266,7 @@ local function InitMap()
         wait = 0.1
         DrawMap()
     end)
-    map:SetScript("OnShow", function() wait = 0 end)
+    map:SetScript("OnShow", function(self) wait = 0 self:SetFrameLevel(Level()) end)
 end
 
 ------------------------------------------------------------------------

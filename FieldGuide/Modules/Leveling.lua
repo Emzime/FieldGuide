@@ -85,6 +85,7 @@ function Leveling:Fill(parent)
     b.text:SetText(L["Switch on the levelling guide"])
     b:SetWidth(math.ceil(b.text:GetStringWidth()) + 40)
     UI.HoverBorder(b)
+    ns.GameButton(b)
     b:SetScript("OnClick", function()
         self:Enable(true)
         if self.module then self:Fill(parent) end
@@ -96,4 +97,5 @@ function Leveling:Release()
     self.module.Page.Release()
     self.module.Panel.Release()
     self.module.DungeonMap.Release()
+    self.module.Compass.Refresh()
 end

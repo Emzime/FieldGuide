@@ -16,6 +16,7 @@ local FONT
 local A, AD = ns.ACCENT, ns.ACCENT_DARK
 local P, HEX = ns.PAL, ns.HEX
 local MUTED = P.muted
+local T, TA = ns.BPAL, ns.BACCENT     -- colours of the tooltips
 
 local state = { faction = "all", tab = "all", cont = "all", harv = false, grey = false, myZone = false, q = "", sel = nil, status = nil }
 
@@ -23,9 +24,9 @@ local state = { faction = "all", tab = "all", cont = "all", harv = false, grey =
 -- Widget helpers
 ---------------------------------------------------------------------------
 -- Flat box in a palette colour (ns.PAL key), with the palette border
-local function Box(parent, key, kind, alpha)
+local function Box(parent, key, kind, alpha, pal)
     local f = CreateFrame(kind or "Frame", nil, parent, TEMPLATE)
-    ns.Backdrop(f, key, alpha)
+    ns.Backdrop(f, key, alpha, pal)
     return f
 end
 
@@ -36,8 +37,9 @@ local function Grid(width, count, minCell, gap)
     return cols, (width - (cols - 1) * gap) / cols
 end
 
-local function Text(parent, size, color, justify)
+local function Text(parent, size, color, justify, plain)
     local fs = parent:CreateFontString(nil, "OVERLAY")
+    if not plain then ns.InkText(fs) end
     fs:SetFont(FONT, size, "")
     local c = color or P.text
     fs:SetTextColor(c[1], c[2], c[3])
@@ -105,10 +107,10 @@ local function SegGroup(parent, items, onClick, isToggle)
             local on = isOn(b.key)
             if on then
                 b:SetBackdropColor(AD[1], AD[2], AD[3], 1)
-                b.text:SetTextColor(1, 1, 1)
+                ns.LitText(b.text, 1, 1, 1)
             else
                 b:SetBackdropColor(0, 0, 0, 0)
-                b.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+                ns.PlainText(b.text, MUTED)
             end
         end
     end
@@ -437,6 +439,12 @@ local function HeaderButtons(parent, f)
     end)
     close:SetScript("OnClick", function() f:Hide() end)
     if not ns.Blizzard() then HoverBorder(close) end
+    if ns.Book() then
+        ns.GameButton(close)
+        x:SetVertexColor(1, 0.85, 0.29, 1)
+        close:SetScript("OnEnter", nil)
+        close:SetScript("OnLeave", nil)
+    end
     if f.skin then  -- the game's window has its own red cross
         close.flat = true
         close:SetWidth(1)
@@ -614,9 +622,12 @@ local function TabLabel(key)
 end
 
 -- Left column of the sidebar themes: logo, title, search, profession tabs, session
+-- Book theme: the left page. "nav" is its first column (contents), "leaf" the second one (filters and list)
 local NAV_W, SIDE_W, NAV_ROW = 200, 180, 22
+local BOOK_NAV, BOOK_PAD, BOOK_FOLD, BOOK_TOP = 200, 16, 20, 16
 function Window:CreateNav(f)
     local nav = Box(f, "header")
+    local book = ns.Book()
     nav:SetPoint("TOPLEFT")
     nav:SetPoint("BOTTOMLEFT")
     nav:SetWidth(NAV_W)
@@ -633,6 +644,17 @@ function Window:CreateNav(f)
     local sub = Text(nav, 11, MUTED)
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
     sub:SetText(L["Field guide"])
+    if book then    -- the medallion is on the cover, the page has its title
+        nav:ClearAllPoints()
+        nav:SetPoint("TOPLEFT", BOOK_PAD - 6, 0)
+        nav:SetPoint("BOTTOMLEFT", BOOK_PAD - 6, 0)
+        nav:SetWidth(BOOK_NAV + 12)
+        icon:Hide()
+        sub:Hide()
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", 10, -BOOK_TOP)
+        title:SetText(HEX.accent .. L["Contents"] .. "|r")
+    end
     if f.skin then  -- the round portrait takes the corner of the logo
         icon:Hide()
         title:ClearAllPoints()
@@ -642,14 +664,31 @@ function Window:CreateNav(f)
 
     local search = SearchBox(nav, NAV_W - 20, 28)
     search:SetPoint("TOPLEFT", 10, -50)
+    if book then
+        search:ClearAllPoints()
+        search:SetPoint("TOPLEFT", 6, -42)
+        search:SetPoint("RIGHT", -6, 0)
+    end
     self.searchBox = search
 
     -- Profession tabs: one button per profession, grouped "Gathering" / "Crafting"
     local tabs = { buttons = {} }
-    local y = 92
+    local y = book and 78 or 92
     -- Heading of a category: tinted band with a bar and a title in its colour
     local function Section(text, category)
         local c = CATEGORY[category]
+        if book then    -- dark red title underlined in gold
+            local fs = Text(nav, 14, A)
+            fs:SetPoint("TOPLEFT", 6, -y)
+            fs:SetText(text)
+            local rule = nav:CreateTexture(nil, "ARTWORK")
+            rule:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+            rule:SetPoint("TOPLEFT", 6, -y - 18)
+            rule:SetPoint("RIGHT", -6, 0)
+            rule:SetHeight(2)
+            y = y + 23
+            return
+        end
         -- Blizzard theme: the engraved plate of the character window
         local plate = ns.Atlas(nav, "UI-Character-Info-Title", "BACKGROUND", 2)
         if plate then
@@ -699,12 +738,16 @@ function Window:CreateNav(f)
         b.dot:SetTexture(MEDIA .. "Dot")
         local d = DOT[key] or MUTED
         b.dot:SetVertexColor(d[1], d[2], d[3], 1)
-        b.dot:SetShown(key ~= "all")
-        b.text = Text(b, 13, MUTED)
-        b.text:SetPoint("LEFT", key == "all" and 12 or 26, 0)
+        b.dot:SetShown(key ~= "all" and not book)
+        b.text = Text(b, 13, book and P.text or MUTED)
+        b.text:SetPoint("LEFT", key == "all" and not book and 12 or 26, 0)
+        if book then
+            ns.ProfIcon(b, key, 16):SetPoint("LEFT", 3, 0)
+            b.mark:SetAlpha(0)
+        end
         b.text:SetPoint("RIGHT", -40, 0)
         b.text:SetText(TabLabel(key))
-        b.rank = Text(b, 11, P.dim, "RIGHT")
+        b.rank = Text(b, book and 13 or 11, book and P.text or P.dim, "RIGHT")
         b.rank:SetPoint("RIGHT", -8, 0)
         b.key = key
         b:SetScript("OnClick", function() Window:OpenTab(key) end)
@@ -730,13 +773,14 @@ function Window:CreateNav(f)
             b.mark:SetShown(on)
             if on then
                 b:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1)
-                b.text:SetTextColor(P.text[1], P.text[2], P.text[3])
+                ns.LitText(b.text, P.text[1], P.text[2], P.text[3])
             else
                 b:SetBackdropColor(0, 0, 0, 0)
-                b.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+                ns.PlainText(b.text, book and P.text or MUTED)
             end
+            if book then if on then ns.LitText(b.rank) else ns.PlainText(b.rank, P.text) end end
             local rank = b.key == "leveling" and UnitLevel("player") or b.key ~= "all" and FG:Skill(b.key)
-            b.rank:SetText(rank and not ns.IsSecret(rank) and tostring(rank) or "")
+            b.rank:SetText(rank and not ns.IsSecret(rank) and tostring(rank) or book and b.key ~= "all" and "-" or "")
         end
     end
     self.tabGroups = { tabs }
@@ -758,7 +802,43 @@ function Window:CreateNav(f)
     session.money:SetPoint("RIGHT", -8, 0)
     session.multi = true
     self.session = session
+    if book then
+        session:ClearAllPoints()
+        session:SetPoint("BOTTOMLEFT", 6, 18)
+        session:SetPoint("BOTTOMRIGHT", -6, 18)
+        session:SetHeight(56)
+        session.title:SetPoint("TOPLEFT", 10, -5)
+        session.text:SetPoint("TOPLEFT", 10, -20)
+        session.money:SetPoint("TOPLEFT", 10, -37)
+        -- Second column: the filters, then the list
+        local leaf = CreateFrame("Frame", nil, f)
+        leaf:SetPoint("TOPLEFT", f, "TOPLEFT", BOOK_PAD + BOOK_NAV + 14, -BOOK_TOP)
+        leaf:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -BOOK_FOLD, 18)
+        self.leaf = leaf
+        self.nav = nav
+    end
     return nav
+end
+
+-- Book theme: with a page open (levelling, options), the contents take the whole left page
+function Window:LayoutLeaf()
+    local leaf = self.leaf
+    if not leaf then return end
+    local whole = (self.pageShown or self.optionsShown) and true or false
+    leaf:SetShown(not whole)
+    self.nav:SetWidth(whole and self.frame:GetWidth() / 2 - BOOK_PAD - BOOK_FOLD + 6 or BOOK_NAV + 12)
+    if whole then return end
+    local x, y, max = 0, 0, leaf:GetWidth()
+    for _, g in ipairs({ self.conts, self.facs, self.chips }) do
+        local w = g:GetWidth()
+        if x > 0 and x + w > max then x, y = 0, y + 38 end
+        g:ClearAllPoints()
+        g:SetPoint("TOPLEFT", x, -y)
+        x = x + w + 8
+    end
+    self.listBg:ClearAllPoints()
+    self.listBg:SetPoint("TOPLEFT", 0, -(y + 40))
+    self.listBg:SetPoint("BOTTOMRIGHT")
 end
 
 -- Right column of the "two sidebars" theme: continent, display and vendor faction filters
@@ -805,6 +885,7 @@ function Window:Create()
     f.bg:SetPoint("TOPLEFT", 1, -1)
     f.bg:SetPoint("BOTTOMRIGHT", -1, 1)
     ns.PaintBackground(f.bg)
+    ns.BookFrame(f)
     ns.GameFrame(f, "FieldGuide", { portrait = ns.MEDIA .. "Logo", close = function() f:Hide() end })
 
     -- Filters saved per character (faction defaults to the player's own)
@@ -847,6 +928,11 @@ function Window:Create()
     self.main = main
     main:SetPoint("TOPLEFT", f, "TOPLEFT", self.navW, 0)
     main:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -self.sideW, 0)
+    if self.leaf then       -- the right page
+        main:ClearAllPoints()
+        main:SetPoint("TOPLEFT", f, "TOP", BOOK_FOLD - 6, -8)
+        main:SetPoint("BOTTOMRIGHT", -BOOK_PAD + 4, 16)
+    end
 
     local top
     if layout == "classic" then
@@ -926,13 +1012,15 @@ function Window:Create()
         -- Title of the open tab, then the filters (sidebar) and the header buttons on the right
         local head = CreateFrame("Frame", nil, bar)
         head:SetHeight(32)
-        head.text = Text(head, 17)
+        head.text = Text(head, 17, ns.Book() and A or nil)
         head.text:SetPoint("LEFT", 2, 0)
         self.barTitle = head
         local close = HeaderButtons(bar, f)
         close:SetPoint("TOPRIGHT", -GAP, -(BAR_PAD + 3))
         self.barItems = { head }
-        if not twoBars then
+        if self.leaf then
+            for _, g in ipairs({ self.conts, self.chips, self.facs }) do g:SetParent(self.leaf) end
+        elseif not twoBars then
             for _, g in ipairs({ self.conts, self.chips, self.facs }) do
                 g:SetParent(bar)
                 self.barItems[#self.barItems + 1] = g
@@ -953,6 +1041,14 @@ function Window:Create()
     local minW = MIN_W
     for _, item in ipairs(self.barItems) do minW = math.max(minW, math.ceil(item:GetWidth() + 2 * GAP + self.barReserve)) end
     minW = minW + self.navW + self.sideW
+    if self.leaf then
+        -- Two equal pages: the contents and the widest filter on the left, a readable sheet on the right
+        local widest = 0
+        for _, g in ipairs({ self.conts, self.chips, self.facs }) do widest = math.max(widest, g:GetWidth()) end
+        minW = 2 * math.ceil(math.max(BOOK_PAD + BOOK_NAV + 14 + widest + BOOK_FOLD, 440 + BOOK_PAD + BOOK_FOLD))
+        W = math.max(1120, minW)
+        self.minW = W
+    end
     local saved = ns.db.profile.window
     f:SetSize(math.max(minW, saved.w or W), math.max(MIN_H, saved.h or H))
     f:SetResizable(true)
@@ -1023,22 +1119,22 @@ function Window:Create()
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             if self.pin then
                 GameTooltip:AddLine(self.purpose, 1, 1, 1, true)
-                GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(self.pin[1], ns.ZoneName(self.pin[2]), self.pin[3], self.pin[4]), P.text[1], P.text[2], P.text[3])
-                GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
+                GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(self.pin[1], ns.ZoneName(self.pin[2]), self.pin[3], self.pin[4]), T.text[1], T.text[2], T.text[3])
+                GameTooltip:AddLine(L["Click to place a map pin."], T.muted[1], T.muted[2], T.muted[3])
             elseif self.res and self.mapID and not c.isCraft then
                 GameTooltip:AddLine(EntryName(self.res), 1, 1, 1)
-                GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
+                GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], T.muted[1], T.muted[2], T.muted[3], true)
             else
                 GameTooltip:AddLine(self.res and EntryName(self.res) or self.tabName or L["PROF_" .. prof], 1, 1, 1)
                 local note = c.isCraft and ns.Crafts:NamesakeNote(self.res)
-                if note then GameTooltip:AddLine(note, A[1], A[2], A[3], true) end
+                if note then GameTooltip:AddLine(note, TA[1], TA[2], TA[3], true) end
                 local sp = self.res and self.srcPin
                 if sp then
                     -- Not known yet: where to get it
-                    GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(sp[1], ns.ZoneName(sp[2]), sp[3], sp[4]), P.text[1], P.text[2], P.text[3])
-                    GameTooltip:AddLine(L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3])
+                    GameTooltip:AddLine(("%s, %s  %.1f, %.1f"):format(sp[1], ns.ZoneName(sp[2]), sp[3], sp[4]), T.text[1], T.text[2], T.text[3])
+                    GameTooltip:AddLine(L["Click to place a map pin."], T.muted[1], T.muted[2], T.muted[3])
                 else
-                    GameTooltip:AddLine(L["Click to open its sheet."], MUTED[1], MUTED[2], MUTED[3], true)
+                    GameTooltip:AddLine(L["Click to open its sheet."], T.muted[1], T.muted[2], T.muted[3], true)
                 end
             end
             GameTooltip:Show()
@@ -1133,11 +1229,13 @@ function Window:Create()
     listBg:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, 0)
     listBg:SetWidth(ns.db.profile.window.listW or LIST_W)
     self.listBg = listBg
+    if self.leaf then listBg:SetParent(self.leaf) end
     local sep = listBg:CreateTexture(nil, "ARTWORK")
     sep:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
     sep:SetPoint("TOPRIGHT")
     sep:SetPoint("BOTTOMRIGHT")
     sep:SetWidth(1)
+    sep:SetShown(not self.leaf)
     -- Levelling guide kept above the scrolling list (always visible)
     self.pinned = CreateFrame("Frame", nil, listBg)
     self.pinned:SetPoint("TOPLEFT", 1, -1)
@@ -1198,11 +1296,16 @@ function Window:Create()
     self.detail = ScrollArea(main)
     self.detail:SetPoint("TOPLEFT", listBg, "TOPRIGHT", 0, -1)
     self.detail:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", -2, 1)
+    if self.leaf then
+        self.detail:SetPoint("TOPLEFT", prog, "BOTTOMLEFT", 0, -1)
+        split:Hide()
+    end
 
     -- Resize grip (bottom-right corner)
     local grip = CreateFrame("Button", nil, f)
     grip:SetSize(16, 16)
     grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    if self.leaf then grip:SetPoint("BOTTOMRIGHT", -8, 10) end
     grip:SetFrameLevel(footer:GetFrameLevel() + 5)
     local gt = Icon(grip, "Resize", 14)
     gt:SetPoint("CENTER")
@@ -1228,9 +1331,10 @@ function Window:Create()
             local x, y = GetCursorPosition()
             x, y = x / scale, y / scale
             local left, top = f:GetLeft() or 0, f:GetTop() or MIN_H
+            local pad = f.book and ns.BOOK_EDGE or 0
             local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale() / scale
-            local w = math.max(Window.minResizeW, math.min(sw + (x - sx), MAX_W, screenW - left))
-            local h = math.max(MIN_H, math.min(sh - (y - sy), MAX_H, top))
+            local w = math.max(Window.minResizeW, math.min(sw + (x - sx), MAX_W, screenW - left - pad))
+            local h = math.max(MIN_H, math.min(sh - (y - sy), MAX_H, top - pad))
             f:SetSize(w, h)
         end)
     end)
@@ -1277,13 +1381,30 @@ function Window:Rebuild()
     if ns.OptionsView then ns.OptionsView:Release() end
     self.frame, self.title, self.version, self.barTitle, self.session = nil, nil, nil, nil, nil
     self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
+    self.leaf, self.nav, self.pinRow, self.pinHeader = nil, nil, nil, nil
     self:Create()
     if shown then self.frame:Show() end
     if options then self:ShowOptions(true) elseif page then self:ShowPage(page) end
 end
 
 -- Widget helpers for the pages of other modules
-ns.UI = { Box = Box, Text = function(...) FONT = FONT or ns.Font() return Text(...) end, Tip = Tip, HoverBorder = HoverBorder, Icon = Icon, ScrollArea = ScrollArea }
+-- Wrapped text: gives it its width first, so that the height read right after is the right one
+local function Fit(fs, width)
+    fs:SetWidth(math.max(1, width))
+    return math.ceil(fs:GetStringHeight() or 0)
+end
+ns.UI = { Fit = Fit, Box = Box, Text = function(...) FONT = FONT or ns.Font() return Text(...) end, Tip = Tip, HoverBorder = HoverBorder, Icon = Icon, ScrollArea = ScrollArea }
+-- The same for what is drawn on a dark ground whatever the theme (tracking panel, dungeon map)
+ns.BUI = setmetatable({
+    Box = function(parent, key, kind, alpha) return Box(parent, key, kind, alpha, ns.BPAL) end,
+    Text = function(parent, size, color, justify) FONT = FONT or ns.Font() return Text(parent, size, color or ns.BPAL.text, justify, true) end,
+    Icon = function(parent, name, size, color) return Icon(parent, name, size, color or ns.BPAL.muted) end,
+    HoverBorder = function(btn)
+        local a, b = ns.BACCENT, ns.BPAL.border
+        btn:HookScript("OnEnter", function(self) self:SetBackdropBorderColor(a[1], a[2], a[3], 1) end)
+        btn:HookScript("OnLeave", function(self) self:SetBackdropBorderColor(b[1], b[2], b[3], 1) end)
+    end,
+}, { __index = ns.UI })
 
 -- Options page in place of the progression strip, the list and the detail
 function Window:ShowOptions(on)
@@ -1310,6 +1431,8 @@ function Window:ShowOptions(on)
         ns.Options:Release()
         self.optView:Hide()
     end
+    if self.leaf then self.split:Hide() end
+    self:LayoutLeaf()
     if self:SetBarTitle() then self:LayoutBar() end
 end
 
@@ -1336,7 +1459,10 @@ function Window:ShowPage(key)
     elseif self.pageView then
         self.pageView:Hide()
     end
-    if self:SetBarTitle() then self:LayoutBar() end
+    if self.leaf then self.split:Hide() end
+    self:LayoutLeaf()
+    self:SetBarTitle()
+    self:LayoutBar()
     self:Refresh()
 end
 
@@ -2961,6 +3087,7 @@ end
 ---------------------------------------------------------------------------
 -- Width of the central column (window minus the sidebars)
 function Window:MainWidth()
+    if self.leaf then return self.main:GetWidth() end
     return self.frame:GetWidth() - (self.navW or 0) - (self.sideW or 0)
 end
 
@@ -2970,11 +3097,13 @@ function Window:LayoutBar()
     local maxW = self:MainWidth() - 2 * GAP - (self.barReserve or 0)
     local x, y, lineH = 0, 0, 32
     for _, item in ipairs(self.barItems) do
-        local w = item:GetWidth()
-        if x > 0 and x + w > maxW then x, y = 0, y + lineH + BAR_PAD end
-        item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", self.bar, "TOPLEFT", GAP + x, -(BAR_PAD + y))
-        x = x + w + GAP
+        if item:IsShown() then      -- filters put away (levelling page): no empty line for them
+            local w = item:GetWidth()
+            if x > 0 and x + w > maxW then x, y = 0, y + lineH + BAR_PAD end
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", self.bar, "TOPLEFT", GAP + x, -(BAR_PAD + y))
+            x = x + w + GAP
+        end
     end
     self.bar:SetHeight(BAR_PAD + y + lineH + BAR_PAD)
 end
@@ -3005,7 +3134,9 @@ end
 
 function Window:Layout()
     if not self.frame then return end
-    if self.listBg then
+    if self.leaf then
+        if self.listBg then self:LayoutLeaf() end
+    elseif self.listBg then
         self.listBg:SetWidth(self:ClampListWidth(ns.db.profile.window.listW or LIST_W))
     end
     self:LayoutHeader()
@@ -3017,7 +3148,9 @@ end
 local function LearnedProfs()
     local out = {}
     for _, p in ipairs(ns.ALLPROFS) do
-        if FG:Skill(p) then out[#out + 1] = p end
+        -- Book: the card of the open profession (the contents already give every level)
+        local here = not Window.leaf or state.tab == p or state.tab == "all" and not ns.IS_CRAFT[p]
+        if here and FG:Skill(p) then out[#out + 1] = p end
     end
     return out
 end
@@ -3114,11 +3247,11 @@ local function UpdateCraftCard(c, prof)
             c.zone:Hide()
         end
         c.targetBtn:SetShown(loc ~= nil)
-        c.tipLines[#c.tipLines + 1] = { step, A[1], A[2], A[3] }
+        c.tipLines[#c.tipLines + 1] = { step, TA[1], TA[2], TA[3] }
         if recipeLine then
             c.alert:SetText(recipeLine)
             RecipeClick(c.alertBtn)
-            c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), P.text[1], P.text[2], P.text[3] }
+            c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r), T.text[1], T.text[2], T.text[3] }
         end
     elseif r and r.trainer then
         -- Taught by the profession trainers
@@ -3133,8 +3266,8 @@ local function UpdateCraftCard(c, prof)
             c.zone.text:SetText(L["At your profession trainer"])
             c.zone:Show()
         end
-        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r) .. " (" .. (r.req or 0) .. ")", P.text[1], P.text[2], P.text[3] }
-        c.tipLines[#c.tipLines + 1] = { tr and (tr.name .. ", " .. ns.ZoneName(tr.map)) or L["At your profession trainer"], MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. RecipeName(r) .. " (" .. (r.req or 0) .. ")", T.text[1], T.text[2], T.text[3] }
+        c.tipLines[#c.tipLines + 1] = { tr and (tr.name .. ", " .. ns.ZoneName(tr.map)) or L["At your profession trainer"], T.muted[1], T.muted[2], T.muted[3] }
     elseif r then
         c.target:SetText(recipeLine)
         RecipeClick(c.targetBtn)
@@ -3145,7 +3278,7 @@ local function UpdateCraftCard(c, prof)
             c.zone.text:SetText(L["Vendor not visited yet"])
             c.zone:Show()
         end
-        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. EntryName(r), P.text[1], P.text[2], P.text[3] }
+        c.tipLines[#c.tipLines + 1] = { L["Next recipe"] .. ns.COLON .. EntryName(r), T.text[1], T.text[2], T.text[3] }
     else
         c.target:SetText(HEX.muted .. L["Next recipe"] .. ns.COLON .. L["none"] .. "|r")
         c.zone:Hide()
@@ -3153,7 +3286,7 @@ local function UpdateCraftCard(c, prof)
     end
     -- After the next rank: where the recipe is sold
     if step and v and v.map then
-        c.tipLines[#c.tipLines + 1] = { v.name .. ", " .. ns.ZoneName(v.map), MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { v.name .. ", " .. ns.ZoneName(v.map), T.muted[1], T.muted[2], T.muted[3] }
     end
     -- Specialization open to the player: on the free line (else in the tooltip), a pin on the nearest quest giver
     local specs = ns.Crafts:Specializations(prof)
@@ -3172,19 +3305,19 @@ local function UpdateCraftCard(c, prof)
                 c.alert:SetText(HEX.light .. L["Specialization"] .. ns.COLON .. "|r" .. HEX.muted .. table.concat(names, " / ") .. "|r")
             end
         end
-        c.tipLines[#c.tipLines + 1] = { L["Specialization"] .. ns.COLON .. L["choose one (final)"], A[1], A[2], A[3] }
+        c.tipLines[#c.tipLines + 1] = { L["Specialization"] .. ns.COLON .. L["choose one (final)"], TA[1], TA[2], TA[3] }
         for _, o in ipairs(specs) do
             c.tipLines[#c.tipLines + 1] = { L["%s: quest \"%s\", %s, %s (level %d)"]:format(o.name, o.quest, o.npc,
-                o.map and ns.ZoneName(o.map) or "?", o.level), P.text[1], P.text[2], P.text[3] }
+                o.map and ns.ZoneName(o.map) or "?", o.level), T.text[1], T.text[2], T.text[3] }
         end
     end
     -- Trainer recipes are only compared once the profession window was opened
     if not ns.Crafts:WindowRead(prof) then
-        c.tipLines[#c.tipLines + 1] = { L["Open your profession window once so trainer recipes are taken into account."], MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { L["Open your profession window once so trainer recipes are taken into account."], T.muted[1], T.muted[2], T.muted[3] }
     end
     local n, known = ns.Crafts:Count(prof)
     if n > 0 then
-        c.tipLines[#c.tipLines + 1] = { L["%d of %d recipes known"]:format(known, n), MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { L["%d of %d recipes known"]:format(known, n), T.muted[1], T.muted[2], T.muted[3] }
     end
 end
 
@@ -3212,9 +3345,9 @@ local function UpdateGatherCard(c, prof)
             c.zone.text:SetText(rest)
             c.zone:SetShown(rest ~= "")
         end
-        c.tipLines[#c.tipLines + 1] = { trainer, A[1], A[2], A[3] }
+        c.tipLines[#c.tipLines + 1] = { trainer, TA[1], TA[2], TA[3] }
         if loc then
-            c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(loc[1], ns.ZoneName(loc[2]), loc[3], loc[4]), P.text[1], P.text[2], P.text[3] }
+            c.tipLines[#c.tipLines + 1] = { ("%s, %s  %.1f, %.1f"):format(loc[1], ns.ZoneName(loc[2]), loc[3], loc[4]), T.text[1], T.text[2], T.text[3] }
         end
         c.alert:SetText(targetLine)
         c.alertBtn.res = t
@@ -3238,7 +3371,7 @@ local function UpdateGatherCard(c, prof)
         c.tipLines[#c.tipLines + 1] = { L["Missing tool: %s"]:format(ns.GetItemInfo(tool) or "?"), 1, 0.54, 0.54 }
     end
     if trainer and loc then
-        c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], MUTED[1], MUTED[2], MUTED[3] }
+        c.tipLines[#c.tipLines + 1] = { L["Click to place a map pin."], T.muted[1], T.muted[2], T.muted[3] }
     end
 end
 
@@ -3254,7 +3387,8 @@ function Window:UpdateProgression()
             c.level:SetText(rank .. "/" .. max)
             c.barBg:Show()
             c.bar:SetWidth(math.max(1, (c.barW or 100) * rank / math.max(1, max)))
-            if rank >= max then c.bar:SetColorTexture(1, 0.5, 0.25, 1) else c.bar:SetColorTexture(AD[1], AD[2], AD[3], 1) end
+            if rank >= max then c.bar:SetColorTexture(1, 0.5, 0.25, 1)
+            elseif ns.Book() then c.bar:SetColorTexture(0.55, 0.22, 0.85, 1) else c.bar:SetColorTexture(AD[1], AD[2], AD[3], 1) end
         end
         if not rank then
             c.target:SetText("")
@@ -3411,6 +3545,15 @@ local function PaintRow(row, r, sel)
     reqColor = reqColor or MUTED
     row.req:SetTextColor(reqColor[1], reqColor[2], reqColor[3])
     row.selected = (r == sel)
+    if ns.Book() then
+        if row.selected then
+            ns.LitText(row.name)
+            ns.LitText(row.req)
+        else
+            ns.PlainText(row.name, c)
+            ns.PlainText(row.req, reqColor)
+        end
+    end
     if row.selected then row:SetBackdropColor(P.sel[1], P.sel[2], P.sel[3], 1) else row:SetBackdropColor(0, 0, 0, 0) end
     row:SetScript("OnClick", function()
         state.sel = r.key
@@ -3426,7 +3569,7 @@ function Window:Refresh(forceDetail)
     f:SetScale(ns.db.profile.window.scale)
     local alpha = ns.db.profile.window.alpha
     f:SetBackdropColor(P.win[1], P.win[2], P.win[3], alpha)
-    ns.PaintBackground(f.bg, alpha)
+    if f.book then f.book:Paint(alpha) else ns.PaintBackground(f.bg, alpha) end
 
     local sv = ns.db.char.filters
     if sv then
@@ -3559,15 +3702,17 @@ function Window:PinTopLeft()
     local ratio = UIParent:GetEffectiveScale() / f:GetEffectiveScale()
     local sw, sh = UIParent:GetWidth() * ratio, UIParent:GetHeight() * ratio
     local w, h = f:GetWidth(), f:GetHeight()
+    -- Room for the cover around the pages (book theme)
+    local pad = f.book and ns.BOOK_EDGE or 0
     -- Never larger than the screen (recovers a window saved too big)
-    local fw, fh = math.min(w, sw), math.min(h, sh)
+    local fw, fh = math.min(w, sw - 2 * pad), math.min(h, sh - 2 * pad)
     if fw < w or fh < h then
         w, h = math.max(self.minResizeW or fw, fw), math.max(MIN_H, fh)
         f:SetSize(w, h)
         ns.db.profile.window.w, ns.db.profile.window.h = w, h
     end
-    left = math.max(0, math.min(left, sw - w))
-    top = math.min(sh, math.max(top, h))
+    left = math.max(pad, math.min(left, sw - w - pad))
+    top = math.min(sh - pad, math.max(top, h + pad))
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
     ns.db.profile.window.point = { "TOPLEFT", "BOTTOMLEFT", left, top }

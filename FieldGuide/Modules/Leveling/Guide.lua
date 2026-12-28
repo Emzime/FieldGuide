@@ -40,6 +40,10 @@ Guide.DoneFor = DoneFor
 
 -- Done for everybody? The names of those still at it are kept for display
 local function Done(s, note)
+    if s.kind == "flight" then          -- everybody learns his own
+        if note then Guide.waiting, Guide.mine = {}, false end
+        return ns.Flights.Done(s)
+    end
     local mine = DoneFor(s, State)
     local wait = {}
     for _, m in ipairs(Sync.List()) do
@@ -127,6 +131,39 @@ local asked, askedAt, inherit
 function Guide.Replan(why, now)
     asked = why or "?"
     askedAt = GetTime() + (now and 0 or 0.8)
+    if why == "asked" or why == "mode" then ns.Fire("update") end
+end
+
+-- Answer to the player who asked for a new route or changed the style: how much of the route is new
+local TOLD = 8      -- seconds on screen
+function Guide.Tell(old, steps)
+    local function Key(s) return s.kind .. (s.q and s.q.id or s.camp or 0) .. "." .. (s.obj or 0) end
+    local had, new = {}, 0
+    if old then for i = old.at, #old.steps do had[Key(old.steps[i])] = true end end
+    for _, s in ipairs(steps) do if not had[Key(s)] then new = new + 1 end end
+    Guide.told = { text = new > 0 and L["Route recomputed: %d new steps"]:format(new) or L["Route recomputed: it was already the best one"], till = GetTime() + TOLD }
+end
+-- Heading of the next steps: the answer above for a moment, otherwise the style in use
+function Guide.Heading()
+    if Guide.computing or asked == "asked" or asked == "mode" then return L["Computing the route..."] end
+    if Guide.told and GetTime() < Guide.told.till then return Guide.told.text, true end
+    return L["Route ahead"] .. (Guide.chief and "" or "  -  " .. L["MODE_" .. ns.Opt().mode])
+end
+
+-- A flight master nearby that is not known yet goes in front of the route
+function Guide.CheckFlight(quiet)
+    local plan = Guide.plan
+    if not plan or State.inside or State.paused or Guide.flying or State.level >= Quests.MAX_LEVEL then return end
+    local cur, s = Guide.Step(), ns.Flights.Step()
+    if cur and cur.kind == "flight" then
+        if not quiet and Done(cur) then Guide.Advance() end
+    elseif s then
+        table.insert(plan.steps, plan.at, s)
+        if not quiet then
+            Guide.NewStep()
+            ns.Fire("update")
+        end
+    end
 end
 
 local function SetPlan(plan)
@@ -134,6 +171,7 @@ local function SetPlan(plan)
     Guide.plan = plan
     Guide.computedAt = GetTime()
     Guide.Advance()
+    Guide.CheckFlight(true)
     local s = Guide.Step()
     if not (before and s and before.kind == s.kind and before.q == s.q and before.obj == s.obj and before.place == s.place) then Guide.NewStep() end
     ns.Fire("update")
@@ -146,17 +184,21 @@ local function Compute()
     if State.level >= Quests.MAX_LEVEL then Guide.plan = nil ns.Fire("update") return end
     local S = Sync.Merge(State.Snapshot())
     local cur = Guide.Step()
+    -- The flight master is no part of the route itself: what comes after him is
+    if cur and cur.kind == "flight" then cur = Guide.plan.steps[Guide.plan.at + 1] end
+    if why == "asked" then ns.Flights.Restore() State.noCamp = nil end
     local first, keep
     -- "Stay in the zone": the zone to finish is the one of the step under way after a change of leader, the player's
     -- own when he chooses the style or asks for a new route
     if inherit and cur then S.zone = World.Zone(cur.place)
     elseif why == "mode" or why == "asked" then S.zone = World.Zone(State.pos) end
     if cur then
-        keep = why ~= "mode" and { kind = cur.kind, id = cur.q and cur.q.id, obj = cur.obj } or nil
+        -- Asked by the player: a fresh start, without any preference for the present step
+        keep = why ~= "mode" and why ~= "asked" and { kind = cur.kind, id = cur.q and cur.q.id, obj = cur.obj } or nil
         -- What has been started is finished: always after a change of leader, otherwise when the player is at work
         local at = Dist(State.pos, cur.place) < max(150, (cur.place.r or 0) + 60)
         local done = cur.kind ~= "grind" and Done(cur)
-        if done == false and (inherit or at) and why ~= "skip" and why ~= "mode" and not (cur.q and S.skipped[cur.q.id]) then first = cur end
+        if done == false and (inherit or at) and why ~= "skip" and why ~= "mode" and why ~= "asked" and not (cur.q and S.skipped[cur.q.id]) then first = cur end
     end
     local boost = inherit and 1.6 or (S.who and 1.25 or 1)
     inherit = nil
@@ -168,6 +210,7 @@ local function Compute()
         Guide.computing = nil
         if Sync.Chief() then return end          -- somebody else leads by now
         State.char.zone = steps[1] and steps[1].zone or S.zone
+        if why == "mode" or why == "asked" then Guide.Tell(Guide.plan, steps) end
         number = max(number, Guide.plan and Guide.plan.number or 0) + 1
         SetPlan({ number = number, steps = steps, at = 1 })
         if Sync.On() then Sync.SendPlan(Guide.plan) end
@@ -202,8 +245,10 @@ ns.On("party", function()
 end)
 ns.On("replan", function(why) if not chief then Guide.Replan(why) end end)
 
-local style
+local style, avoid
 ns.On("options", function()
+    if avoid ~= nil and avoid ~= ns.Opt().avoid and Guide.on then Guide.FindWay() end
+    avoid = ns.Opt().avoid
     local m = ns.Opt().mode
     if style and style ~= m and Guide.on and not chief then Guide.Replan("mode", true) end
     style = m
@@ -211,8 +256,17 @@ end)
 
 function Guide.Skip()
     local s = Guide.Step()
-    if not s or chief then return end
-    if s.q then State.char.skipped[s.q.id] = true else Guide.plan.at = Guide.plan.at + 1 end
+    if not s then return end
+    if s.kind == "flight" then          -- his own, also in a group
+        ns.Flights.Skip(s)
+        Guide.Advance()
+        return
+    end
+    if chief then return end
+    if s.q then State.char.skipped[s.q.id] = true else
+        if s.npc then State.NoCamp(s.npc) end
+        Guide.plan.at = Guide.plan.at + 1
+    end
     Guide.Replan("skip", true)
 end
 function Guide.Unskip(id) State.char.skipped[id] = nil Guide.Replan("skip", true) end
@@ -373,10 +427,12 @@ end
 -- Words
 ------------------------------------------------------------------------
 function Guide.Title(s)
+    if s.kind == "flight" then return L["Flight point: %s"]:format(ns.Flights.Name(s)) end
     if s.kind == "grind" then return L["Kill creatures: %s"]:format(Quests.Npc(s.npc)) end
     return Quests.Title(s.q.id)
 end
 function Guide.Text(s)
+    if s.kind == "flight" then return L["Talk to the flight master to learn this flight point"] end
     if s.kind == "accept" then return L["Take the quest from %s"]:format(Quests.PointName(s.place)) end
     if s.kind == "turnin" then return L["Hand in to %s"]:format(Quests.PointName(s.place)) end
     if s.kind == "grind" then return L["Until level %d (creatures of level %d)"]:format(s.toLevel, s.level) end
@@ -478,6 +534,7 @@ local function OnUpdate(_, elapsed)
     slow = 0
     State.Speed()
     Guide.CheckAccept()
+    Guide.CheckFlight()
     if State.roster then State.roster = nil Sync.Roster() end
     if State.dirty then
         State.dirty = nil
@@ -521,7 +578,7 @@ function Guide.Start()
         return
     end
     State.Init()
-    style = ns.Opt().mode
+    style, avoid = ns.Opt().mode, ns.Opt().avoid
     State.ReadPos()
     local f = CreateFrame("Frame")
     Guide.frame = f

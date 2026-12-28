@@ -77,6 +77,9 @@ ns.MaxCap = (TOC >= 50000 and 600) or (TOC >= 40000 and 525) or (TOC >= 30000 an
 -- "classic" is the flat ElvUI look in orange, "blizzard" the look of the game's own windows. Tables are filled in place by ns.ApplyTheme,
 -- so modules may keep references to them.
 ns.ACCENT, ns.ACCENT_DARK, ns.PAL, ns.HEX = {}, {}, {}, {}
+-- Same colours for what is not on the window's ground: tooltips, chat, tracking panel, dungeon map.
+-- They differ from the others in the book theme only, where the window is light and these are dark.
+ns.BACCENT, ns.BPAL, ns.BHEX = {}, {}, {}
 local PALETTES = {
     violet = {
         accent = { 0.655, 0.545, 0.980 }, accentDark = { 0.486, 0.361, 0.878 }, light = { 0.769, 0.710, 0.992 },
@@ -100,9 +103,34 @@ local PALETTES = {
         border = { 0.470, 0.415, 0.320 }, hover = { 0.230, 0.190, 0.110 }, sel = { 0.330, 0.240, 0.050 },
         text = { 1.000, 1.000, 1.000 }, muted = { 0.800, 0.740, 0.620 }, dim = { 0.620, 0.570, 0.480 },
     },
+    -- Open book: dark ink and dark red on parchment
+    parchment = {
+        accent = { 0.440, 0.075, 0.030 }, accentDark = { 0.480, 0.075, 0.035 }, light = { 0.380, 0.180, 0.020 },
+        win = { 0.930, 0.830, 0.640 }, header = { 0.930, 0.830, 0.640 }, strip = { 0.870, 0.735, 0.500 },
+        card = { 0.965, 0.885, 0.710 }, box = { 0.965, 0.885, 0.710 }, input = { 0.975, 0.915, 0.770 },
+        border = { 0.640, 0.440, 0.170 }, hover = { 0.890, 0.750, 0.500 }, sel = { 0.440, 0.075, 0.030 },
+        text = { 0.165, 0.078, 0.020 }, muted = { 0.330, 0.190, 0.070 }, dim = { 0.400, 0.255, 0.110 },
+    },
 }
-ns.LAYOUTS = { "sidebar", "sidebar2", "classic", "blizzard" }
-local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange", blizzard = "gold" }
+-- Banner of the tracking panel in the book theme: white and gold on the colour of the cover
+local BANNER = {
+    blue = {
+        accent = { 1.000, 0.847, 0.290 }, accentDark = { 0.480, 0.075, 0.035 }, light = { 1.000, 0.910, 0.560 },
+        win = { 0.060, 0.110, 0.230 }, header = { 0.050, 0.090, 0.190 }, strip = { 0.050, 0.090, 0.190 },
+        card = { 0.045, 0.090, 0.200 }, box = { 0.045, 0.090, 0.200 }, input = { 0.040, 0.075, 0.160 },
+        border = { 0.850, 0.630, 0.230 }, hover = { 0.110, 0.210, 0.420 }, sel = { 0.110, 0.210, 0.420 },
+        text = { 1.000, 1.000, 1.000 }, muted = { 0.870, 0.880, 0.920 }, dim = { 0.700, 0.740, 0.830 },
+    },
+    red = {
+        accent = { 1.000, 0.847, 0.290 }, accentDark = { 0.230, 0.130, 0.055 }, light = { 1.000, 0.910, 0.560 },
+        win = { 0.090, 0.080, 0.072 }, header = { 0.070, 0.062, 0.056 }, strip = { 0.070, 0.062, 0.056 },
+        card = { 0.060, 0.053, 0.048 }, box = { 0.060, 0.053, 0.048 }, input = { 0.050, 0.044, 0.040 },
+        border = { 0.850, 0.630, 0.230 }, hover = { 0.200, 0.165, 0.120 }, sel = { 0.200, 0.165, 0.120 },
+        text = { 1.000, 1.000, 1.000 }, muted = { 0.900, 0.870, 0.820 }, dim = { 0.740, 0.700, 0.640 },
+    },
+}
+ns.LAYOUTS = { "sidebar", "sidebar2", "classic", "blizzard", "book" }
+local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange", blizzard = "gold", book = "parchment" }
 
 local function Hex(c)
     return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
@@ -115,7 +143,7 @@ function ns.Layout()
 end
 
 function ns.LayoutName(key)
-    return ns.L[({ sidebar = "Sidebar", sidebar2 = "Two sidebars", classic = "Classic", blizzard = "Blizzard windows" })[key]]
+    return ns.L[({ sidebar = "Sidebar", sidebar2 = "Two sidebars", classic = "Classic", blizzard = "Blizzard windows", book = "Open book" })[key]]
 end
 
 -- Another look, applied at once
@@ -138,15 +166,34 @@ function ns.ApplyTheme()
         ns.PAL[k] = t
     end
     for i = 1, 3 do ns.ACCENT[i], ns.ACCENT_DARK[i] = pal.accent[i], pal.accentDark[i] end
-    for _, k in ipairs({ "accent", "light", "text", "muted", "dim" }) do ns.HEX[k] = Hex(pal[k]) end
+    local book = ns.Book()
+    if book and ns.CoverKey() == "red" then     -- lit lines and buttons in brown leather: the red stays on the cover
+        for _, t in ipairs({ ns.ACCENT_DARK, ns.PAL.sel }) do t[1], t[2], t[3] = 0.230, 0.130, 0.055 end
+    end
+    local dark = book and BANNER[ns.CoverKey()] or pal
+    for k, v in pairs(dark) do
+        local t = ns.BPAL[k] or {}
+        t[1], t[2], t[3] = v[1], v[2], v[3]
+        ns.BPAL[k] = t
+    end
+    for i = 1, 3 do ns.BACCENT[i] = dark.accent[i] end
+    for _, k in ipairs({ "accent", "light", "text", "muted", "dim" }) do ns.HEX[k], ns.BHEX[k] = Hex(pal[k]), Hex(dark[k]) end
 end
 -- Flat box in the modern themes; in the Blizzard theme, the game's tooltip border on boxes large enough to carry it
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
 local GAME = { bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
 function ns.Blizzard() return ns.Layout() == "blizzard" end
-function ns.Backdrop(f, key, alpha)
-    local c, b = ns.PAL[key] or ns.PAL.win, ns.PAL.border
+function ns.Book() return ns.Layout() == "book" end
+-- pal: ns.BPAL for what is not on the window's ground
+function ns.Backdrop(f, key, alpha, pal)
+    pal = pal or ns.PAL
+    local c, b = pal[key] or pal.win, pal.border
+    -- Book: the columns are written straight on the page, the boxes let the parchment through
+    if pal == ns.PAL and ns.Book() then
+        if key == "header" or key == "strip" then return end
+        if key == "card" or key == "box" then alpha = 0.55 end
+    end
     f:SetBackdrop(FLAT)
     f:SetBackdropColor(c[1], c[2], c[3], alpha or 1)
     f:SetBackdropBorderColor(b[1], b[2], b[3], 1)
@@ -247,6 +294,7 @@ end
 
 -- Red button of the game
 function ns.GameButton(b)
+    if ns.Book() then return ns.BookButton(b) end
     if not ns.Blizzard() then return end
     b.flat = true
     b:SetBackdrop(nil)
@@ -307,9 +355,9 @@ function ns.Colorize(text, band)
     return "|c" .. ns.BAND[band][4] .. text .. "|r"
 end
 
--- Font: use ElvUI's font when available, the game's own in the Blizzard theme
+-- Font: use ElvUI's font when available, the game's own in the Blizzard and book themes
 function ns.Font()
-    if ns.Blizzard() then return STANDARD_TEXT_FONT end
+    if ns.Blizzard() or ns.Book() then return STANDARD_TEXT_FONT end
     local E = _G.ElvUI and _G.ElvUI[1]
     return (E and E.media and E.media.normFont) or STANDARD_TEXT_FONT
 end
@@ -504,11 +552,58 @@ do
         if not IsOurPin() then return end
         busy = true
         tt:AddLine(" ")
-        tt:AddLine(ns.HEX.accent .. "FieldGuide|r  |cfff2f2f2" .. ns.pin.label .. "|r")
+        tt:AddLine(ns.BHEX.accent .. "FieldGuide|r  |cfff2f2f2" .. ns.pin.label .. "|r")
         if ns.pin.purpose then tt:AddLine(ns.pin.purpose, 1, 1, 1, true) end
         tt:Show()
         busy = false
     end)
+end
+
+-- The pin of the map goes away when the player gets there, whoever has put it down. The map itself is asked each time:
+-- nothing to remember, so this also works after a reload and for a pin that was there before.
+do
+    local ARRIVED = 15          -- yards
+    local HERE = 20             -- seconds a pin put down right next to the player stays
+    local key, since, away
+    -- Yards between the player and a point of a map (0-1), or nil
+    local function Yards(map, x, y)
+        local HBD = LibStub("HereBeDragons-2.0", true)
+        if HBD then
+            local px, py, here = HBD:GetPlayerWorldPosition()
+            local qx, qy, there = HBD:GetWorldCoordinatesFromZone(x, y, map)
+            if qx and px and not ns.IsSecret(px) then
+                if here == there then return math.sqrt((px - qx) ^ 2 + (py - qy) ^ 2) end
+            end
+        end
+        -- The library cannot tell: the game's own figures (nothing on another continent)
+        local pos = C_Map.GetPlayerMapPosition(map, "player")
+        local w, h
+        if C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
+        if not pos or not w or ns.IsSecret(w) then return nil end
+        local u, v = pos:GetXY()
+        if not u or ns.IsSecret(u) then return nil end
+        return math.sqrt(((u - x) * w) ^ 2 + ((v - y) * h) ^ 2)
+    end
+    local function Look()
+        local wp = C_Map.GetUserWaypoint()
+        local pos = wp and wp.position
+        if not pos then key = nil return end
+        local x, y
+        if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+        if not x or ns.IsSecret(x) or ns.IsSecret(wp.uiMapID) then return end
+        local k = ("%d:%.4f:%.4f"):format(wp.uiMapID, x, y)
+        if k ~= key then key, since, away = k, GetTime(), false end
+        local d = Yards(wp.uiMapID, x, y)
+        if not d then return end
+        if d > ARRIVED then away = true return end
+        if not away and GetTime() - since < HERE then return end
+        if C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint and C_SuperTrack.IsSuperTrackingUserWaypoint() then
+            C_SuperTrack.SetSuperTrackedUserWaypoint(false)
+        end
+        C_Map.ClearUserWaypoint()
+        key, ns.pin = nil, nil
+    end
+    if C_Map and C_Map.GetUserWaypoint and C_Map.ClearUserWaypoint then C_Timer.NewTicker(0.25, Look) end
 end
 
 -- Quest state helpers (work on clients with or without C_QuestLog)
@@ -562,10 +657,10 @@ local defaults = {
         tooltip = { nodes = true, mobs = true, req = true, gain = true, reagents = true },
         alerts = { newNode = true, grey = true, tool = true, trainer = true, questFish = true, sound = true, duration = 6 },
         minimap = { hide = false, lock = false, angle = 215 },
-        window = { scale = 1, alpha = 1, session = true, layout = "sidebar" },
+        window = { scale = 1, alpha = 1, session = true, layout = "sidebar", cover = "faction" },
         spawns = { enabled = true, bundled = true, recorded = true },
         guide = { priority = "balanced", ahSource = "auto", gathered = "free" },
-        leveling = { enabled = false, mode = "fast", auto = false, party = true, escort = true, map = true, minimap = true, panel = true, arrow = true, lock = false,
+        leveling = { enabled = false, mode = "fast", auto = false, party = true, escort = true, map = true, minimap = true, panel = true, arrow = true, arrowFree = true, arrowScale = 1, avoid = true, autoAccept = true, autoTurnin = true, confirmSkip = true, hideGame = false, hideAddons = false, trackers = {}, lock = false,
             hearth = true, groupQuests = false, next = 3, scale = 1, alpha = 0.92, width = 290,
             harvest = true, detour = 0.15, dungeonPos = true, dungeonMap = true, dungeonFollow = true, dungeonZoom = 1 },
     },

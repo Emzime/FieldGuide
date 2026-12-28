@@ -75,10 +75,18 @@ local function build()
                     layout = {
                         type = "select", order = 0, width = "double", name = L["Window theme"], desc = desc("window_layout"),
 
-                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"], blizzard = L["Blizzard windows"] },
-                        sorting = { "sidebar", "sidebar2", "classic", "blizzard" },
+                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"], blizzard = L["Blizzard windows"], book = L["Open book"] },
+                        sorting = { "sidebar", "sidebar2", "classic", "blizzard", "book" },
                         get = function() return ns.Layout() end,
                         set = function(_, v) ns.SetLayout(v) end,
+                    },
+                    cover = {
+                        type = "select", order = 0.5, width = "double", name = L["Cover of the book"], desc = desc("window_cover"),
+                        values = { faction = L["Colour of your faction"], blue = L["Blue (Alliance)"], red = L["Dark red (Horde)"] },
+                        sorting = { "faction", "blue", "red" },
+                        disabled = function() return not ns.Book() end,
+                        get = function() return ns.db.profile.window.cover or "faction" end,
+                        set = function(_, v) ns.SetCover(v) end,
                     },
                     scale = {
                         type = "range", order = 1, name = L["Scale"], desc = desc("window_scale"), min = 0.5, max = 1.5, step = 0.05, isPercent = true,
@@ -155,10 +163,20 @@ local function build()
                         set = function(_, v) ns.db.profile.leveling.mode = v refreshAll() end,
                     },
                     auto = toggle("leveling", "auto", L["Start with the game"], 1),
+                    autoAccept = toggle("leveling", "autoAccept", L["Take the quests of the guide by itself"], 1.2),
+                    autoTurnin = toggle("leveling", "autoTurnin", L["Hand in the finished quests by itself"], 1.4),
+                    confirmSkip = toggle("leveling", "confirmSkip", L["Ask before skipping a step"], 1.6),
                     panel = toggle("leveling", "panel", L["Show the tracking panel"], 2),
                     arrow = toggle("leveling", "arrow", L["Show the direction arrow"], 3),
+                    arrowFree = toggle("leveling", "arrowFree", L["Arrow apart from the panel"], 3.2),
+                    arrowScale = {
+                        type = "range", order = 10.5, name = L["Arrow size"], desc = desc("leveling_arrowScale"), min = 0.5, max = 2.5, step = 0.05, isPercent = true,
+                        get = function() return ns.db.profile.leveling.arrowScale end,
+                        set = function(_, v) ns.db.profile.leveling.arrowScale = v refreshAll() end,
+                    },
                     map = toggle("leveling", "map", L["Draw the way on the world map"], 4),
                     minimap = toggle("leveling", "minimap", L["Draw the way on the minimap"], 5),
+                    avoid = toggle("leveling", "avoid", L["Go around the enemies"], 5.5),
                     hearth = toggle("leveling", "hearth", L["Suggest the hearthstone"], 6),
                     groupQuests = toggle("leveling", "groupQuests", L["Include group quests"], 7),
                     harvest = toggle("leveling", "harvest", L["Harvest on the way"], 7.2),
@@ -187,6 +205,21 @@ local function build()
                     },
                 },
             },
+            levelingTrackers = {
+                type = "group", inline = true, order = 4.85, name = L["Other quest trackers"],
+                args = {
+                    hideGame = toggle("leveling", "hideGame", L["Hide the game's quest tracker"], 1),
+                    hideAddons = toggle("leveling", "hideAddons", L["Hide the quest trackers of the addons"], 2),
+                    pick = {
+                        type = "execute", order = 3, name = L["Point at a tracker to hide"], desc = desc("leveling_pick"),
+                        func = function() if ns.Leveling.module then ns.Leveling.module.Trackers.Pick() end end,
+                    },
+                    clear = {
+                        type = "execute", order = 4, name = L["Forget the trackers pointed at"], desc = desc("leveling_clear"),
+                        func = function() if ns.Leveling.module then ns.Leveling.module.Trackers.Clear() end end,
+                    },
+                },
+            },
             levelingParty = {
                 type = "group", inline = true, order = 4.9, name = L["In a group"],
                 args = {
@@ -211,7 +244,7 @@ local function build()
             },
         },
     }
-    for _, group in ipairs({ t.args.leveling, t.args.levelingParty }) do
+    for _, group in ipairs({ t.args.leveling, t.args.levelingTrackers, t.args.levelingParty }) do
         for key, opt in pairs(group.args) do
             if key ~= "enabled" then opt.disabled = function() return not ns.Leveling:Wanted() end end
         end

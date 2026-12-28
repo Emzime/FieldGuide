@@ -2,7 +2,7 @@
 local ns = select(2, ...).Leveling.module
 local core, L = ns.core, ns.L
 local Dungeon, Locate, Draw, State = ns.Dungeon, ns.Locate, ns.Draw, ns.State
-local UI, P = core.UI, core.PAL
+local UI, P = core.BUI, core.BPAL
 local floor, max, min = math.floor, math.max, math.min
 
 local Plan = {}
@@ -48,7 +48,7 @@ local function Create()
     end)
     local p = ns.Opt().dungeonPoint
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("LEFT", UIParent, "LEFT", 40, 60) end
-    f.title = UI.Text(f, 13, core.ACCENT)
+    f.title = UI.Text(f, 13, core.BACCENT)
     f.title:SetPoint("TOPLEFT", 10, -9)
     f.title:SetPoint("TOPRIGHT", -106, -9)
     local close = Button("x", L["Close"], function() f.closed = true f:Hide() end)
@@ -154,7 +154,7 @@ function Plan.Draw()
     f.id = d.id
     Fit(d)
     f.k = f.fit * ns.Opt().dungeonZoom
-    local tone = P.border
+    local tone = core.Book() and P.sel or P.border
     for i, p in ipairs(d.floor) do
         local t = f.rooms[i]
         if not t then t = Dot(f.sheet, "BACKGROUND") f.rooms[i] = t end
@@ -216,7 +216,7 @@ function Plan.Move()
         for i = 1, #p - 3, 2 do
             local ax, ay = At(p[i], p[i + 1])
             local bx, by = At(p[i + 2], p[i + 3])
-            f.path.Add(ax, ay, bx, by, core.ACCENT, 3, 1)
+            f.path.Add(ax, ay, bx, by, core.BACCENT, 3, 1)
         end
     end
     f.path.Finish()

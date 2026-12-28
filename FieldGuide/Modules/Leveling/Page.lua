@@ -19,7 +19,6 @@ local function Card(parent, title)
     c.head:SetText(title)
     c.body = UI.Text(c, 13)
     c.body:SetPoint("TOPLEFT", 10, -28)
-    c.body:SetPoint("TOPRIGHT", -10, -28)
     c.body:SetWordWrap(true)
     c.body:SetSpacing(4)
     return c
@@ -54,7 +53,6 @@ local function Styles(c)
     end
     card.body:ClearAllPoints()
     card.body:SetPoint("TOPLEFT", 10, -66)
-    card.body:SetPoint("TOPRIGHT", -10, -66)
     return card
 end
 
@@ -70,6 +68,11 @@ local function Row(i)
     r.num = UI.Text(r, 13, P.dim, "CENTER")
     r.num:SetPoint("LEFT", 6, 0)
     r.num:SetWidth(20)
+    if core.Book() then
+        r.mark = r:CreateTexture(nil, "ARTWORK")
+        r.mark:SetSize(26, 26)
+        r.mark:SetPoint("LEFT", 2, 0)
+    end
     r.title = UI.Text(r, 13)
     r.title:SetPoint("TOPLEFT", 34, -4)
     r.title:SetPoint("TOPRIGHT", -190, -4)
@@ -103,6 +106,12 @@ local function Create(parent)
     view.scroll = UI.ScrollArea(view)
     view.scroll:SetPoint("TOPLEFT", PAD, -PAD)
     view.scroll:SetPoint("BOTTOMRIGHT", -4, PAD)
+    -- Follows the window while it is being resized (one pass per frame)
+    view:SetScript("OnSizeChanged", function(self)
+        if self.soon then return end
+        self.soon = true
+        C_Timer.After(0, function() self.soon = nil if self == view then Page.Update() end end)
+    end)
     local c = view.scroll.child
     view.start = UI.Box(c, "input", "Button")
     view.start:SetHeight(30)
@@ -113,10 +122,28 @@ local function Create(parent)
     core.GameButton(view.start)
     view.start:SetScript("OnClick", function() core.Leveling:Toggle() Page.Update() end)
     view.note = UI.Text(c, 12, P.muted)
-    view.note:SetPoint("LEFT", view.start, "RIGHT", 12, 0)
-    view.note:SetPoint("RIGHT", c, "RIGHT", -16, 0)
+    view.note:SetWordWrap(true)
     view.style = Styles(c)
     view.pace = Card(c, L["Pace"])
+    if core.Book() then     -- XP of the level: violet bar in a gold frame
+        local b = UI.Box(view.pace, "input")
+        b:SetPoint("TOPLEFT", 10, -28)
+        b:SetPoint("TOPRIGHT", -10, -28)
+        b:SetHeight(14)
+        b:SetBackdropColor(0.10, 0.06, 0.15, 1)
+        b.fill = b:CreateTexture(nil, "ARTWORK")
+        b.fill:SetPoint("TOPLEFT", 1, -1)
+        b.fill:SetPoint("BOTTOMLEFT", 1, 1)
+        b.fill:SetColorTexture(0.55, 0.22, 0.85, 1)
+        b.lines = {}
+        for i = 1, 9 do
+            b.lines[i] = b:CreateTexture(nil, "OVERLAY")
+            b.lines[i]:SetColorTexture(0.17, 0.08, 0.02, 1)
+            b.lines[i]:SetSize(1, 12)
+        end
+        view.pace.xp = b
+        view.pace.body:SetPoint("TOPLEFT", 10, -48)
+    end
     view.party = Card(c, L["Group"])
     view.route = Card(c, L["Route ahead"])
     view.skipped = Card(c, L["Quests left out"])
@@ -129,7 +156,7 @@ local function Create(parent)
     view.back:SetPoint("BOTTOMLEFT", 10, 10)
     UI.HoverBorder(view.back)
     core.GameButton(view.back)
-    view.back:SetScript("OnClick", function() wipe(ns.Char().skipped) Guide.Replan("skip", true) Page.Update() end)
+    view.back:SetScript("OnClick", function() wipe(ns.Char().skipped) ns.Flights.Restore() Guide.Replan("skip", true) Page.Update() end)
     view.rows = {}
 end
 
@@ -154,21 +181,37 @@ function Page.Update()
     view.start:SetWidth(math.ceil(view.start.text:GetStringWidth()) + 40)
     if on then view.start:SetBackdropColor(P.input[1], P.input[2], P.input[3], 1) else view.start:SetBackdropColor(AD[1], AD[2], AD[3], 1) end
     view.note:SetText(L["The route follows your level, XP, quests, place and pace."])
+    -- Beside the button on two lines at most, otherwise under it
+    view.note:ClearAllPoints()
+    local first = 40
+    local beside = w - view.start:GetWidth() - 12
+    if beside > 120 and UI.Fit(view.note, beside) <= 30 then
+        view.note:SetPoint("LEFT", view.start, "RIGHT", 12, 0)
+    else
+        view.note:SetPoint("TOPLEFT", 0, -36)
+        first = 36 + UI.Fit(view.note, w) + 10
+    end
     for _, k in ipairs({ "pace", "party", "route", "skipped" }) do view[k]:SetShown(on and true or false) end
     -- Style: also there before the guide is started
     local st, mode = view.style, ns.Opt().mode
     st:ClearAllPoints()
-    st:SetPoint("TOPLEFT", 0, -40)
+    st:SetPoint("TOPLEFT", 0, -first)
     st:SetWidth(w)
-    local bw = floor((w - 20 - 3 * 6) / 4)
+    -- As many buttons on a line as their texts allow: 4, 2 or 1
+    local need = 0
+    for _, b in ipairs(st.tabs) do need = max(need, math.ceil(b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth() or b.text:GetStringWidth()) + 20) end
+    local cols = 4
+    while cols > 1 and floor((w - 20 - (cols - 1) * 6) / cols) < need do cols = cols / 2 end
+    local bw = floor((w - 20 - (cols - 1) * 6) / cols)
+    local under = 28 + (4 / cols) * 34 + 4
     for i, b in ipairs(st.tabs) do
         local lit = b.mode == mode
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 10 + (i - 1) * (bw + 6), -28)
+        b:SetPoint("TOPLEFT", 10 + (i - 1) % cols * (bw + 6), -28 - floor((i - 1) / cols) * 34)
         b:SetWidth(bw)
-        local bg, fg = lit and AD or P.input, lit and P.text or P.muted
+        local bg = lit and AD or P.input
         b:SetBackdropColor(bg[1], bg[2], bg[3], 1)
-        b.text:SetTextColor(fg[1], fg[2], fg[3])
+        if lit then core.LitText(b.text, P.text[1], P.text[2], P.text[3]) else core.PlainText(b.text, P.muted) end
         b:SetAlpha(Guide.chief and 0.5 or 1)
     end
     local about = L["MODE_" .. mode .. "_DESC"]
@@ -178,9 +221,11 @@ function Page.Update()
     local total = L["Levels 1 to 60: about %s of play"]:format(Hours(all))
     if left > 0 then total = total .. ".  " .. L["From here: about %s (rough estimate)"]:format(Hours(left)) end
     st.body:SetText(HEX.muted .. about .. "|r\n" .. total)
-    local top = 66 + math.ceil(st.body:GetStringHeight()) + 12
+    st.body:ClearAllPoints()
+    st.body:SetPoint("TOPLEFT", 10, -under)
+    local top = under + UI.Fit(st.body, w - 20) + 12
     st:SetHeight(top)
-    top = 40 + top + GAP
+    top = first + top + GAP
     if not on then c:SetHeight(top) view.scroll:UpdateThumb() return end
 
     -- Pace and party side by side, or one under the other in a narrow window
@@ -205,7 +250,14 @@ function Page.Update()
     for i, k in ipairs({ "pace", "party" }) do
         view[k]:SetWidth(cw)
         view[k]:ClearAllPoints()
-        h[i] = 28 + math.ceil(view[k].body:GetStringHeight()) + 12
+        h[i] = 28 + UI.Fit(view[k].body, cw - 20) + 12
+    end
+    local xp = view.pace.xp
+    if xp then
+        h[1] = h[1] + 20
+        local share = State.xpMax > 0 and State.level < Quests.MAX_LEVEL and State.xp / State.xpMax or 1
+        xp.fill:SetWidth(max(0.01, (cw - 22) * share))
+        for i, l in ipairs(xp.lines) do l:SetPoint("LEFT", (cw - 20) * i / 10, 0) end
     end
     if two then h[1] = max(h[1], h[2]) h[2] = h[1] end
     view.pace:SetPoint("TOPLEFT", 0, -y)
@@ -218,6 +270,8 @@ function Page.Update()
     view.route:ClearAllPoints()
     view.route:SetPoint("TOPLEFT", 0, -y)
     view.route:SetWidth(w)
+    view.route.head:SetText((Guide.Heading()))
+    view.route.body:SetWidth(w - 20)
     local plan, n, ry = Guide.plan, 0, 28
     view.route.body:SetText((not plan or not Guide.Step()) and HEX.muted .. (State.level >= Quests.MAX_LEVEL and L["Level 60 reached"] or L["Computing the route..."]) .. "|r" or "")
     if plan then
@@ -229,7 +283,8 @@ function Page.Update()
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 4, -ry)
             r:SetPoint("TOPRIGHT", -4, -ry)
-            r.num:SetText(n)
+            r.num:SetText(r.mark and "" or n)
+            if r.mark then core.SetMark(r.mark, st.kind) end
             local col = n == 1 and core.ACCENT or P.dim
             r.num:SetTextColor(col[1], col[2], col[3])
             r.title:SetText(core.Hex(Draw.KIND[st.kind]) .. Panel.KindLabel(st) .. core.COLON .. "|r" .. Guide.Title(st))
@@ -255,7 +310,7 @@ function Page.Update()
         view.skipped:SetPoint("TOPLEFT", 0, -y)
         view.skipped:SetWidth(w)
         view.skipped.body:SetText(HEX.muted .. table.concat(names, ", ") .. "|r")
-        local sh = 28 + math.ceil(view.skipped.body:GetStringHeight()) + 46
+        local sh = 28 + UI.Fit(view.skipped.body, w - 20) + 46
         view.skipped:SetHeight(sh)
         y = y + sh + GAP
     end

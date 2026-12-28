@@ -60,7 +60,7 @@ local function RecipeID(form)
 end
 
 local function Say(text)
-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(ns.HEX.accent .. "FieldGuide|r  " .. text) end
+    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(ns.BHEX.accent .. "FieldGuide|r  " .. text) end
 end
 
 -- Object the recipe must be made next to: map pin on the nearest known one, else the recipe of the item placing it
@@ -100,10 +100,10 @@ local function FocusButton(form)
         if mapID then
             GameTooltip:AddLine(ns.ZoneName(mapID) .. (" (%.1f, %.1f)"):format(x, y), 0.7, 0.7, 0.7)
             if n > 1 then GameTooltip:AddLine(L["%d known places"]:format(n), 0.7, 0.7, 0.7) end
-            GameTooltip:AddLine(L["Click to place a map pin."], ns.ACCENT[1], ns.ACCENT[2], ns.ACCENT[3])
+            GameTooltip:AddLine(L["Click to place a map pin."], ns.BACCENT[1], ns.BACCENT[2], ns.BACCENT[3])
         elseif ns.Crafts.FocusEntry(f) then
             GameTooltip:AddLine(L["Object you can place yourself"], 0.7, 0.7, 0.7)
-            GameTooltip:AddLine(L["Click: open in FieldGuide"], ns.ACCENT[1], ns.ACCENT[2], ns.ACCENT[3])
+            GameTooltip:AddLine(L["Click: open in FieldGuide"], ns.BACCENT[1], ns.BACCENT[2], ns.BACCENT[3])
         else
             GameTooltip:AddLine(L["No known place yet."], 0.7, 0.7, 0.7)
         end
@@ -150,7 +150,7 @@ end
 local function AddHint(tip)
     local owner = tip:GetOwner()
     if not (owner and hooked[owner] and owner:IsVisible()) then return end
-    tip:AddLine(L["Click: open in FieldGuide"], ns.ACCENT[1], ns.ACCENT[2], ns.ACCENT[3])
+    tip:AddLine(L["Click: open in FieldGuide"], ns.BACCENT[1], ns.BACCENT[2], ns.BACCENT[3])
     tip:Show()
 end
 

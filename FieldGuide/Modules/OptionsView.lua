@@ -19,7 +19,7 @@ local PAGES = {
     { key = "map", label = "Map", groups = { "minimap", "spawns" } },
     { key = "window", label = "Window", groups = { "window", "resetGroup" } },
     { key = "guide", label = "Levelling guide", groups = { "guide" } },
-    { key = "leveling", label = "Character levelling", groups = { "leveling", "levelingParty" } },
+    { key = "leveling", label = "Character levelling", groups = { "leveling", "levelingTrackers", "levelingParty" } },
 }
 
 ---------------------------------------------------------------------------
@@ -33,6 +33,7 @@ end
 
 local function Text(parent, size, color, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
+    ns.InkText(fs)
     fs:SetFont(ns.Font(), size, "")
     local c = color or P.text
     fs:SetTextColor(c[1], c[2], c[3])
@@ -431,6 +432,21 @@ function View:Create(parent)
     end
     bar:SetWidth(x)
     self.bar = bar
+    -- On several lines when the page is too narrow for all of them
+    function bar:Flow()
+        local max = f:GetWidth() - 2 * PAD
+        if max < 50 then return end
+        local x, y, wide = 2, 3, 0
+        for _, page in ipairs(PAGES) do
+            local b = self.buttons[page.key]
+            if x > 2 and x + b:GetWidth() + 2 > max then x, y = 2, y + 28 end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", x, -y)
+            x = x + b:GetWidth() + 2
+            wide = math.max(wide, x)
+        end
+        self:SetSize(wide, y + 29)
+    end
 
     -- Scrolled page area (mouse wheel, thin bar on the right)
     local sf = CreateFrame("ScrollFrame", nil, f)
@@ -471,6 +487,7 @@ end
 -- Boxes of the page in rows: as many as fit side by side at their natural width (every label in full); the
 -- space left in a row is shared in proportion to those widths, and the boxes of a row take the same height
 function View:Layout()
+    self.bar:Flow()
     local page = self.current and self.pages[self.current]
     if not page then return end
     local width = self.child:GetWidth()
@@ -517,10 +534,10 @@ function View:ShowPage(key)
     for k, b in pairs(self.bar.buttons) do
         if k == key then
             b:SetBackdropColor(AD[1], AD[2], AD[3], 1)
-            b.text:SetTextColor(1, 1, 1)
+            ns.LitText(b.text, 1, 1, 1)
         else
             b:SetBackdropColor(0, 0, 0, 0)
-            b.text:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
+            ns.PlainText(b.text, P.muted)
         end
     end
     for k, page in pairs(self.pages) do page.frame:SetShown(k == key) end

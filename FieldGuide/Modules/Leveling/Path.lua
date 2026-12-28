@@ -8,8 +8,10 @@ local Path = {}
 ns.Path = Path
 
 local CELL = ns.CELL
--- Cost of a yard by kind of ground: road, normal, slope, indoors, steep, water
-local COST = { [0] = 0.8, 1, 1.3, 1.8, 2.8, 3.2 }
+-- Cost of a yard by kind of ground: road, normal, slope, indoors, steep, water. A road is taken as long as it is not twice
+-- as long as the way through the fields: nothing stands on it, and creatures keep away from it
+local COST = { [0] = 0.6, 1.25, 1.7, 1.8, 3.2, 3.6 }
+local TIGHT = 1.35       -- ground with trees, rocks or the foot of a cliff on it
 local HOSTILE = 8        -- a town of the other faction: only when there is no other way
 local GREED = 1.12       -- weight of the straight distance: faster search, paths a few percent longer at most
 
@@ -48,7 +50,11 @@ local function Block(m, bk)
     return b
 end
 
--- Bytes of a floor of a cell: links (2), offset, ground + 1, height
+-- A floor of a cell: links (2), offset, ground + 1, height, true when things stand in the way
+local function Split(a, b, o, g, h)
+    if g > 8 then return a, b, o, g - 8, h, true end
+    return a, b, o, g, h
+end
 local function Floor(m, I, J, layer)
     if I < 0 or J < 0 or J >= m.w * 32 then return nil end
     local bk = floor(I / 32) * m.w + floor(J / 32)
@@ -59,12 +65,12 @@ local function Floor(m, I, J, layer)
     if layer == 1 then
         local g = byte(b, 3073 + c)
         if g == 0 then return nil end
-        return byte(b, 1 + c), byte(b, 1025 + c), byte(b, 2049 + c), g, byte(b, 4097 + c)
+        return Split(byte(b, 1 + c), byte(b, 1025 + c), byte(b, 2049 + c), g, byte(b, 4097 + c))
     end
     local ex = m.extra[bk]
     local p = ex and ex[c * 8 + layer]
     if not p then return nil end
-    return byte(b, p, p + 4)
+    return Split(byte(b, p, p + 4))
 end
 
 local function Key(m, I, J, l) return (I * m.w * 32 + J) * 8 + l end
@@ -116,15 +122,110 @@ local function Around(m, x, y, z, reach)
 end
 
 ------------------------------------------------------------------------
+-- Creatures that attack on sight
+------------------------------------------------------------------------
+-- A yard walked within reach of a creature costs more: crossing the ground of one of the player's level is worth a detour of
+-- about 120 yards, the time of a fight. Creatures add up, so a camp is walked around, and entered by its thin side when the
+-- way ends in it. The reach is the game's own: 20 yards at the same level, one more or less for each level between them.
+local FIGHT = 2.5        -- added to the cost of a yard at the player's level
+local CROWD = 14         -- highest addition
+local ROAM = 4           -- yards they walk around their place
+
+local function Foes(m, map, level, side)
+    local F = m.foes
+    if not F then
+        F = { at = {} }
+        m.foes = F
+        local text = ns.FOES and ns.FOES[map]
+        local b = text and ns.Unpack(text)
+        F.raw = b
+        local p = 1
+        while b and p < #b do
+            local k1, k2, n1, n2 = byte(b, p, p + 3)
+            local n = n1 * 256 + n2
+            F.at[k1 * 256 + k2] = { p + 4, n }
+            p = p + 4 + n * 4
+        end
+    end
+    if F.level ~= level or F.side ~= side then F.level, F.side, F.cost, F.set, F.ready = level, side, {}, {}, {} end
+    return F
+end
+
+-- Adds the creatures of a block to the cells around them. In one go: a search given up half way must not leave half a block
+local function Stamp(m, F, bk)
+    F.set[bk] = true
+    local at = F.at[bk]
+    if not at then return end
+    local cost, w = F.cost, m.w
+    local I0, J0 = floor(bk / w) * 32, bk % w * 32
+    for p = at[1], at[1] + at[2] * 4 - 4, 4 do
+        local c1, c2, lv, z = byte(F.raw, p, p + 3)
+        local c = c1 * 256 + c2
+        local sides = floor(c / 2048)
+        if sides == 3 or sides == F.side then
+            local gap = lv - F.level
+            local reach = max(5, min(45, 20 + gap)) + ROAM
+            local add = FIGHT * (gap >= 3 and 1.6 or gap <= -8 and 0.4 or 1) * (floor(c / 1024) % 2 == 1 and 2.5 or 1)
+            c = c % 1024
+            local ci, cj = I0 + floor(c / 32), J0 + c % 32
+            local n = math.ceil(reach / CELL)
+            for a = -n, n do
+                for b = -n, n do
+                    local d = sqrt(a * a + b * b) * CELL
+                    if d <= reach then
+                        local v = add * (d <= reach * 0.6 and 1 or 0.6)
+                        for l = 1, 7 do
+                            local e, _, _, _, h = Floor(m, ci + a, cj + b, l)
+                            if e and (z == 0 or abs(h - z) <= 3) then
+                                local k = Key(m, ci + a, cj + b, l)
+                                cost[k] = min(CROWD, (cost[k] or 0) + v)
+                            end
+                            if not e and l > 1 then break end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Added cost of a yard on a floor of a cell
+local function Danger(m, F, I, J, k)
+    local bk = floor(I / 32) * m.w + floor(J / 32)
+    if not F.ready[bk] then
+        F.ready[bk] = true
+        for a = -1, 1 do
+            for b = -1, 1 do
+                local n = bk + a * m.w + b
+                if not F.set[n] then Stamp(m, F, n) end
+            end
+        end
+    end
+    return F.cost[k] or 0
+end
+
+------------------------------------------------------------------------
 -- Search
 ------------------------------------------------------------------------
 -- hostile: bit of the towns to keep away from (64 Alliance, 128 Horde). tick(): called often, may yield.
 -- bonus: { [cell of Path.CellKey] = share of the cost } for cells worth passing by (herbs, ores)
-function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus)
+-- The end is the floor of the cell where the goal stands. The cells next to it only serve when nothing leads there (somebody
+-- behind a counter, a floor left out of the map), and they count for a walk of 400 yards more: the goal may be behind a wall seen from them.
+local ASIDE = 400
+function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus, z2)
     local m = LoadMap(map)
     if not m then return nil end
+    local S = ns.State
+    local F = ns.Opt().avoid ~= false and S and S.level and Foes(m, map, S.level, S.side) or nil
     local goals, goalN = {}, 0
-    for _, g in ipairs(Around(m, x2, y2, nil, 6)) do goals[g[1]], goalN = g[2], goalN + 1 end
+    z2 = z2 or ns.HEIGHTS and ns.HEIGHTS[map] and ns.HEIGHTS[map][floor(x2 + 0.5) * 65536 + floor(y2 + 0.5)]
+    local I2, J2 = CellOf(m, x2, y2)
+    for _, g in ipairs(Around(m, x2, y2, z2, 6)) do
+        local I, J, l = Unkey(m, g[1])
+        local _, _, _, _, h = Floor(m, I, J, l)
+        local right = I == I2 and J == J2 and (not z2 or abs(h * 8 - 300 - z2) < 7)
+        goals[g[1]], goalN = g[2] + (right and 0 or ASIDE + g[2] * 5), goalN + 1
+    end
     if goalN == 0 then return nil end
     local G, from, shut = {}, {}, {}
     local hk, hf, hn = {}, {}, 0        -- heap: keys, scores
@@ -158,7 +259,7 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus)
         end
         return k
     end
-    local H = 0.8 * GREED
+    local H = COST[0] * GREED
     for _, s in ipairs(Around(m, x1, y1, z1, 5)) do
         local g = s[2] * 1.5
         if g < (G[s[1]] or huge) then
@@ -169,29 +270,33 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus)
     local lo = hostile == 64 and 1 or 2
     local cx, cy, ck, cg
     local function Relax(I, J, l)
-        local e, _, off, g = Floor(m, I, J, l)
+        local e, _, off, g, _, tight = Floor(m, I, J, l)
         if not e then return end
         local k = Key(m, I, J, l)
         if shut[k] then return end
         local x, y = Pos(m, I, J, off)
         local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
         local c = COST[g - 1] or 1
+        if tight then c = c * TIGHT end
         if hostile and floor(e / 64) % 4 ~= 0 and (floor(e / 64) == lo or floor(e / 64) == 3) then c = c * HOSTILE end
         if bonus then c = c * (bonus[I * 65536 + J] or 1) end
+        if F then c = c + Danger(m, F, I, J, k) end
         local v = cg + d * c
         if v < (G[k] or huge) then
             G[k], from[k] = v, ck
             Push(k, v + H * sqrt((x - x2) ^ 2 + (y - y2) ^ 2))
         end
     end
-    local steps, last = 0, nil
+    local steps, last, stop, best = 0, nil, nil, huge
     while hn > 0 do
+        -- Nothing left can beat the end found so far
+        if hf[1] >= best then last = stop break end
         ck = Pop()
         if not shut[ck] then
             shut[ck] = true
             steps = steps + 1
             if steps % 60 == 0 and tick then tick() end
-            if goals[ck] then last = ck break end
+            if goals[ck] and G[ck] + goals[ck] < best then stop, best = ck, G[ck] + goals[ck] end
             local I, J, l = Unkey(m, ck)
             local a, b, off = Floor(m, I, J, l)
             cg = G[ck]
@@ -231,6 +336,7 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus)
             end
         end
     end
+    last = last or stop
     if not last then return nil, steps end
     local keys = {}
     while last do
@@ -239,13 +345,13 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus)
     end
     local n = #keys
     for i = 1, floor(n / 2) do keys[i], keys[n + 1 - i] = keys[n + 1 - i], keys[i] end
-    return Path.Smooth(m, keys, x1, y1, x2, y2, tick), steps
+    return Path.Smooth(m, keys, x1, y1, x2, y2, tick, F), steps
 end
 
 ------------------------------------------------------------------------
 -- Smoothing: straight lines wherever the ground lets the player walk straight
 ------------------------------------------------------------------------
-local function Straight(m, I, J, l, I2, J2, l2, worst)
+local function Straight(m, I, J, l, I2, J2, l2, worst, F, foe, rough)
     local di, dj = I2 - I, J2 - J
     local n = max(abs(di), abs(dj)) * 2
     local x, y = I + 0.5, J + 0.5
@@ -263,40 +369,52 @@ local function Straight(m, I, J, l, I2, J2, l2, worst)
                 J = nj > J and J + 1 or J - 1
             end
             if l == 0 then return false end
-            local e, _, _, g = Floor(m, I, J, l)
-            if not e or g > worst or e >= 64 and worst < 9 and g > worst then return false end
+            local e, _, _, g, _, tight = Floor(m, I, J, l)
+            -- No short cut through trees and rocks
+            if tight and not rough then return false end
+            if not e or g > worst then return false end
+            -- Not nearer to the enemies than the way it replaces
+            if F and Danger(m, F, I, J, Key(m, I, J, l)) > foe + 0.1 then return false end
         end
     end
     return l == l2
 end
 
-function Path.Smooth(m, keys, x1, y1, x2, y2, tick)
+function Path.Smooth(m, keys, x1, y1, x2, y2, tick, F)
     local pts = { x1, y1 }
     local n, i = #keys, 1
     local cells = {}
     for k = 1, n do
         local I, J, l = Unkey(m, keys[k])
-        local _, _, off, g = Floor(m, I, J, l)
-        cells[k] = { I, J, l, g, off }
+        local _, _, off, g, _, tight = Floor(m, I, J, l)
+        cells[k] = { I, J, l, g, off, F and Danger(m, F, I, J, keys[k]) or 0, tight }
     end
     while i <= n do
         local c = cells[i]
         local x, y = Pos(m, c[1], c[2], c[5])
         if i > 1 or n == 1 then pts[#pts + 1], pts[#pts + 2] = x, y end
         if i == n then break end
-        local to, worst = i + 1, max(c[4], cells[i + 1][4])
+        local to, worst, foe = i + 1, max(c[4], cells[i + 1][4]), max(c[6], cells[i + 1][6])
         for k = i + 2, min(n, i + 14) do
-            worst = max(worst, cells[k][4])
+            worst, foe = max(worst, cells[k][4]), max(foe, cells[k][6])
             local d = cells[k]
             -- A road is followed as it is: no short cut through the fields next to it
             if worst > 1 and cells[k][4] == 1 and c[4] == 1 then break end
-            if not Straight(m, c[1], c[2], c[3], d[1], d[2], d[3], worst) then break end
+            if not Straight(m, c[1], c[2], c[3], d[1], d[2], d[3], worst, F, foe, false) then break end
             to = k
         end
         i = to
         if tick then tick() end
     end
     pts[#pts + 1], pts[#pts + 2] = x2, y2
+    -- No hook at the ends: the middle of the player's own cell may lie behind him
+    if #pts >= 6 and sqrt((pts[5] - x1) ^ 2 + (pts[6] - y1) ^ 2) <= sqrt((pts[5] - pts[3]) ^ 2 + (pts[6] - pts[4]) ^ 2) + 8 then
+        table.remove(pts, 3) table.remove(pts, 3)
+    end
+    local e = #pts
+    if e >= 6 and sqrt((pts[e - 5] - x2) ^ 2 + (pts[e - 4] - y2) ^ 2) <= sqrt((pts[e - 5] - pts[e - 3]) ^ 2 + (pts[e - 4] - pts[e - 2]) ^ 2) + 8 then
+        table.remove(pts, e - 2) table.remove(pts, e - 3)
+    end
     local len = 0
     for k = 3, #pts, 2 do len = len + sqrt((pts[k] - pts[k - 2]) ^ 2 + (pts[k + 1] - pts[k - 1]) ^ 2) end
     return { pts = pts, len = len }
