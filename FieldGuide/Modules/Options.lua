@@ -9,6 +9,7 @@ local function refreshAll()
     if ns.SpawnMap then ns.SpawnMap:Refresh() end
     if ns.Window.frame and ns.Window.frame:IsShown() then ns.Window:Refresh() end
     ns.Minimap:Refresh()
+    ns.Leveling:Changed()
 end
 
 -- Every option explains itself in its tooltip: the text under the key "OPT_<key>"
@@ -23,7 +24,7 @@ local function toggle(section, key, name, order)
 end
 
 local function build()
-    return {
+    local t = {
         type = "group",
         name = "FieldGuide",
         args = {
@@ -74,18 +75,10 @@ local function build()
                     layout = {
                         type = "select", order = 0, width = "double", name = L["Window theme"], desc = desc("window_layout"),
 
-                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"] },
-                        sorting = { "sidebar", "sidebar2", "classic" },
+                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"], blizzard = L["Blizzard windows"] },
+                        sorting = { "sidebar", "sidebar2", "classic", "blizzard" },
                         get = function() return ns.Layout() end,
-                        set = function(_, v)
-                            if v == ns.Layout() then return end
-                            ns.db.profile.window.layout = v
-                            -- Deferred: the options page belongs to the window that is rebuilt
-                            C_Timer.After(0, function()
-                                ns.ApplyTheme()
-                                ns.Window:Rebuild()
-                            end)
-                        end,
+                        set = function(_, v) ns.SetLayout(v) end,
                     },
                     scale = {
                         type = "range", order = 1, name = L["Scale"], desc = desc("window_scale"), min = 0.5, max = 1.5, step = 0.05, isPercent = true,
@@ -146,6 +139,61 @@ local function build()
                     },
                 },
             },
+            leveling = {
+                type = "group", inline = true, order = 4.8, name = L["Character levelling"],
+                args = {
+                    enabled = {
+                        type = "toggle", order = -1, width = "full", name = L["Use the levelling guide"], desc = desc("leveling_enabled"),
+                        get = function() return ns.Leveling:Wanted() end,
+                        set = function(_, v) ns.Leveling:Enable(v) refreshAll() end,
+                    },
+                    mode = {
+                        type = "select", order = 0, width = "double", name = L["Levelling style"], desc = desc("leveling_mode"),
+                        values = { fast = L["MODE_fast"], zone = L["MODE_zone"], quests = L["MODE_quests"], near = L["MODE_near"] },
+                        sorting = { "fast", "zone", "quests", "near" },
+                        get = function() return ns.db.profile.leveling.mode end,
+                        set = function(_, v) ns.db.profile.leveling.mode = v refreshAll() end,
+                    },
+                    auto = toggle("leveling", "auto", L["Start with the game"], 1),
+                    panel = toggle("leveling", "panel", L["Show the tracking panel"], 2),
+                    arrow = toggle("leveling", "arrow", L["Show the direction arrow"], 3),
+                    map = toggle("leveling", "map", L["Draw the way on the world map"], 4),
+                    minimap = toggle("leveling", "minimap", L["Draw the way on the minimap"], 5),
+                    hearth = toggle("leveling", "hearth", L["Suggest the hearthstone"], 6),
+                    groupQuests = toggle("leveling", "groupQuests", L["Include group quests"], 7),
+                    harvest = toggle("leveling", "harvest", L["Harvest on the way"], 7.2),
+                    detour = {
+                        type = "range", order = 8.5, name = L["Accepted detour for harvesting"], desc = desc("leveling_detour"), min = 0, max = 0.5, step = 0.05, isPercent = true,
+                        get = function() return ns.db.profile.leveling.detour end,
+                        set = function(_, v) ns.db.profile.leveling.detour = v refreshAll() end,
+                    },
+                    dungeonMap = toggle("leveling", "dungeonMap", L["Map and way inside dungeons"], 7.4),
+                    dungeonPos = toggle("leveling", "dungeonPos", L["Find your position inside dungeons"], 7.6),
+                    lock = toggle("leveling", "lock", L["Lock the panel"], 8),
+                    next = {
+                        type = "range", order = 9, name = L["Next steps shown"], desc = desc("leveling_next"), min = 0, max = 6, step = 1,
+                        get = function() return ns.db.profile.leveling.next end,
+                        set = function(_, v) ns.db.profile.leveling.next, ns.db.profile.leveling.height = v, nil refreshAll() end,
+                    },
+                    scale = {
+                        type = "range", order = 10, name = L["Panel scale"], desc = desc("leveling_scale"), min = 0.6, max = 1.6, step = 0.05, isPercent = true,
+                        get = function() return ns.db.profile.leveling.scale end,
+                        set = function(_, v) ns.db.profile.leveling.scale = v refreshAll() end,
+                    },
+                    alpha = {
+                        type = "range", order = 11, name = L["Panel opacity"], desc = desc("leveling_alpha"), min = 0, max = 1, step = 0.05, isPercent = true,
+                        get = function() return ns.db.profile.leveling.alpha end,
+                        set = function(_, v) ns.db.profile.leveling.alpha = v refreshAll() end,
+                    },
+                },
+            },
+            levelingParty = {
+                type = "group", inline = true, order = 4.9, name = L["In a group"],
+                args = {
+                    party = toggle("leveling", "party", L["Follow the same guide as the group"], 1),
+                    escort = toggle("leveling", "escort", L["Hold back escorts until everybody is ready"], 2),
+                },
+            },
             resetGroup = {
                 type = "group", inline = true, order = 5, name = L["Reset"],
                 args = {
@@ -163,6 +211,12 @@ local function build()
             },
         },
     }
+    for _, group in ipairs({ t.args.leveling, t.args.levelingParty }) do
+        for key, opt in pairs(group.args) do
+            if key ~= "enabled" then opt.disabled = function() return not ns.Leveling:Wanted() end end
+        end
+    end
+    return t
 end
 
 function Options:Init()

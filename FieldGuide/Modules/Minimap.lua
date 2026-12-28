@@ -52,8 +52,13 @@ function Minimap_:Init()
 
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     b:RegisterForDrag("LeftButton")
-    b:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then
+    b:SetScript("OnClick", function(self, button)
+        if IsControlKeyDown() and button ~= "MiddleButton" then
+            -- Levelling guide: start and stop, or the switch that gives its memory back
+            if button == "LeftButton" then ns.Leveling:Toggle() else ns.Leveling:Enable(not ns.Leveling:Wanted()) end
+            if ns.Window.frame and ns.Window.frame:IsShown() and ns.Window.pageShown then ns.Window:ShowPage(ns.Window.pageShown) end
+            if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+        elseif button == "RightButton" then
             ns.Options:Open()
         elseif button == "MiddleButton" or IsShiftKeyDown() then
             ns.SpawnMap:Toggle()
@@ -87,6 +92,11 @@ function Minimap_:Init()
             GameTooltip:AddLine(L["Middle-click or Shift-click"] .. ns.COLON .. L["hide the spawn points"]
                 .. " (" .. L["none shown"] .. ")", 0.5, 0.5, 0.5)
         end
+        local wanted = ns.Leveling:Wanted()
+        GameTooltip:AddLine("|cff40c040" .. L["Ctrl-click"] .. "|r" .. ns.COLON
+            .. (ns.Leveling:On() and L["stop the levelling guide"] or L["start the levelling guide"]), 1, 1, 1)
+        GameTooltip:AddLine("|cff40c040" .. L["Ctrl-right-click"] .. "|r" .. ns.COLON
+            .. (wanted and L["switch off the levelling guide (frees its memory)"] or L["switch on the levelling guide"]), 1, 1, 1)
         if not ns.db.profile.minimap.lock then
             GameTooltip:AddLine("|cff40c040" .. L["Drag"] .. "|r" .. ns.COLON .. L["move the icon"], 1, 1, 1)
         end

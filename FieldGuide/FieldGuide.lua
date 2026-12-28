@@ -74,7 +74,7 @@ ns.MaxCap = (TOC >= 50000 and 600) or (TOC >= 40000 and 525) or (TOC >= 30000 an
 -- Colours
 ---------------------------------------------------------------------------
 -- Window themes (from VendorFlip): "sidebar" (default) and "sidebar2" share the violet palette,
--- "classic" is the flat ElvUI look in orange. Tables are filled in place by ns.ApplyTheme,
+-- "classic" is the flat ElvUI look in orange, "blizzard" the look of the game's own windows. Tables are filled in place by ns.ApplyTheme,
 -- so modules may keep references to them.
 ns.ACCENT, ns.ACCENT_DARK, ns.PAL, ns.HEX = {}, {}, {}, {}
 local PALETTES = {
@@ -92,9 +92,17 @@ local PALETTES = {
         border = { 0, 0, 0 }, hover = { 0.200, 0.200, 0.200 }, sel = { 0.227, 0.165, 0.094 },
         text = { 0.902, 0.902, 0.902 }, muted = { 0.604, 0.604, 0.604 }, dim = { 0.478, 0.478, 0.478 },
     },
+    -- The game's own windows: stone background, metal and gold borders, gold titles, red buttons
+    gold = {
+        accent = { 1.000, 0.820, 0.000 }, accentDark = { 0.480, 0.060, 0.040 }, light = { 1.000, 0.900, 0.450 },
+        win = { 0.110, 0.095, 0.080 }, header = { 0.070, 0.060, 0.050 }, strip = { 0.090, 0.078, 0.065 },
+        card = { 0.095, 0.082, 0.068 }, box = { 0.130, 0.112, 0.092 }, input = { 0.040, 0.035, 0.030 },
+        border = { 0.470, 0.415, 0.320 }, hover = { 0.230, 0.190, 0.110 }, sel = { 0.330, 0.240, 0.050 },
+        text = { 1.000, 1.000, 1.000 }, muted = { 0.800, 0.740, 0.620 }, dim = { 0.620, 0.570, 0.480 },
+    },
 }
-ns.LAYOUTS = { "sidebar", "sidebar2", "classic" }
-local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange" }
+ns.LAYOUTS = { "sidebar", "sidebar2", "classic", "blizzard" }
+local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange", blizzard = "gold" }
 
 local function Hex(c)
     return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
@@ -104,6 +112,21 @@ ns.Hex = Hex
 function ns.Layout()
     local l = ns.db and ns.db.profile.window.layout
     return LAYOUT_PALETTE[l or ""] and l or "sidebar"
+end
+
+function ns.LayoutName(key)
+    return ns.L[({ sidebar = "Sidebar", sidebar2 = "Two sidebars", classic = "Classic", blizzard = "Blizzard windows" })[key]]
+end
+
+-- Another look, applied at once
+function ns.SetLayout(key)
+    if key == ns.Layout() or not LAYOUT_PALETTE[key] then return end
+    ns.db.profile.window.layout = key
+    -- Deferred: the button clicked belongs to the window that is built again
+    C_Timer.After(0, function()
+        ns.ApplyTheme()
+        ns.Window:Rebuild()
+    end)
 end
 
 function ns.ApplyTheme()
@@ -116,6 +139,149 @@ function ns.ApplyTheme()
     end
     for i = 1, 3 do ns.ACCENT[i], ns.ACCENT_DARK[i] = pal.accent[i], pal.accentDark[i] end
     for _, k in ipairs({ "accent", "light", "text", "muted", "dim" }) do ns.HEX[k] = Hex(pal[k]) end
+end
+-- Flat box in the modern themes; in the Blizzard theme, the game's tooltip border on boxes large enough to carry it
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
+local GAME = { bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
+function ns.Blizzard() return ns.Layout() == "blizzard" end
+function ns.Backdrop(f, key, alpha)
+    local c, b = ns.PAL[key] or ns.PAL.win, ns.PAL.border
+    f:SetBackdrop(FLAT)
+    f:SetBackdropColor(c[1], c[2], c[3], alpha or 1)
+    f:SetBackdropBorderColor(b[1], b[2], b[3], 1)
+    if not ns.Blizzard() then return end
+    local large
+    local function Fit(self)
+        if self.flat then return end    -- drawn by the game's own art
+        local w, h = self:GetSize()
+        local now = (w or 0) >= 22 and (h or 0) >= 22
+        if now == large then return end
+        large = now
+        local r, g, bl, a = self:GetBackdropColor()
+        local r2, g2, b2, a2 = self:GetBackdropBorderColor()
+        self:SetBackdrop(now and GAME or FLAT)
+        self:SetBackdropColor(r or c[1], g or c[2], bl or c[3], a or 1)
+        self:SetBackdropBorderColor(r2 or b[1], g2 or b[2], b2 or b[3], a2 or 1)
+    end
+    f:HookScript("OnSizeChanged", Fit)
+    Fit(f)
+end
+
+-- The game's own window around a frame (Blizzard theme only): the client's templates, so the metal, the title bar,
+-- the round portrait and the red cross are exactly those of the character window.
+-- opt = { portrait = texture or nil, close = function }
+local LEVELS = { NineSlice = 500, PortraitContainer = 400, TitleContainer = 510, CloseButton = 511 }
+function ns.GameFrame(f, title, opt)
+    if not ns.Blizzard() then return end
+    opt = opt or {}
+    local ok, skin = pcall(CreateFrame, "Frame", nil, f, opt.portrait and "PortraitFrameTemplate" or "DefaultPanelTemplate")
+    if not ok or not skin or type(skin.NineSlice) ~= "table" then
+        -- Client without these templates: border of the game's dialogs
+        if ok and skin then skin:Hide() end
+        skin = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate")
+        skin:SetPoint("TOPLEFT", -10, 10)
+        skin:SetPoint("BOTTOMRIGHT", 10, -10)
+        skin:SetFrameLevel(f:GetFrameLevel())
+        skin:SetBackdrop({ edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 32 })
+        return nil
+    end
+    skin:ClearAllPoints()
+    skin:SetPoint("TOPLEFT", -5, 22)
+    skin:SetPoint("BOTTOMRIGHT", 5, -5)
+    if type(skin.CloseButton) ~= "table" and opt.close then
+        local made, x = pcall(CreateFrame, "Button", nil, skin, "UIPanelCloseButtonDefaultAnchors")
+        if made then skin.CloseButton = x end
+    end
+    local base = f:GetFrameLevel()
+    skin:SetFrameLevel(base)
+    for key, level in pairs(LEVELS) do
+        if type(skin[key]) == "table" then skin[key]:SetFrameLevel(base + level) end
+    end
+    if type(skin.CloseButton) == "table" then skin.CloseButton:SetScript("OnClick", opt.close) end
+    if skin.SetTitle then skin:SetTitle(title or "") end
+    if opt.portrait and skin.SetPortraitToAsset then skin:SetPortraitToAsset(opt.portrait) end
+    -- The frame paints its own stone, darker, so that the texts stay easy to read
+    if type(skin.Bg) == "table" then skin.Bg:Hide() end
+    if type(skin.TopTileStreaks) == "table" then skin.TopTileStreaks:Hide() end
+    f:SetBackdrop(nil)
+    f.flat = true
+    -- The title bar moves the window too
+    skin:EnableMouse(true)
+    skin:RegisterForDrag("LeftButton")
+    skin:SetScript("OnDragStart", function() local h = f:GetScript("OnDragStart") if h then h(f) end end)
+    skin:SetScript("OnDragStop", function() local h = f:GetScript("OnDragStop") if h then h(f) end end)
+    if f.SetClampRectInsets then f:SetClampRectInsets(-8, 8, opt.portrait and 30 or 24, -8) end
+    -- Ground of the frame carried under the inner side of the metal
+    local ground = f.bg or f.stone
+    if ground then
+        ground:ClearAllPoints()
+        ground:SetPoint("TOPLEFT", opt.portrait and -3 or 1, 1)
+        ground:SetPoint("BOTTOMRIGHT", 3, -7)
+    end
+    f.skin = skin
+    return skin
+end
+
+-- Texture of the client's atlas, when this client has it
+local function HasAtlas(name)
+    return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+function ns.Atlas(parent, name, layer, sub)
+    if not ns.Blizzard() or not HasAtlas(name) then return nil end
+    local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+    t:SetAtlas(name)
+    return t
+end
+
+-- Inner panel of the game's windows: carved frame on a dark ground
+function ns.GamePanel(f)
+    local border = ns.Atlas(f, "common-insideframe", "BORDER")
+    if not border then return end
+    border:SetPoint("TOPLEFT", 1, -1)
+    border:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.flat = true
+    f:SetBackdrop({ bgFile = WHITE })
+    f:SetBackdropColor(0.05, 0.04, 0.03, 0.55)
+end
+
+-- Red button of the game
+function ns.GameButton(b)
+    if not ns.Blizzard() then return end
+    b.flat = true
+    b:SetBackdrop(nil)
+    local function Skin(file, layer)
+        local t = {}
+        for i, c in ipairs({ { 0, 0.09375 }, { 0.09375, 0.53125 }, { 0.53125, 0.625 } }) do
+            t[i] = b:CreateTexture(nil, layer)
+            t[i]:SetTexture("Interface\\Buttons\\UI-Panel-Button-" .. file)
+            t[i]:SetTexCoord(c[1], c[2], 0, 0.6875)
+        end
+        t[1]:SetPoint("TOPLEFT") t[1]:SetPoint("BOTTOMLEFT") t[1]:SetWidth(12)
+        t[3]:SetPoint("TOPRIGHT") t[3]:SetPoint("BOTTOMRIGHT") t[3]:SetWidth(12)
+        t[2]:SetPoint("TOPLEFT", t[1], "TOPRIGHT") t[2]:SetPoint("BOTTOMRIGHT", t[3], "BOTTOMLEFT")
+        return t
+    end
+    local up = Skin("Up", "BACKGROUND")
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetTexture("Interface\\Buttons\\UI-Panel-Button-Highlight")
+    glow:SetTexCoord(0, 0.625, 0, 0.6875)
+    glow:SetBlendMode("ADD")
+    glow:SetAllPoints()
+    b:HookScript("OnMouseDown", function() for _, t in ipairs(up) do t:SetTexture("Interface\\Buttons\\UI-Panel-Button-Down") end end)
+    b:HookScript("OnMouseUp", function() for _, t in ipairs(up) do t:SetTexture("Interface\\Buttons\\UI-Panel-Button-Up") end end)
+    if b.text then b.text:SetTextColor(1, 0.82, 0) end
+end
+
+-- Background of a window: flat colour, or the game's stone
+function ns.PaintBackground(t, alpha)
+    if ns.Blizzard() then
+        t:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+        if t.SetHorizTile then t:SetHorizTile(true) t:SetVertTile(true) end
+        t:SetVertexColor(0.55, 0.55, 0.55, alpha or 1)
+    else
+        t:SetColorTexture(ns.PAL.win[1], ns.PAL.win[2], ns.PAL.win[3], alpha or 1)
+    end
 end
 ns.ApplyTheme() -- default theme until the saved settings are loaded
 ns.BAND = {
@@ -141,8 +307,9 @@ function ns.Colorize(text, band)
     return "|c" .. ns.BAND[band][4] .. text .. "|r"
 end
 
--- Font: use ElvUI's font when available
+-- Font: use ElvUI's font when available, the game's own in the Blizzard theme
 function ns.Font()
+    if ns.Blizzard() then return STANDARD_TEXT_FONT end
     local E = _G.ElvUI and _G.ElvUI[1]
     return (E and E.media and E.media.normFont) or STANDARD_TEXT_FONT
 end
@@ -398,8 +565,12 @@ local defaults = {
         window = { scale = 1, alpha = 1, session = true, layout = "sidebar" },
         spawns = { enabled = true, bundled = true, recorded = true },
         guide = { priority = "balanced", ahSource = "auto", gathered = "free" },
+        leveling = { enabled = false, mode = "fast", auto = false, party = true, escort = true, map = true, minimap = true, panel = true, arrow = true, lock = false,
+            hearth = true, groupQuests = false, next = 3, scale = 1, alpha = 0.92, width = 290,
+            harvest = true, detour = 0.15, dungeonPos = true, dungeonMap = true, dungeonFollow = true, dungeonZoom = 1 },
     },
     global = {
+        dungeonBosses = {},  -- [instance][encounter] = { name, x, y, z }: bosses met where the data have none
         learnedZones = {},   -- [resourceKey] = { [mapID] = count }
         learnedNodes = {},   -- [locale] = { [nodeName] = resourceKey }
         learnedMobs = {},    -- [prof] = { [name] = { [mapID] = true } }
@@ -410,12 +581,20 @@ local defaults = {
     },
     char = {
         trainerWarned = {},  -- [prof .. max] = true
+        leveling = { skipped = {}, pace = 1 },   -- levelling guide: quests left out, pace against the estimates, flight points
     },
 }
 
 function FG:OnInitialize()
-    self.db = LibStub("AceDB-3.0"):New("FieldGuideDB", defaults, true)
+    -- Settings belong to each character. Up to now they were shared by the account ("Default"):
+    -- a character that used them starts with a copy of them, then goes its own way.
+    self.db = LibStub("AceDB-3.0"):New("FieldGuideDB", defaults)
     ns.db = self.db
+    if self.db:GetCurrentProfile() == "Default" then
+        self.db:SetProfile(self.db.keys.char)
+        self.db:CopyProfile("Default", true)
+    end
+    ns.Leveling:Prepare()
     ns.ApplyTheme()
     ns.InitProfNames()
     self:RegisterChatCommand("fg", "SlashCommand")
@@ -430,6 +609,7 @@ function FG:OnEnable()
     ns.Tracker:Init()
     ns.Minimap:Init()
     ns.SpawnMap:InitMapButton()
+    ns.Leveling:Init()
     ns.Options:Init()
     -- After the other addons have loaded their saved nodes
     C_Timer.After(5, function() ns.SpawnMap:ImportAddons() end)
@@ -441,10 +621,12 @@ function FG:SlashCommand(msg)
         ns.Window:Toggle()
     elseif msg == "options" or msg == "config" then
         ns.Options:Open()
+    elseif msg == "guide" or msg == "leveling" or msg == "level" then
+        ns.Leveling:Toggle()
     elseif msg == "reset" then
         ns.Tracker:ResetSession()
         self:Print(L["Session reset."])
     else
-        self:Print(L["Usage: /fg [options | reset]"])
+        self:Print(L["Usage: /fg [guide | options | reset]"])
     end
 end

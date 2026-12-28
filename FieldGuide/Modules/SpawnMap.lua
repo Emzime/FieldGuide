@@ -188,6 +188,7 @@ function SpawnMap:ImportAddons()
     end
     if added > 0 then
         self.cache = nil
+        if ns.Leveling.module then ns.Leveling.module.Harvest.Forget() end
         ns.FG:Print(L["%d nodes imported from GatherLite / GatherMate2. You can now remove these addons."]:format(added))
     end
     return added

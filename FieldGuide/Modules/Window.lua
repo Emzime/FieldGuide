@@ -9,7 +9,7 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local BD = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
 local TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 local W, H = 1000, 660
-local MIN_W, MIN_H, MAX_W, MAX_H = 620, 600, 2400, 1600
+local MIN_W, MIN_H, MAX_W, MAX_H = 620, 624, 2400, 1600
 local GAP, BAR_PAD, CARD_H, CARD_MIN = 10, 8, 88, 200
 local LIST_W, ROW_H = 270, 26
 local FONT
@@ -25,10 +25,7 @@ local state = { faction = "all", tab = "all", cont = "all", harv = false, grey =
 -- Flat box in a palette colour (ns.PAL key), with the palette border
 local function Box(parent, key, kind, alpha)
     local f = CreateFrame(kind or "Frame", nil, parent, TEMPLATE)
-    local c = P[key] or P.win
-    f:SetBackdrop(BD)
-    f:SetBackdropColor(c[1], c[2], c[3], alpha or 1)
-    f:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1)
+    ns.Backdrop(f, key, alpha)
     return f
 end
 
@@ -281,11 +278,11 @@ local function QualityColor(r)
 end
 
 -- Learning state of a recipe, shown on its required skill: known (grey), learnable now (green),
--- skill too low (red), profession not learned (white)
+-- skill too low or profession not learned (red, as for the gathering professions)
 -- With the game's colours: the colour of the craft at your skill (red = requirement not reached yet)
 local function RecipeBand(r)
     local rank = FG:Skill(r.type)
-    if not rank then return "none", P.text end
+    if not rank then return "none", ns.BAND.red end
     local diff = ns.Crafts.Difficulty(r.levels, rank)
     if diff then return diff, ns.BAND[diff] end
     if ns.Crafts:IsKnown(r) then return "grey", ns.BAND.grey end
@@ -428,10 +425,24 @@ local function HeaderButtons(parent, f)
     close:SetSize(26, 26)
     local x = Icon(close, "Close", 12)
     x:SetPoint("CENTER")
-    close:HookScript("OnEnter", function() x:SetVertexColor(1, 0.42, 0.42, 1) end)
-    close:HookScript("OnLeave", function() x:SetVertexColor(MUTED[1], MUTED[2], MUTED[3], 1) end)
+    if ns.Blizzard() then
+        close:SetBackdrop(nil)
+        x:SetTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+        x:SetSize(32, 32)
+        x:SetVertexColor(1, 1, 1, 1)
+    end
+    close:HookScript("OnEnter", function() x:SetVertexColor(1, ns.Blizzard() and 1 or 0.42, ns.Blizzard() and 0.7 or 0.42, 1) end)
+    close:HookScript("OnLeave", function()
+        if ns.Blizzard() then x:SetVertexColor(1, 1, 1, 1) else x:SetVertexColor(MUTED[1], MUTED[2], MUTED[3], 1) end
+    end)
     close:SetScript("OnClick", function() f:Hide() end)
-    HoverBorder(close)
+    if not ns.Blizzard() then HoverBorder(close) end
+    if f.skin then  -- the game's window has its own red cross
+        close.flat = true
+        close:SetWidth(1)
+        close:EnableMouse(false)
+        close:SetAlpha(0)
+    end
 
     local opt = Box(parent, "win", "Button")
     opt:SetSize(26, 26)
@@ -443,7 +454,53 @@ local function HeaderButtons(parent, f)
     opt:SetScript("OnClick", function() ns.Options:Open() end)
     Tip(opt, L["Options"])
     HoverBorder(opt)
-    return close, opt
+
+    -- Look of the window: small menu under the button
+    local look = Box(parent, "win", "Button")
+    look:SetSize(26, 26)
+    look:SetPoint("RIGHT", opt, "LEFT", -4, 0)
+    local disc = Icon(look, "Theme", 14)
+    disc:SetPoint("CENTER")
+    look:HookScript("OnEnter", function() disc:SetVertexColor(A[1], A[2], A[3], 1) end)
+    look:HookScript("OnLeave", function() disc:SetVertexColor(MUTED[1], MUTED[2], MUTED[3], 1) end)
+    Tip(look, L["Window theme"])
+    HoverBorder(look)
+    local menu
+    look:SetScript("OnClick", function()
+        if menu then menu:SetShown(not menu:IsShown()) return end
+        menu = Box(f, "win")
+        menu:SetFrameStrata("DIALOG")
+        menu:SetPoint("TOPRIGHT", look, "BOTTOMRIGHT", 0, -4)
+        menu:EnableMouse(true)
+        local w = 0
+        local rows = {}
+        for i, key in ipairs(ns.LAYOUTS) do
+            local r = CreateFrame("Button", nil, menu)
+            rows[i] = r
+            r:SetHeight(26)
+            r:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 26)
+            local hover = r:CreateTexture(nil, "BACKGROUND")
+            hover:SetAllPoints()
+            hover:SetColorTexture(P.hover[1], P.hover[2], P.hover[3], 1)
+            hover:Hide()
+            r:SetScript("OnEnter", function() hover:Show() end)
+            r:SetScript("OnLeave", function() hover:Hide() end)
+            local on = key == ns.Layout()
+            if on then
+                local check = Icon(r, "Check", 12)
+                check:SetPoint("LEFT", 6, 0)
+                check:SetVertexColor(A[1], A[2], A[3], 1)
+            end
+            local text = Text(r, 13, on and P.text or MUTED)
+            text:SetPoint("LEFT", 26, 0)
+            text:SetText(ns.LayoutName(key))
+            w = math.max(w, text:GetStringWidth())
+            r:SetScript("OnClick", function() menu:Hide() ns.SetLayout(key) end)
+        end
+        for _, r in ipairs(rows) do r:SetWidth(math.ceil(w) + 38) end
+        menu:SetSize(math.ceil(w) + 46, 8 + #rows * 26)
+    end)
+    return close, look
 end
 
 -- Search box with placeholder and clear button
@@ -479,6 +536,7 @@ local function SearchBox(parent, width, height)
         ph:SetShown(t == "")
         clear:SetShown(t ~= "")
         state.q = t
+        if t ~= "" and Window.pageShown then Window:ShowPage(nil) end
         Window:Refresh()
     end)
     HoverBorder(search)
@@ -543,10 +601,14 @@ local DOT = {
     ench = { 0.60, 0.50, 1.00 }, eng = { 0.95, 0.80, 0.30 }, lw = { 0.70, 0.50, 0.30 }, fa = { 0.95, 0.35, 0.35 },
 }
 
+-- One colour for each category of tabs
+local CATEGORY = { character = { 0.36, 0.70, 1.00 }, gathering = { 0.45, 0.82, 0.40 }, crafting = { 0.96, 0.66, 0.32 } }
+
 -- Label of a tab (gathering tabs keep their short names, crafts use the profession name)
 local GATHER_TABS = { { "all", "All" }, { "herb", "Herbs" }, { "ore", "Ores" }, { "skin", "Skinning" }, { "fish", "Fishing" },
     { "lock", "PROF_lock" } }
 local function TabLabel(key)
+    if key == "leveling" then return L["Levelling 1-60"] end
     for _, t in ipairs(GATHER_TABS) do if t[1] == key then return L[t[2]] end end
     return L["PROF_" .. key]
 end
@@ -571,6 +633,12 @@ function Window:CreateNav(f)
     local sub = Text(nav, 11, MUTED)
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
     sub:SetText(L["Field guide"])
+    if f.skin then  -- the round portrait takes the corner of the logo
+        icon:Hide()
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT", 60, -9)
+        ns.GamePanel(nav)
+    end
 
     local search = SearchBox(nav, NAV_W - 20, 28)
     search:SetPoint("TOPLEFT", 10, -50)
@@ -579,9 +647,33 @@ function Window:CreateNav(f)
     -- Profession tabs: one button per profession, grouped "Gathering" / "Crafting"
     local tabs = { buttons = {} }
     local y = 92
-    local function Section(text)
-        local fs = Text(nav, 11, MUTED)
-        fs:SetPoint("TOPLEFT", 14, -y)
+    -- Heading of a category: tinted band with a bar and a title in its colour
+    local function Section(text, category)
+        local c = CATEGORY[category]
+        -- Blizzard theme: the engraved plate of the character window
+        local plate = ns.Atlas(nav, "UI-Character-Info-Title", "BACKGROUND", 2)
+        if plate then
+            plate:SetPoint("TOPLEFT", 6, -y + 5)
+            plate:SetPoint("TOPRIGHT", -6, -y + 5)
+            plate:SetHeight(26)
+            local fs = Text(nav, 13, c, "CENTER")
+            fs:SetPoint("CENTER", plate, "CENTER", 0, 1)
+            fs:SetText(text)
+            y = y + 22
+            return
+        end
+        local band = nav:CreateTexture(nil, "BACKGROUND", nil, 2)
+        band:SetColorTexture(c[1], c[2], c[3], 0.14)
+        band:SetPoint("TOPLEFT", 6, -y + 3)
+        band:SetPoint("RIGHT", -6, 0)
+        band:SetHeight(18)
+        local bar = nav:CreateTexture(nil, "ARTWORK")
+        bar:SetColorTexture(c[1], c[2], c[3], 1)
+        bar:SetPoint("TOPLEFT", band)
+        bar:SetPoint("BOTTOMLEFT", band)
+        bar:SetWidth(3)
+        local fs = Text(nav, 11, c)
+        fs:SetPoint("LEFT", band, "LEFT", 10, 0)
         fs:SetText(text:upper())
         y = y + 18
     end
@@ -592,6 +684,10 @@ function Window:CreateNav(f)
         b:SetHeight(NAV_ROW)
         b:SetPoint("TOPLEFT", 6, -y)
         b:SetPoint("RIGHT", -6, 0)
+        if #tabs.buttons % 2 == 0 then
+            local line = ns.Atlas(b, "UI-Character-Info-Line-Bounce", "BACKGROUND", -1)
+            if line then line:SetAllPoints() line:SetAlpha(0.6) end
+        end
         b.mark = b:CreateTexture(nil, "OVERLAY")
         b.mark:SetColorTexture(A[1], A[2], A[3], 1)
         b.mark:SetPoint("TOPLEFT")
@@ -617,14 +713,19 @@ function Window:CreateNav(f)
         tabs.buttons[#tabs.buttons + 1] = b
         y = y + NAV_ROW + 1
     end
-    Section(L["Gathering"])
+    -- Levelling guide of the character: its own page
+    Section(L["Character"], "character")
+    NavButton("leveling")
+    y = y + 8
+    Section(L["Gathering"], "gathering")
     for _, t in ipairs(GATHER_TABS) do if ns.ShownProf(t[1]) then NavButton(t[1]) end end
     y = y + 8
-    Section(L["Crafting"])
+    Section(L["Crafting"], "crafting")
     for _, p in ipairs(ns.CRAFTS) do if ns.ShownProf(p) then NavButton(p) end end
     function tabs:Update(isOn)
         for _, b in ipairs(self.buttons) do
             local on = isOn(b.key)
+            if Window.pageShown or b.key == "leveling" then on = Window.pageShown == b.key end
             b.on = on
             b.mark:SetShown(on)
             if on then
@@ -634,8 +735,8 @@ function Window:CreateNav(f)
                 b:SetBackdropColor(0, 0, 0, 0)
                 b.text:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
             end
-            local rank = b.key ~= "all" and FG:Skill(b.key)
-            b.rank:SetText(rank and tostring(rank) or "")
+            local rank = b.key == "leveling" and UnitLevel("player") or b.key ~= "all" and FG:Skill(b.key)
+            b.rank:SetText(rank and not ns.IsSecret(rank) and tostring(rank) or "")
         end
     end
     self.tabGroups = { tabs }
@@ -703,7 +804,8 @@ function Window:Create()
     f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     f.bg:SetPoint("TOPLEFT", 1, -1)
     f.bg:SetPoint("BOTTOMRIGHT", -1, 1)
-    f.bg:SetColorTexture(P.win[1], P.win[2], P.win[3], 1)
+    ns.PaintBackground(f.bg)
+    ns.GameFrame(f, "FieldGuide", { portrait = ns.MEDIA .. "Logo", close = function() f:Hide() end })
 
     -- Filters saved per character (faction defaults to the player's own)
     local saved = ns.db.char.filters
@@ -803,11 +905,22 @@ function Window:Create()
         for _, p in ipairs(ns.CRAFTS) do
             if ns.ShownProf(p) then craftItems[#craftItems + 1] = { key = p, label = L["PROF_" .. p] } end
         end
-        local tabs = SegGroup(bar, gatherItems, function(k) Window:OpenTab(k) end)
-        local craftTabs = SegGroup(bar, craftItems, function(k) Window:OpenTab(k) end)
-        self.tabGroups = { tabs, craftTabs }
+        -- One group per category, with a line in its colour
+        local function Group(items, category)
+            local g, c = SegGroup(bar, items, function(k) Window:OpenTab(k) end), CATEGORY[category]
+            local line = g:CreateTexture(nil, "OVERLAY")
+            line:SetColorTexture(c[1], c[2], c[3], 1)
+            line:SetPoint("TOPLEFT")
+            line:SetPoint("TOPRIGHT")
+            line:SetHeight(2)
+            return g
+        end
+        local character = Group({ { key = "leveling", label = TabLabel("leveling") } }, "character")
+        local tabs = Group(gatherItems, "gathering")
+        local craftTabs = Group(craftItems, "crafting")
+        self.tabGroups = { tabs, craftTabs, character }
         for _, g in ipairs({ self.conts, self.chips, self.facs }) do g:SetParent(bar) end
-        self.barItems = { self.searchBox, tabs, craftTabs, self.conts, self.chips, self.facs }
+        self.barItems = { self.searchBox, character, tabs, craftTabs, self.conts, self.chips, self.facs }
         self.barReserve = 0
     else
         -- Title of the open tab, then the filters (sidebar) and the header buttons on the right
@@ -825,7 +938,7 @@ function Window:Create()
                 self.barItems[#self.barItems + 1] = g
             end
         end
-        self.barReserve = 64
+        self.barReserve = 94
         self:SetBarTitle()
     end
 
@@ -917,6 +1030,8 @@ function Window:Create()
                 GameTooltip:AddLine(L["Click to open its sheet and show its spawn points on the map."], MUTED[1], MUTED[2], MUTED[3], true)
             else
                 GameTooltip:AddLine(self.res and EntryName(self.res) or self.tabName or L["PROF_" .. prof], 1, 1, 1)
+                local note = c.isCraft and ns.Crafts:NamesakeNote(self.res)
+                if note then GameTooltip:AddLine(note, A[1], A[2], A[3], true) end
                 local sp = self.res and self.srcPin
                 if sp then
                     -- Not known yet: where to get it
@@ -1147,10 +1262,11 @@ function Window:Rebuild()
     local old = self.frame
     if not old then return end
     local shown = old:IsShown()
-    local options = self.optionsShown
+    local options, page = self.optionsShown, self.pageShown
     self:PinTopLeft()
     ns.Options:Release()
-    self.optView, self.optionsShown = nil, nil
+    self.optView, self.optionsShown, self.pageView, self.pageShown = nil, nil, nil, nil
+    ns.Leveling:Release()
     old:SetScript("OnShow", nil)
     old:SetScript("OnHide", nil)
     old:SetScript("OnSizeChanged", nil)
@@ -1163,13 +1279,17 @@ function Window:Rebuild()
     self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
     self:Create()
     if shown then self.frame:Show() end
-    if options then self:ShowOptions(true) end
+    if options then self:ShowOptions(true) elseif page then self:ShowPage(page) end
 end
+
+-- Widget helpers for the pages of other modules
+ns.UI = { Box = Box, Text = function(...) FONT = FONT or ns.Font() return Text(...) end, Tip = Tip, HoverBorder = HoverBorder, Icon = Icon, ScrollArea = ScrollArea }
 
 -- Options page in place of the progression strip, the list and the detail
 function Window:ShowOptions(on)
     if not self.frame then self:Create() end
     if on == nil then on = not (self.optionsShown and self.frame:IsShown()) end
+    if on and self.pageShown then self:ShowPage(nil) end
     self.optionsShown = on or nil
     if on and not self.frame:IsShown() then
         FG:ScanSkills()
@@ -1193,11 +1313,38 @@ function Window:ShowOptions(on)
     if self:SetBarTitle() then self:LayoutBar() end
 end
 
+-- Page of the levelling guide, in the same place as the options
+function Window:ShowPage(key)
+    if not self.frame then self:Create() end
+    if key and self.optionsShown then self:ShowOptions(false) end
+    self.pageShown = key
+    if key and not self.frame:IsShown() then self.frame:Show() end
+    for _, w in ipairs({ self.prog, self.listBg, self.split, self.detail }) do w:SetShown(not key) end
+    -- The filters are about professions: put away here (the right column of "two sidebars" keeps them)
+    if self.layout ~= "sidebar2" then
+        for _, w in ipairs({ self.conts, self.chips, self.facs }) do w:SetShown(not key) end
+    end
+    if key then
+        if not self.pageView then
+            local view = CreateFrame("Frame", nil, self.main)
+            view:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, 0)
+            view:SetPoint("BOTTOMRIGHT", self.footer, "TOPRIGHT", 0, 0)
+            self.pageView = view
+        end
+        self.pageView:Show()
+        ns.Leveling:Fill(self.pageView)
+    elseif self.pageView then
+        self.pageView:Hide()
+    end
+    if self:SetBarTitle() then self:LayoutBar() end
+    self:Refresh()
+end
+
 -- Title of the open tab in the toolbar (sidebar themes)
 function Window:SetBarTitle()
     local head = self.barTitle
     if not head then return end
-    head.text:SetText(self.optionsShown and L["Options"] or TabLabel(state.tab))
+    head.text:SetText(self.optionsShown and L["Options"] or TabLabel(self.pageShown or state.tab))
     local w = math.ceil(head.text:GetStringWidth() or 80) + 8
     if w ~= head.w then
         head.w = w
@@ -1220,6 +1367,11 @@ end
 function Window:OpenTab(key)
     if self.optionsShown then
         self:ShowOptions(false)
+        if state.tab == key and key ~= "leveling" then return end
+    end
+    if key == "leveling" then self:ShowPage(key) return end
+    if self.pageShown then
+        self:ShowPage(nil)
         if state.tab == key then return end
     end
     if state.tab == key then return end
@@ -2492,6 +2644,9 @@ function Window:BuildRecipeDetail(r, content, cw, y)
         y = y + math.max(18, math.ceil(hint:GetStringHeight() or 14) + 6)
     end
 
+    local note = C:NamesakeNote(r)
+    if note then Hint(HEX.light .. note .. "|r") end
+
     -- Where to get it: vendors (player's faction first), then drops and world objects
     y = SectionTitle(content, y, L["Where to get it"])
     local vendors, hidden = C:Vendors(r, state.faction)
@@ -3176,6 +3331,7 @@ end
 function Window:Select(r)
     if not r then return end
     if self.optionsShown then self:ShowOptions(false) end
+    if self.pageShown then self:ShowPage(nil) end
     state.tab = r.type
     state.cont, state.harv, state.grey, state.myZone = "all", false, false, false
     if self.searchBox and (self.searchBox:GetText() or "") ~= "" then self.searchBox:SetText("") end
@@ -3270,7 +3426,7 @@ function Window:Refresh(forceDetail)
     f:SetScale(ns.db.profile.window.scale)
     local alpha = ns.db.profile.window.alpha
     f:SetBackdropColor(P.win[1], P.win[2], P.win[3], alpha)
-    f.bg:SetColorTexture(P.win[1], P.win[2], P.win[3], alpha)
+    ns.PaintBackground(f.bg, alpha)
 
     local sv = ns.db.char.filters
     if sv then
@@ -3279,7 +3435,10 @@ function Window:Refresh(forceDetail)
     end
 
     if ns.IS_CRAFT[state.tab] then ns.Crafts:Preload(state.tab) end
-    for _, g in ipairs(self.tabGroups) do g:Update(function(k) return state.tab == k end) end
+    for _, g in ipairs(self.tabGroups) do g:Update(function(k)
+        if self.pageShown then return k == self.pageShown end
+        return state.tab == k
+    end) end
     if self:SetBarTitle() then self:LayoutBar() end
     self.conts:Update(function(k) return state.cont == k end)
     self.chips:Update(function(k) return state[k] end)
@@ -3365,7 +3524,7 @@ function Window:Refresh(forceDetail)
         or L["No results with these filters."])
     self.empty:SetShown(#list == 0)
 
-    self.count:SetText(L["%d results"]:format(#list))
+    self.count:SetText(self.pageShown and "" or L["%d results"]:format(#list))
     self:UpdateFooter()
     self:UpdateSession()
     self:LayoutCards()

@@ -204,6 +204,20 @@ function Tracker:OnSpellCast(unit, _, spellID)
     end
 end
 
+-- A name is learned only when it can be a node of that resource: never a creature, and it shares a word with the
+-- node names we know or with what it gives ("Filon de cuivre" / "Minerai de cuivre"); mined bodies and window titles do not
+function Tracker:LooksLikeNode(name, r)
+    local words = (r.item and ns.GetItemInfo(r.item)) or ""
+    for _, k in ipairs(r.nodes or {}) do words = words .. " " .. (rawget(L, "NODE_" .. k) or "") end
+    words = words:lower()
+    local cjk = not name:find("%w")            -- no spaces between words in these languages
+    if cjk then return words:find(name:sub(1, 6), 1, true) ~= nil end
+    for word in name:lower():gmatch("[^%s%-']+") do
+        if #word >= 4 and words:find(word, 1, true) then return true end
+    end
+    return false
+end
+
 function Tracker:OnLoot()
     local fishing = IsFishingLoot and IsFishingLoot()
     local g = self.lastGather
@@ -226,7 +240,7 @@ function Tracker:OnLoot()
                 lz[r.key] = lz[r.key] or {}
                 lz[r.key][zone] = (lz[r.key][zone] or 0) + 1
                 -- Learn the node name in the client language
-                if (prof == "ore" or prof == "herb") and g and g.node and not ns.Data.nodeNames[g.node] then
+                if (prof == "ore" or prof == "herb") and g and g.node and self:LooksLikeNode(g.node, r) and not ns.Data.nodeNames[g.node] then
                     local loc = GetLocale()
                     ns.db.global.learnedNodes[loc] = ns.db.global.learnedNodes[loc] or {}
                     ns.db.global.learnedNodes[loc][g.node] = r.key

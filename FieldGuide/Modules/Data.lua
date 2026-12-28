@@ -424,7 +424,14 @@ function Data:BuildNodeNames()
     local learned = ns.db and ns.db.global.learnedNodes[GetLocale()]
     if learned then
         for n, key in pairs(learned) do
-            if self.byKey[key] then names[n] = self.byKey[key] end
+            local r = self.byKey[key]
+            if r and ns.Tracker:LooksLikeNode(n, r) then
+                names[n] = r
+            elseif r and r.item and ns.GetItemInfo(r.item) then
+                -- Noted by mistake by an earlier version (creature name, window title)
+                learned[n] = nil
+                if names[n] == r then names[n] = nil end
+            end
         end
     end
 end
@@ -432,7 +439,11 @@ end
 -- Display name of a resource
 function Data:Name(r)
     -- Recipe not cached yet: the name of the craft it teaches
-    if r.craft then return (r.item and ns.GetItemInfo(r.item)) or (r.spell and ns.GetSpellName(r.spell)) or r.key end
+    if r.craft then
+        local name = (r.item and ns.GetItemInfo(r.item)) or (r.spell and ns.GetSpellName(r.spell)) or r.key
+        local mark = r.spell and ns.Crafts.NameMark(r.spell)
+        return mark and (name .. " (" .. mark .. ")") or name
+    end
     if r.type == "skin" and r.minLvl then return L["Beasts level %d-%d"]:format(r.minLvl, r.maxLvl) end
     if r.type == "lock" and r.obj then return ns.LockTargetName(r.obj) or r.key end
     if r.type == "ore" and r.nodes then
@@ -442,7 +453,7 @@ function Data:Name(r)
         if n == (ns.NODE_EN and ns.NODE_EN[key]) and not GetLocale():find("^en") then
             local learned = ns.db and ns.db.global.learnedNodes[GetLocale()]
             if learned then
-                for name, k in pairs(learned) do if k == r.key then return name end end
+                for name, k in pairs(learned) do if k == r.key and ns.Tracker:LooksLikeNode(name, r) then return name end end
             end
             -- (not when the ore belongs to another node: amber chunks give Copper Ore)
             if not r.sharedItem then n = r.item and ns.GetItemInfo(r.item) or n end

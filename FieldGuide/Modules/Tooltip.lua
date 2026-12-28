@@ -92,7 +92,11 @@ function Tooltip:HandleObject(tt)
     local first = LineText(tt, 1)
     if not first then return end
     first = StripColors(first)
-    self.lastObjectName, self.lastObjectTime = first, GetTime()
+    -- Only a tooltip of the world counts as a node: not a frame of the interface, not a corpse
+    local owner = tt:GetOwner()
+    if not ns.IsSecret(owner) and (owner == nil or owner == UIParent or owner == WorldFrame) and not (UnitExists and UnitExists("mouseover")) then
+        self.lastObjectName, self.lastObjectTime = first, GetTime()
+    end
     if not ns.db.profile.tooltip.nodes then return end
     local r = ns.Data.nodeNames[first]
     if not r then return end

@@ -19,6 +19,7 @@ local PAGES = {
     { key = "map", label = "Map", groups = { "minimap", "spawns" } },
     { key = "window", label = "Window", groups = { "window", "resetGroup" } },
     { key = "guide", label = "Levelling guide", groups = { "guide" } },
+    { key = "leveling", label = "Character levelling", groups = { "leveling", "levelingParty" } },
 }
 
 ---------------------------------------------------------------------------
@@ -26,10 +27,7 @@ local PAGES = {
 ---------------------------------------------------------------------------
 local function Box(parent, key, kind)
     local f = CreateFrame(kind or "Frame", nil, parent, TEMPLATE)
-    local c = P[key] or P.win
-    f:SetBackdrop(BD)
-    f:SetBackdropColor(c[1], c[2], c[3], 1)
-    f:SetBackdropBorderColor(P.border[1], P.border[2], P.border[3], 1)
+    ns.Backdrop(f, key)
     return f
 end
 
@@ -323,7 +321,9 @@ function Make.execute(parent, opt)
     text:SetPoint("LEFT", 8, 0)
     text:SetPoint("RIGHT", -8, 0)
     text:SetText(Val(opt.name))
+    b.text = text
     HoverBorder(b)
+    ns.GameButton(b)
     Tip(b, opt.desc)
     b:SetScript("OnClick", function()
         if Disabled(opt) then return end

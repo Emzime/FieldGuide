@@ -1,0 +1,15 @@
+Levelling guide of FieldGuide (GPL-3.0, Emzime) - all the code is written for FieldGuide. Its data tables are built from:
+
+- Polestar (https://github.com/fitzforge/polestar): quests, places, XP rules, flights and crossings of WoW Forever, GPL-3.0;
+  its players' recordings, CC BY 4.0. Its walking surfaces are the source of the walking grids of Modules/Leveling/Data/Nav*.lua
+  (Sefu / Swiftpath meshes, GPL-3.0).
+- forever-db: creature and object data of WoW Forever, GPL-3.0; CMaNGOS classic data, GPL-3.0.
+- QuestieDB (https://github.com/Questie/questiedb, Questie project and its contributors): order and conditions of the quests, areas of exploration.
+- Forever Dungeon Routes by Checkov23, MIT (LICENSE-DungeonRoutes.txt): ways inside the dungeons.
+- CMaNGOS classic-db (https://github.com/cmangos/classic-db), GPL-3.0: creatures, bosses and entrances of the dungeons.
+- OneForAll by Smoergi, GPL-3.0: the idea of finding the player in a dungeon with the game's navigation marker, the
+  measured field of view, and the table of flight master positions (from the game's TaxiNodes table). The code is ours.
+- GatherLite by Wuild, MIT (LICENSE-GatherLite.txt): herb and ore spawn points used for harvesting on the way.
+
+The data were converted, cleaned and merged for FieldGuide: walking grids, distances between hubs, kill areas, quest table.
+Quest, creature and object names are those of the game, (c) Blizzard Entertainment.

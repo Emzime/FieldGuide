@@ -1,0 +1,338 @@
+-- What the game says about the player right now: level, XP, pace, position, quests, flight points, hearthstone
+local ns = select(2, ...).Leveling.module
+local core, World, Quests = ns.core, ns.World, ns.Quests
+local floor, max, min, sqrt, abs = math.floor, math.max, math.min, math.sqrt, math.abs
+local IsSecret = core.IsSecret
+
+local State = { log = {}, level = 1, xp = 0, xpMax = 400, doneCount = 0 }
+ns.State = State
+
+local function Num(v, default)
+    if type(v) ~= "number" or IsSecret(v) then return default end
+    return v
+end
+
+------------------------------------------------------------------------
+-- Character
+------------------------------------------------------------------------
+function State.Init()
+    local c = ns.Char()
+    c.taxi = c.taxi or {}
+    State.char = c
+    local _, class, classID = UnitClass("player")
+    local _, _, raceID = UnitRace("player")
+    State.class, State.classFile, State.race = classID, class, raceID
+    State.side = UnitFactionGroup("player") == "Horde" and 2 or 1
+    State.speed = World.RUN
+    State.pace = c.pace or 1
+    State.hearthAt = c.hearth
+    State.session = { start = GetTime(), xp = 0, quest = 0, mob = 0, other = 0, levels = 0, away = 0 }
+    State.gains = {}
+    State.ReadXP()
+    State.ReadDone()
+    State.ReadLog()
+    State.Travel()
+end
+
+function State.Travel()
+    World.Build(State.side, State.char.taxi, State.classFile, State.race and State.race > 30)
+    World.ClearPairs()
+end
+
+function State.ReadXP()
+    State.level = Num(UnitLevel("player"), State.level)
+    State.xp = Num(UnitXP("player"), State.xp)
+    State.xpMax = Num(UnitXPMax("player"), State.xpMax)
+    State.rested = GetXPExhaustion and Num(GetXPExhaustion(), 0) or 0
+end
+
+------------------------------------------------------------------------
+-- Completed quests
+------------------------------------------------------------------------
+local doneSet = {}
+function State.done(id) return doneSet[id] == true end
+function State.ReadDone()
+    local list = C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs and C_QuestLog.GetAllCompletedQuestIDs()
+    local n = 0
+    wipe(doneSet)
+    if type(list) == "table" and #list > 0 then
+        for _, id in ipairs(list) do if Quests.Known(id) then doneSet[id], n = true, n + 1 end end
+    else
+        for id in pairs(Quests.All()) do if core.IsQuestDone(id) then doneSet[id], n = true, n + 1 end end
+    end
+    State.doneCount = n
+end
+function State.MarkDone(id)
+    if Quests.Known(id) and not doneSet[id] then
+        doneSet[id] = true
+        State.doneCount = State.doneCount + 1
+    end
+end
+
+------------------------------------------------------------------------
+-- Quest log
+------------------------------------------------------------------------
+local FITS = {
+    monster = { kill = 2, talk = 1 }, item = { loot = 2, gather = 2, item = 1, have = 1 }, object = { object = 2, gather = 1 },
+    event = { event = 2, talk = 1 }, log = {}, progressbar = {},
+}
+-- The game's objectives put in front of ours (their order may differ)
+local function Match(q, live)
+    local out, used = {}, {}
+    for need = 3, 0, -1 do
+        for g, o in ipairs(live) do
+            if not used[g] then
+                for i, mine in ipairs(q.objs) do
+                    if not out[i] then
+                        local fit = (FITS[o.type or ""] or {})[mine.kind] or 0
+                        local score = fit + ((o.numRequired or 0) == mine.n and 1 or 0)
+                        if fit > 0 and score >= need or need == 0 then
+                            out[i], used[g] = o, true
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function Entries()
+    local list = {}
+    local Q = C_QuestLog
+    if Q and Q.GetNumQuestLogEntries and Q.GetInfo then
+        for i = 1, Num(Q.GetNumQuestLogEntries(), 0) do
+            local info = Q.GetInfo(i)
+            if info and not info.isHeader and Num(info.questID) and not info.isHidden then
+                local done = Q.IsComplete and Q.IsComplete(info.questID)
+                if done == nil then done = info.isComplete end
+                list[#list + 1] = { id = info.questID, title = info.title, done = done and done ~= 0 and done ~= -1 or false, index = i }
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, GetNumQuestLogEntries() do
+            local title, _, _, header, _, done, _, id = GetQuestLogTitle(i)
+            if not header and id then list[#list + 1] = { id = id, title = title, done = done == 1 or done == true, index = i } end
+        end
+    end
+    return list
+end
+
+local function Objectives(id, index)
+    if C_QuestLog and C_QuestLog.GetQuestObjectives then
+        local ok, t = pcall(C_QuestLog.GetQuestObjectives, id)
+        if ok and type(t) == "table" then return t end
+    end
+    local t = {}
+    if GetNumQuestLeaderBoards and GetQuestLogLeaderBoard and index then
+        for j = 1, GetNumQuestLeaderBoards(index) or 0 do
+            local text, kind, finished = GetQuestLogLeaderBoard(j, index)
+            local a, b = (text or ""):match("(%d+)%s*/%s*(%d+)")
+            t[j] = { text = text, type = kind, finished = finished, numFulfilled = tonumber(a) or 0, numRequired = tonumber(b) or 1 }
+        end
+    end
+    return t
+end
+
+-- Returns true when something changed
+function State.ReadLog()
+    local log, sig = {}, {}
+    for _, e in ipairs(Entries()) do
+        local q = Quests.Get(e.id)
+        local live = Objectives(e.id, e.index)
+        local l = { complete = e.done, obj = {}, text = {}, title = e.title, live = live }
+        if q then
+            for i, o in pairs(Match(q, live)) do
+                local a, b = Num(o.numFulfilled, 0), max(1, Num(o.numRequired, 1))
+                l.obj[i] = o.finished and 1 or min(1, a / b)
+                if type(o.text) == "string" and not IsSecret(o.text) then l.text[i] = o.text end
+            end
+            if #q.objs == 0 and #live == 0 then l.complete = true end
+            if l.complete then for i in ipairs(q.objs) do l.obj[i] = 1 end end
+        end
+        log[e.id] = l
+        sig[#sig + 1] = e.id .. (l.complete and "c" or "")
+        for i in ipairs(q and q.objs or {}) do sig[#sig + 1] = ("%.2f"):format(l.obj[i] or 0) end
+        if not q then for _, o in ipairs(live) do sig[#sig + 1] = tostring(o.finished) end end
+    end
+    table.sort(sig)
+    sig = table.concat(sig, " ")
+    State.log = log
+    State.logMax = C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and Num(C_QuestLog.GetMaxNumQuestsCanAccept(), 20) or 20
+    if sig ~= State.sig then State.sig = sig return true end
+end
+
+------------------------------------------------------------------------
+-- Position
+------------------------------------------------------------------------
+function State.ReadPos()
+    if IsInInstance and IsInInstance() then State.inside = true return false end
+    State.inside = false
+    local ok, x, y, z, map = pcall(UnitPosition, "player")
+    x, y = ok and Num(x), ok and Num(y)
+    if not (x and y) or not Num(map) then return false end
+    if not ns.HUBS_KNOWN[map] then State.unmapped = true return false end
+    State.unmapped = false
+    State.x, State.y, State.z, State.map = x, y, nil, map
+    local p = State.pos
+    -- The nearest hub is looked up again every 20 yards only
+    if not p or p.m ~= map or not p.h or abs(p.hx - x) + abs(p.hy - y) > 20 then
+        State.pos = World.Place(map, x, y)
+        State.pos.hx, State.pos.hy = x, y
+    elseif p.x ~= x or p.y ~= y then
+        State.pos = { m = map, x = x, y = y, h = p.h, hx = p.hx, hy = p.hy }
+    end
+    return State.pos and State.pos.h ~= nil
+end
+
+function State.Speed()
+    if UnitOnTaxi and UnitOnTaxi("player") then return end
+    -- Mount: the fastest pace seen on the ground lately
+    local s = Num(GetUnitSpeed and select(2, GetUnitSpeed("player")), 0)
+    if IsMounted and IsMounted() and s > 8 then State.mount = s end
+    State.speed = State.level >= 40 and State.mount or World.RUN
+end
+
+------------------------------------------------------------------------
+-- Flight points and hearthstone
+------------------------------------------------------------------------
+function State.LearnTaxi()
+    local c, n = State.char.taxi, 0
+    local function Learn(id)
+        if ns.TAXI[id] and not c[id] then c[id], n = true, n + 1 end
+    end
+    if C_TaxiMap and C_TaxiMap.GetAllTaxiNodes then
+        local map = GetTaxiMapID and GetTaxiMapID() or C_Map.GetBestMapForUnit("player")
+        local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, map)
+        local off = Enum and Enum.FlightPathState and Enum.FlightPathState.Unreachable or 2
+        for _, t in ipairs(ok and type(nodes) == "table" and nodes or {}) do
+            if t.state ~= off and not t.isUndiscovered then
+                Learn(t.nodeID)
+                State.char.taxiNames = State.char.taxiNames or {}
+                if type(t.name) == "string" and not IsSecret(t.name) then State.char.taxiNames[t.nodeID] = t.name end
+            end
+        end
+    end
+    -- The flight master in front of the player
+    if State.pos then
+        for id, t in pairs(ns.TAXI) do
+            if t[1] == State.pos.m and (t[2] - State.x) ^ 2 + (t[3] - State.y) ^ 2 < 1600 then Learn(id) end
+        end
+    end
+    if n > 0 then State.Travel() ns.Fire("replan") end
+end
+
+-- Bound here: the inn is the nearest known one, else the player's own position
+function State.Bound()
+    if not State.ReadPos() then return end
+    local best, bestD = nil, 90 ^ 2
+    for _, i in ipairs(ns.INNS) do
+        if i[1] == State.pos.m then
+            local d = (i[2] - State.x) ^ 2 + (i[3] - State.y) ^ 2
+            if d < bestD then best, bestD = i, d end
+        end
+    end
+    local p = best and World.Place(best[1], best[2], best[3], best[5]) or World.Place(State.pos.m, State.x, State.y)
+    State.char.hearth = { m = p.m, x = p.x, y = p.y, h = p.h, name = GetBindLocation and GetBindLocation() or nil }
+    State.hearthAt = State.char.hearth
+end
+-- In the zone text the stone is bound to: its place can be noted without binding again
+function State.SeeInn()
+    local name = GetBindLocation and GetBindLocation()
+    if not name or IsSecret(name) or (State.hearthAt and State.hearthAt.name == name) then return end
+    if IsResting and IsResting() and (GetSubZoneText() == name or GetMinimapZoneText() == name) then State.Bound() end
+end
+function State.HearthReady()
+    local h = State.hearthAt
+    if not h or not ns.Opt().hearth then return nil end
+    if h.name and GetBindLocation and GetBindLocation() ~= h.name then return nil end
+    local f = (C_Container and C_Container.GetItemCooldown) or (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
+    if f then
+        local ok, start, dur = pcall(f, 6948)
+        start, dur = ok and Num(start, 0) or 0, ok and Num(dur, 0) or 0
+        if start > 0 and dur > 10 and start + dur - GetTime() > 20 then return nil end
+    end
+    if core.GetItemCount and Num(core.GetItemCount(6948), 1) == 0 then return nil end
+    return h
+end
+
+------------------------------------------------------------------------
+-- XP earned, per hour, by source; the player's own pace
+------------------------------------------------------------------------
+local lastTurnIn = 0
+function State.TurnedIn(id, xp)
+    lastTurnIn = GetTime()
+    State.MarkDone(id)
+    xp = Num(xp, 0)
+    State.questXP = (State.questXP or 0) + xp
+end
+
+function State.XPChanged()
+    local oldL, oldX, oldM = State.level, State.xp, State.xpMax
+    State.ReadXP()
+    if State.level == oldL and State.xp < oldX then     -- the new level is not known yet: its own event follows
+        State.xp, State.xpMax = oldX, oldM
+        return
+    end
+    local got = State.level > oldL and oldM - oldX + State.xp or State.level == oldL and State.xp - oldX or 0
+    if got <= 0 then return end
+    local s, now = State.session, GetTime()
+    s.xp = s.xp + got
+    local quest = min(got, State.questXP or 0)
+    State.questXP = nil
+    s.quest = s.quest + quest
+    s.mob = s.mob + got - quest
+    if State.level > oldL then s.levels = s.levels + State.level - oldL end
+    table.insert(State.gains, { now, got })
+end
+
+-- Time played outside the pauses
+function State.Active()
+    local s = State.session
+    return max(1, GetTime() - s.start - s.away)
+end
+
+-- XP per hour over the last quarter of an hour, or the session at its start
+function State.Rate()
+    local now, sum = GetTime(), 0
+    while State.gains[1] and now - State.gains[1][1] > 900 do table.remove(State.gains, 1) end
+    for _, g in ipairs(State.gains) do sum = sum + g[2] end
+    local span = min(900, State.Active())
+    if span < 60 then return nil end
+    return sum * 3600 / span
+end
+function State.ToLevel()
+    local r = State.Rate()
+    if not r or r <= 0 or State.level >= Quests.MAX_LEVEL then return nil end
+    return (State.xpMax - State.xp) / r * 3600
+end
+
+-- Pauses: nothing happened for more than two minutes
+local lastMove = 0
+function State.Moved() lastMove = GetTime() end
+function State.Idle(elapsed)
+    if lastMove > 0 and GetTime() - lastMove > 120 then State.session.away = State.session.away + elapsed State.paused = true
+    else State.paused = false end
+end
+
+-- A step took "real" seconds of work where "planned" was expected: the pace follows, slowly
+function State.Learn(real, planned)
+    if planned < 20 or real < 5 or State.paused then return end
+    local r = max(0.4, min(2.5, real / planned))
+    local p = State.pace * 0.9 + State.pace * r * 0.1
+    State.pace = max(0.5, min(2.2, p))
+    State.char.pace = State.pace
+end
+
+------------------------------------------------------------------------
+-- Snapshot for the planner
+------------------------------------------------------------------------
+function State.Snapshot()
+    return {
+        level = State.level, xp = State.xp, side = State.side, race = State.race, class = State.class, pos = State.pos,
+        speed = State.speed, pace = State.pace, log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
+        skipped = State.char.skipped, hearth = State.HearthReady(), group = ns.Opt().groupQuests,
+        mode = ns.Opt().mode, zone = State.char.zone,
+    }
+end

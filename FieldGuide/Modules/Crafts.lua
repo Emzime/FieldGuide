@@ -851,11 +851,63 @@ function Crafts:SpellsWork(prof)
     return ok
 end
 
+-- Two crafts of a profession may bear the same name in the client's language: in French the Heavy (18630) and
+-- the Dense Runecloth Bandage (470349) are both "Bandage épais en étoffe runique". A word tells them apart.
+local NAME_MARKS = { frFR = { [470349] = "dense" } }
+function Crafts.NameMark(spell)
+    local marks = NAME_MARKS[GetLocale()]
+    return marks and marks[spell]
+end
+
+-- Other craft of the same profession bearing the same name (its spell), or nil
+local namesakes = {}    -- [prof] = { [name] = { spell, ... } }
+function Crafts:Namesake(prof, spell)
+    local name = spell and ns.GetSpellName(spell)
+    if not name then return nil end
+    local all = namesakes[prof]
+    if not all then
+        all = {}
+        local whole = true
+        for id, d in pairs(ns.CRAFT_SPELLS or {}) do
+            if d[1] == prof and not (ns.CRAFT_RETIRED and ns.CRAFT_RETIRED[id]) then
+                local n = ns.GetSpellName(id)
+                if n then
+                    all[n] = all[n] or {}
+                    table.insert(all[n], id)
+                else
+                    whole = false
+                end
+            end
+        end
+        if whole then namesakes[prof] = all end
+    end
+    for _, id in ipairs(all[name] or {}) do if id ~= spell then return id end end
+end
+
+-- Note for a recipe not known whose namesake is known: "Not the ... you know: this one is made with ..."
+function Crafts:NamesakeNote(r)
+    if not (r and r.craft and r.spell) or self:IsKnown(r) then return nil end
+    local other = self:Namesake(r.type, r.spell)
+    if not other or not (IsPlayerSpell and IsPlayerSpell(other)) then return nil end
+    local t = {}
+    for i = 1, #(r.reagents or {}), 2 do
+        t[#t + 1] = r.reagents[i + 1] .. " x " .. (ns.GetItemInfo(r.reagents[i]) or ("#" .. r.reagents[i]))
+    end
+    if #t == 0 then return nil end
+    return ns.L["You know another recipe with the same name. This one is different, made with: %s"]:format(table.concat(t, ", "))
+end
+
 -- Known state of a craft spell: true / false, or nil when nothing can tell
 function Crafts:SpellKnown(prof, spell)
     local name = ns.GetSpellName(spell)
     local set = ns.db.char.knownCrafts and ns.db.char.knownCrafts[prof]
-    if name and set and set[name] then return true end
+    if (set and set["#" .. spell]) or (IsPlayerSpell and IsPlayerSpell(spell)) then return true end
+    -- A name shared by two crafts does not tell which one is known: only used when the ids were not read
+    if name and set and set[name] then
+        local other = self:Namesake(prof, spell)
+        if not other then return true end
+        if not (set["#"] or self:SpellsWork(prof) or (IsPlayerSpell and IsPlayerSpell(other))) then return true end
+    end
     if self:SpellsWork(prof) then return IsPlayerSpell(spell) and true or false end
     if set and next(set) then return false end
     return nil
@@ -886,7 +938,7 @@ function Crafts:IsKnown(r)
     -- Read in the profession window
     local name = r.spell and ns.GetSpellName(r.spell)
     local set = name and ns.db.char.knownCrafts and ns.db.char.knownCrafts[r.type]
-    if set and set[name] then knownCache[r.item] = true return true end
+    if set and (set["#" .. r.spell] or (set[name] and not self:Namesake(r.type, r.spell))) then knownCache[r.item] = true return true end
     -- Otherwise the recipe tooltip says "Already known"
     if not ns.GetItemInfo(r.item) then return nil end
     local lines = TooltipLines(r.item)
@@ -1343,7 +1395,11 @@ function Crafts:ScanTradeSkillLists()
             end
             local ri = C_TradeSkillUI.GetRecipeInfo(id)
             local schem = C_TradeSkillUI.GetRecipeSchematic and C_TradeSkillUI.GetRecipeSchematic(id, false)
-            if ri and ri.learned then Known(prof, ri.name) end
+            if ri and ri.learned then
+                Known(prof, ri.name)
+                Known(prof, "#")            -- ids read: they come before the names
+                Known(prof, "#" .. id)
+            end
             if ri and ri.relativeDifficulty == 0 and type(ri.numSkillUps) == "number" then KeepSkillUps(id, ri.numSkillUps) end
             if ri and ri.learned and schem then
                 for _, slot in ipairs(schem.reagentSlotSchematics or {}) do

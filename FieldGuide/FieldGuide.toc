@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffffffffField|r|cff3aa0e8Guide|r
-## Notes: Profession field guide: gathering nodes and spawn points, recipes and where to get them, skill-ups, progression and alerts.
-## Notes-frFR: Guide de terrain des métiers : points de récolte, recettes et où les obtenir, gains de points, progression et alertes.
+## Notes: Profession field guide: gathering nodes and spawn points, recipes and where to get them, skill-ups, progression and alerts, and a dynamic levelling guide 1-60.
+## Notes-frFR: Guide de terrain des métiers : points de récolte, recettes et où les obtenir, gains de points, progression et alertes, et guide de leveling dynamique 1-60.
 ## Author: Emzime
 ## X-License: GPL-3.0
 ## Version: 1.0.0
@@ -59,6 +59,39 @@ Modules\Tracker.lua
 Modules\Window.lua
 Modules\Professions.lua
 Modules\Guide.lua
+Modules\Leveling.lua
 Modules\Minimap.lua
 Modules\OptionsView.lua
 Modules\Options.lua
+Modules\Leveling\Core.lua
+Modules\Leveling\Data\Names_enUS.lua
+Modules\Leveling\Data\Names_frFR.lua
+Modules\Leveling\Data\Names_deDE.lua
+Modules\Leveling\Data\Names_esES.lua
+Modules\Leveling\Data\Names_esMX.lua
+Modules\Leveling\Data\Names_ptBR.lua
+Modules\Leveling\Data\Names_ruRU.lua
+Modules\Leveling\Data\Names_koKR.lua
+Modules\Leveling\Data\Names_zhCN.lua
+Modules\Leveling\Data\Names_zhTW.lua
+Modules\Leveling\Data\Quests.lua
+Modules\Leveling\Data\World.lua
+Modules\Leveling\Data\Journey.lua
+Modules\Leveling\Data\Dungeons.lua
+Modules\Leveling\Data\NavEK.lua
+Modules\Leveling\Data\NavKalimdor.lua
+Modules\Leveling\Data\NavZephras.lua
+Modules\Leveling\World.lua
+Modules\Leveling\Quests.lua
+Modules\Leveling\Planner.lua
+Modules\Leveling\Path.lua
+Modules\Leveling\State.lua
+Modules\Leveling\Sync.lua
+Modules\Leveling\Harvest.lua
+Modules\Leveling\Guide.lua
+Modules\Leveling\Draw.lua
+Modules\Leveling\Locate.lua
+Modules\Leveling\Dungeon.lua
+Modules\Leveling\Panel.lua
+Modules\Leveling\Page.lua
+Modules\Leveling\DungeonMap.lua

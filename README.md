@@ -1,6 +1,6 @@
 # FieldGuide
 
-**Profession field guide for WoW Forever.** Every gathering node, fish and skinnable creature with its zones and spawn points, every recipe of the eight crafting professions with where to get it, skill-up colours and chances, progression cards, alerts and skill tooltips. No other addon needed.
+**Profession field guide for WoW Forever.** Every gathering node, fish and skinnable creature with its zones and spawn points, every recipe of the eight crafting professions with where to get it, skill-up colours and chances, progression cards, alerts and skill tooltips, plus a dynamic 1-60 character levelling guide. No other addon needed.
 
 [Français](#français) · [English](#english)
 
@@ -12,6 +12,8 @@ Addon autonome (sans dépendance) qui couvre **les douze métiers** :
 
 - **Récolte** : Herboristerie, Minage, Dépeçage et Pêche.
 - **Artisanat** : Cuisine, Alchimie, Forge, Couture, Enchantement, Ingénierie, Travail du cuir et Secourisme.
+
+Il contient aussi un **guide de leveling du personnage de 1 à 60**, que vous activez si vous le souhaitez.
 
 ### Info-bulles
 
@@ -40,9 +42,24 @@ Addon autonome (sans dépendance) qui couvre **les douze métiers** :
 - **Recettes des maîtres de métier** dans la liste aussi, avec les maîtres qui les enseignent, le plus proche en premier, et un repère sur la carte.
 - **Où trouver chaque recette** : marchands (position, faction, prix, stock limité), quêtes qui la donnent (titre, PNJ, niveau), monstres qui la lâchent (taux, niveaux) ou butin mondial, et coffres. Chaque ligne pose un repère sur la carte.
 - **D'où vient chaque composant** : un composant récoltable ouvre sa fiche (herbe, minerai, cuir, poisson) ; un composant fabriqué indique le métier et ce qu'il faut (par exemple Acide sulfurique en Alchimie, Barre de bronze par la fonte en Minage) avec un lien ; un composant vendu indique le marchand le plus proche, avec un repère sur la carte ; sinon les monstres qui le lâchent ou le désenchantement. Une recette de poisson renvoie au poisson à pêcher, et une herbe ou un minerai affiche les recettes de vos métiers qui l'utilisent.
+- **Guide de leveling par métier** : les étapes jusqu'à 300, avec les fabrications, les composants et le coût estimés (prix d'Auctionator s'il est installé).
 - **Apprentissage en jeu** : en ouvrant un marchand, FieldGuide note les recettes, patrons, plans et formules qu'il vend (zone, position, faction, prix, stock, compétence requise). Il note aussi les quêtes qui offrent une recette et les monstres ou coffres sur lesquels vous en ramassez une.
 
 ![Alchimie : recettes, chance de gagner un point, marchands et composants](.github/images/crafting-fr.png)
+
+### Guide de leveling du personnage (1-60)
+
+Pour toutes les races, classes et factions. Il est **désactivé par défaut** : ses données ne sont chargées en mémoire que si vous l'activez.
+
+- **Trajet dynamique** : le guide recalcule la suite selon votre niveau, l'XP gagnée, vos quêtes, votre position et votre rythme.
+- **Uniquement les quêtes vues sur Forever** par de vrais joueurs.
+- **Quatre styles** : le plus rapide, rester dans la zone, quêtes avant tout, peu de déplacements.
+- **Chemin dessiné en temps réel** sur la carte du monde et la minicarte, vols, bateaux et zeppelins compris.
+- **Panneau de suivi** : étape en cours, flèche et distance, étapes suivantes, XP par heure. Il se redimensionne par tous ses bords.
+- **Temps estimé** du niveau 1 au 60 et temps restant, à titre indicatif.
+- **Récolte en chemin** : les plantes et minerais à votre portée le long du trajet (désactivable).
+- **En groupe** : les joueurs qui ont FieldGuide suivent le même trajet et les mêmes étapes, calculés par le chef de groupe. Les quêtes d'escorte attendent que tout le monde soit prêt. Si le chef change, le nouveau reprend là où en était l'ancien.
+- **En donjon** : plan avec les boss, vos objectifs, votre position estimée et le chemin vers le prochain objectif.
 
 ### Recherche
 
@@ -65,7 +82,8 @@ Addon autonome (sans dépendance) qui couvre **les douze métiers** :
 ### Fenêtre et options
 
 - **Options dans la fenêtre** : l'engrenage ouvre les paramètres à la place de la liste, et chaque option est expliquée dans son info-bulle.
-- **Trois thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite) et « Classique » (barre d'outils en haut, couleurs orange). Le thème change immédiatement, sans recharger l'interface.
+- **Quatre thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange) et « Fenêtres Blizzard » (le cadre des fenêtres du jeu). Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
+- **Réglages par personnage** : chaque personnage garde ses propres options ; les découvertes faites en jeu restent communes au compte.
 - Fenêtre redimensionnable par l'angle, colonne de liste réglable à la souris, mise en page qui s'adapte à la largeur, barre de défilement que l'on peut faire glisser.
 
 ### Installation
@@ -77,8 +95,9 @@ Addon autonome (sans dépendance) qui couvre **les douze métiers** :
 
 - `/fg` ou `/fieldguide` : ouvre ou ferme la fenêtre.
 - `/fg options` : ouvre les options dans la fenêtre (info-bulles, alertes, minicarte, fenêtre et thème, points sur la carte, réinitialisation).
+- `/fg guide` : lance ou arrête le guide de leveling du personnage.
 - `/fg reset` : remet les statistiques de session à zéro.
-- Icône de la minicarte : **clic gauche** = fenêtre, **clic droit** = options, **clic milieu** ou **Maj+clic** = masquer ou réafficher les points d'apparition, **glisser** = déplacer l'icône.
+- Icône de la minicarte : **clic gauche** = fenêtre, **clic droit** = options, **clic milieu** ou **Maj+clic** = masquer ou réafficher les points d'apparition, **Ctrl+clic** = lancer ou arrêter le guide de leveling, **Ctrl+clic droit** = l'activer ou le désactiver, **glisser** = déplacer l'icône.
 
 ### Partager vos découvertes
 
@@ -96,6 +115,8 @@ Standalone addon (no dependency) covering **all twelve professions**:
 
 - **Gathering**: Herbalism, Mining, Skinning and Fishing.
 - **Crafting**: Cooking, Alchemy, Blacksmithing, Tailoring, Enchanting, Engineering, Leatherworking and First Aid.
+
+It also holds a **1-60 character levelling guide**, which you switch on if you want it.
 
 ### Tooltips
 
@@ -124,9 +145,24 @@ Standalone addon (no dependency) covering **all twelve professions**:
 - **Recipes taught by profession trainers** are listed too, with the trainers teaching them, nearest first, and a map pin.
 - **Where to find each recipe**: vendors (position, faction, price, limited stock), quests that give it (title, NPC, level), monsters that drop it (rate, levels) or world drop, and chests. Each line drops a pin on the map.
 - **Where each reagent comes from**: a gathered reagent opens its sheet (herb, ore, leather, fish); a crafted one shows the profession and what it takes (for example Sulfuric Acid in Alchemy, Bronze Bar by smelting in Mining) with a link; a vendor item shows the nearest vendor, with a map pin; otherwise the monsters that drop it or disenchanting. A fish recipe links back to the fish to catch, and a herb or an ore lists the recipes of your professions that use it.
+- **Levelling guide per profession**: the steps up to 300, with the estimated crafts, reagents and cost (Auctionator prices when installed).
 - **Learned in game**: when you open a vendor, FieldGuide records the recipes, patterns, plans and formulas it sells (zone, position, faction, price, stock, required skill). It also records the quests that offer a recipe and the monsters or chests you loot one from.
 
 ![Alchemy: recipes, chance of a skill-up, vendors and reagents](.github/images/crafting-en.png)
+
+### Character levelling guide (1-60)
+
+For every race, class and faction. It is **off by default**: its data are only loaded in memory when you switch it on.
+
+- **Dynamic route**: the guide works out what comes next again from your level, XP gained, quests, position and pace.
+- **Only quests seen in Forever** by real players.
+- **Four styles**: fastest, stay in the zone, quests first, few trips.
+- **Path drawn live** on the world map and the minimap, flights, boats and zeppelins included.
+- **Tracking panel**: present step, arrow and distance, next steps, XP per hour. It can be resized from any edge.
+- **Estimated time** from level 1 to 60 and time left, as a rough guide.
+- **Gathering on the way**: the herbs and ores within your reach along the route (can be switched off).
+- **In a group**: players who have FieldGuide follow the same route and the same steps, computed by the group leader. Escort quests wait until everybody is ready. If the leader changes, the new one takes over where it was.
+- **In dungeons**: plan with the bosses, your objectives, your estimated position and the way to the next objective.
 
 ### Search
 
@@ -149,7 +185,8 @@ Standalone addon (no dependency) covering **all twelve professions**:
 ### Window and options
 
 - **Options inside the window**: the gear button shows the settings in place of the list, and every option is explained in its tooltip.
-- **Three themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column) and "Classic" (toolbar at the top, orange colours). The theme changes at once, without reloading the interface.
+- **Four themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours) and "Blizzard windows" (the frame of the game's own windows). A button next to the gear changes the theme at once, without reloading the interface.
+- **Settings per character**: each character keeps its own options; what you discover in game stays shared by the account.
 - Window resizable from its corner, list column width adjustable with the mouse, layout that adapts to the width, draggable scrollbar.
 
 ### Installation
@@ -161,8 +198,9 @@ Standalone addon (no dependency) covering **all twelve professions**:
 
 - `/fg` or `/fieldguide`: open or close the window.
 - `/fg options`: show the options in the window (tooltips, alerts, minimap, window and theme, map points, reset).
+- `/fg guide`: start or stop the character levelling guide.
 - `/fg reset`: reset the session statistics.
-- Minimap icon: **left click** = window, **right click** = options, **middle click** or **Shift-click** = hide or show the spawn points, **drag** = move the icon.
+- Minimap icon: **left click** = window, **right click** = options, **middle click** or **Shift-click** = hide or show the spawn points, **Ctrl-click** = start or stop the levelling guide, **Ctrl-right-click** = switch it on or off, **drag** = move the icon.
 
 ### Share your discoveries
 
@@ -177,10 +215,12 @@ Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are 
 ## Credits
 
 - Libraries: [Ace3](https://www.wowace.com/projects/ace3); map pins use [HereBeDragons](https://github.com/Nevcairiel/HereBeDragons) (BSD).
-- Spawn points: [GatherLite](https://github.com/wuild/gatherlite) (MIT, see `FieldGuide/LICENSE-GatherLite.txt`).
-- Recipe catalogue: [LibCrafts-1.0](https://github.com/refaim/LibCrafts-1.0) (MIT, see `FieldGuide/LICENSE-LibCrafts.txt`), completed with the WoW Forever recipe list and required skills from Blizzard's World of Warcraft Game Data API.
+- Spawn points: [GatherLite](https://github.com/wuild/gatherlite) (MIT, see `FieldGuide/Licences/LICENSE-GatherLite.txt`).
+- Recipe catalogue: [LibCrafts-1.0](https://github.com/refaim/LibCrafts-1.0) (MIT, see `FieldGuide/Licences/LICENSE-LibCrafts.txt`), completed with the WoW Forever recipe list and required skills from Blizzard's World of Warcraft Game Data API.
 - Skill-up colours, reagents, crafted items and profession names: WoW Forever client tables (Blizzard game data, exported by [wago.tools](https://wago.tools)).
 - Vendors, trainers, quests, drops and chests of the recipes: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever database, its in-game corrections and the names in the game's languages, used under the GPLv3 terms its team allows) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), plus discoveries shared by players.
+- Character levelling guide: [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, its players' recordings CC BY 4.0), [QuestieDB](https://github.com/Questie/QuestieDB) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) for the quests, places and walking grids; Forever Dungeon Routes by Checkov23 (MIT, see `FieldGuide/Licences/LICENSE-DungeonRoutes.txt`) for the ways inside dungeons; the idea of finding the player in a dungeon comes from OneForAll by Smoergi (GPL-3.0). The code is FieldGuide's own.
+- Full list: `FieldGuide/Licences/CREDITS.txt`.
 
 ## License
 
