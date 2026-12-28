@@ -33,8 +33,16 @@ function Draw.MapOf(m, x, y)
         end
     end
 end
+-- The rectangles of the zone maps overlap (Tarren Mill is also on the map of the Alterac Mountains): outside the
+-- cities, the zone is the one of the nearest place known
+local CITY = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
 function Draw.ZoneOf(m, x, y)
     local id = Draw.MapOf(m, x, y)
+    if id and not CITY[id] then
+        local h = ns.World.Hub(m, x, y)
+        local zone = h and ns.World.Zone({ m = m, h = h })
+        if zone and HBD.mapData[zone] and HBD:GetZoneCoordinatesFromWorld(y, x, zone) then id = zone end
+    end
     return id and core.ZoneName(id)
 end
 

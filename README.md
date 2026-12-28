@@ -38,14 +38,25 @@ Il contient aussi un **guide de leveling du personnage de 1 à 60**, que vous ac
 
 - **Un onglet par métier**, même si vous ne l'avez pas appris, avec toutes ses recettes dès l'installation, y compris celles propres à Forever. Les noms sont en couleur selon la qualité de l'objet.
 - **Couleurs de difficulté du jeu** (orange, jaune, vert, gris) pour votre niveau, avec les seuils exacts du client Forever. Pour une recette que vous connaissez, la **chance de gagner un point**.
-- **Recettes connues** reconnues sans ouvrir la fenêtre du métier ; la lecture de la fenêtre de métier complète ce qui manque.
+- **Recettes connues** reconnues sans ouvrir la fenêtre du métier (coche verte, croix rouge sinon) ; la lecture de la fenêtre de métier complète ce qui manque.
 - **Recettes des maîtres de métier** dans la liste aussi, avec les maîtres qui les enseignent, le plus proche en premier, et un repère sur la carte.
 - **Où trouver chaque recette** : marchands (position, faction, prix, stock limité), quêtes qui la donnent (titre, PNJ, niveau), monstres qui la lâchent (taux, niveaux) ou butin mondial, et coffres. Chaque ligne pose un repère sur la carte.
 - **D'où vient chaque composant** : un composant récoltable ouvre sa fiche (herbe, minerai, cuir, poisson) ; un composant fabriqué indique le métier et ce qu'il faut (par exemple Acide sulfurique en Alchimie, Barre de bronze par la fonte en Minage) avec un lien ; un composant vendu indique le marchand le plus proche, avec un repère sur la carte ; sinon les monstres qui le lâchent ou le désenchantement. Une recette de poisson renvoie au poisson à pêcher, et une herbe ou un minerai affiche les recettes de vos métiers qui l'utilisent.
-- **Guide de leveling par métier** : les étapes jusqu'à 300, avec les fabrications, les composants et le coût estimés (prix d'Auctionator s'il est installé).
 - **Apprentissage en jeu** : en ouvrant un marchand, FieldGuide note les recettes, patrons, plans et formules qu'il vend (zone, position, faction, prix, stock, compétence requise). Il note aussi les quêtes qui offrent une recette et les monstres ou coffres sur lesquels vous en ramassez une.
 
 ![Alchimie : recettes, chance de gagner un point, marchands et composants](.github/images/crafting-fr.png)
+
+### Guides de leveling des métiers
+
+En haut de la liste de chaque métier, un guide calculé pour votre personnage, de votre niveau actuel jusqu'à 300 :
+
+- **Étapes d'artisanat** : la recette à fabriquer, le nombre de fabrications, les composants et leur coût, où apprendre la recette, puis la liste de courses complète. Ce qui est déjà dans vos sacs ou en banque est déduit.
+- **Étapes de récolte** : la ressource à viser, la zone qui en compte le plus et le nombre de récoltes.
+- **Rangs et suites de quêtes** : le maître ou la quête qui débloque le rang suivant, avec un repère sur la carte.
+- **Priorité au choix** : le moins cher, équilibré ou le plus rapide. Les prix viennent d'Auctionator, de TradeSkillMaster ou de VendorFlip s'ils sont installés, sinon de vos propres recherches à l'hôtel des ventes ; vos récoltes comptent comme gratuites ou au prix de vente.
+- **Voleurs** : guides Poisons et Crochetage, avec leurs quêtes et les serrures à crocheter.
+
+![Guide de leveling des Premiers soins : étapes, coût et quête d'Artisan](.github/images/profession-guide-fr.png)
 
 ### Guide de leveling du personnage (1-60)
 
@@ -60,6 +71,8 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 - **Récolte en chemin** : les plantes et minerais à votre portée le long du trajet (désactivable).
 - **En groupe** : les joueurs qui ont FieldGuide suivent le même trajet et les mêmes étapes, calculés par le chef de groupe. Les quêtes d'escorte attendent que tout le monde soit prêt. Si le chef change, le nouveau reprend là où en était l'ancien.
 - **En donjon** : plan avec les boss, vos objectifs, votre position estimée et le chemin vers le prochain objectif.
+
+![Guide 1-60 : style de leveling, temps estimé, trajet à venir et panneau de suivi](.github/images/leveling-fr.png)
 
 ### Recherche
 
@@ -77,14 +90,14 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 - **Alertes** : nouveau nœud récoltable, nœud passé en gris, outil manquant, palier suivant, poisson de quête dans la zone.
 - **Session** : récoltes, points gagnés dans tous les métiers et valeur estimée (prix d'Auctionator s'il est installé, sinon prix marchand), en Po, Pa, Pc.
 
-![Cartes de progression et Premiers soins : prochain rang, maître, prochaine recette](.github/images/firstaid-fr.png)
-
 ### Fenêtre et options
 
 - **Options dans la fenêtre** : l'engrenage ouvre les paramètres à la place de la liste, et chaque option est expliquée dans son info-bulle.
 - **Quatre thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange) et « Fenêtres Blizzard » (le cadre des fenêtres du jeu). Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
 - **Réglages par personnage** : chaque personnage garde ses propres options ; les découvertes faites en jeu restent communes au compte.
 - Fenêtre redimensionnable par l'angle, colonne de liste réglable à la souris, mise en page qui s'adapte à la largeur, barre de défilement que l'on peut faire glisser.
+
+![Thème « Fenêtres Blizzard »](.github/images/blizzard-fr.jpg)
 
 ### Installation
 
@@ -105,7 +118,7 @@ Vous avez trouvé une recette, un marchand ou un butin qui manque dans FieldGuid
 
 ### Compatibilité
 
-Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Thèmes inspirés d'ElvUI, et police d'ElvUI utilisée s'il est installé. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
+Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Trois des thèmes sont inspirés d'ElvUI, le quatrième reprend les fenêtres du jeu ; police d'ElvUI utilisée s'il est installé. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
 
 ---
 
@@ -141,14 +154,25 @@ It also holds a **1-60 character levelling guide**, which you switch on if you w
 
 - **One tab per profession**, even when you have not learned it, with all its recipes from the start, Forever ones included. Names are coloured by item quality.
 - **The game's difficulty colours** (orange, yellow, green, grey) for your skill, with the exact thresholds of the Forever client. For a recipe you know, the **chance of a skill-up**.
-- **Known recipes** detected without opening the profession window; reading the profession window fills in the rest.
+- **Known recipes** detected without opening the profession window (green tick, red cross otherwise); reading the profession window fills in the rest.
 - **Recipes taught by profession trainers** are listed too, with the trainers teaching them, nearest first, and a map pin.
 - **Where to find each recipe**: vendors (position, faction, price, limited stock), quests that give it (title, NPC, level), monsters that drop it (rate, levels) or world drop, and chests. Each line drops a pin on the map.
 - **Where each reagent comes from**: a gathered reagent opens its sheet (herb, ore, leather, fish); a crafted one shows the profession and what it takes (for example Sulfuric Acid in Alchemy, Bronze Bar by smelting in Mining) with a link; a vendor item shows the nearest vendor, with a map pin; otherwise the monsters that drop it or disenchanting. A fish recipe links back to the fish to catch, and a herb or an ore lists the recipes of your professions that use it.
-- **Levelling guide per profession**: the steps up to 300, with the estimated crafts, reagents and cost (Auctionator prices when installed).
 - **Learned in game**: when you open a vendor, FieldGuide records the recipes, patterns, plans and formulas it sells (zone, position, faction, price, stock, required skill). It also records the quests that offer a recipe and the monsters or chests you loot one from.
 
 ![Alchemy: recipes, chance of a skill-up, vendors and reagents](.github/images/crafting-en.png)
+
+### Profession levelling guides
+
+At the top of each profession's list, a guide worked out for your character, from your present skill up to 300:
+
+- **Crafting steps**: the recipe to craft, the number of crafts, the reagents and their cost, where to learn the recipe, then the full shopping list. What is already in your bags or bank is taken off.
+- **Gathering steps**: the resource to aim for, the zone with the most of it and the number of gathers.
+- **Ranks and quest chains**: the trainer or quest that unlocks the next rank, with a map pin.
+- **Priority of your choice**: lowest cost, balanced or fastest. Prices come from Auctionator, TradeSkillMaster or VendorFlip when installed, else from your own auction house searches; what you gather yourself counts as free or at its sale price.
+- **Rogues**: Poisons and Lockpicking guides, with their quests and the locks to pick.
+
+![First Aid levelling guide: steps, cost and Artisan quest](.github/images/profession-guide-en.png)
 
 ### Character levelling guide (1-60)
 
@@ -163,6 +187,8 @@ For every race, class and faction. It is **off by default**: its data are only l
 - **Gathering on the way**: the herbs and ores within your reach along the route (can be switched off).
 - **In a group**: players who have FieldGuide follow the same route and the same steps, computed by the group leader. Escort quests wait until everybody is ready. If the leader changes, the new one takes over where it was.
 - **In dungeons**: plan with the bosses, your objectives, your estimated position and the way to the next objective.
+
+![1-60 guide: levelling style, estimated time, route ahead and tracking panel](.github/images/leveling-en.png)
 
 ### Search
 
@@ -180,14 +206,14 @@ For every race, class and faction. It is **off by default**: its data are only l
 - **Alerts**: new harvestable node, node turned grey, missing tool, next skill tier, quest fish in this zone.
 - **Session**: gathers, skill points in every profession and estimated value (Auctionator prices when installed, vendor price otherwise).
 
-![Progression cards and First Aid: next rank, trainer, next recipe](.github/images/firstaid-en.png)
-
 ### Window and options
 
 - **Options inside the window**: the gear button shows the settings in place of the list, and every option is explained in its tooltip.
 - **Four themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours) and "Blizzard windows" (the frame of the game's own windows). A button next to the gear changes the theme at once, without reloading the interface.
 - **Settings per character**: each character keeps its own options; what you discover in game stays shared by the account.
 - Window resizable from its corner, list column width adjustable with the mouse, layout that adapts to the width, draggable scrollbar.
+
+!["Blizzard windows" theme](.github/images/blizzard-en.jpg)
 
 ### Installation
 
@@ -208,7 +234,7 @@ Found a recipe, a vendor or a drop missing from FieldGuide? FieldGuide records i
 
 ### Compatibility
 
-Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. ElvUI-inspired themes, and ElvUI's font is used when ElvUI is installed. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
+Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. Three of the themes are inspired by ElvUI, the fourth uses the game's own windows; ElvUI's font is used when ElvUI is installed. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
 
 ---
 
