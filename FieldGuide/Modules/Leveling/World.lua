@@ -260,14 +260,16 @@ function World.Legs(from, to)
     while i ~= b and guard < 30 do
         local j = net.N[i][b]
         local how, last = net.how[i][j], legs[#legs]
-        -- Flights in a row are one flight for the player
-        if how == "fly" and last.how == "fly" then
+        -- Flights in a row are one flight for the player; walking from port to port is one walk, straight to the last one
+        -- (the path finds its own way: no need to pass by a flight master or a portal on foot)
+        if (how == "fly" or how == "walk") and last.how == how then
             last.to, last.port = net.ports[j], net.ports[j]
         else
             legs[#legs + 1] = { how = how, to = net.ports[j], port = net.ports[j], from = net.ports[i] }
         end
         i, guard = j, guard + 1
     end
-    legs[#legs + 1] = { how = "walk", to = to }
+    if legs[#legs].how == "walk" then legs[#legs].to, legs[#legs].port = to, nil
+    else legs[#legs + 1] = { how = "walk", to = to } end
     return legs, t
 end

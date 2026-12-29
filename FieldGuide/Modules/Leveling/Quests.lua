@@ -51,6 +51,8 @@ function Quests.Get(id)
     q.byItem, q.unknown = math.floor(fl / 8) % 2 == 1, math.floor(fl / 16) % 2 == 1
     -- No data tells where to go, but the game's map does once the quest is taken
     q.blind = math.floor(fl / 32) % 2 == 1 and #q.ends > 0
+    -- Library books: offered only while this item is in the bags
+    if math.floor(fl / 64) % 2 == 1 then q.need = q.items[1] end
     -- Nobody to hand it in to on this side
     if #q.ends == 0 then q.unknown = true end
     for part in f[11]:gmatch("[^|]+") do

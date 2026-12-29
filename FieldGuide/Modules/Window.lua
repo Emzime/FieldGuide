@@ -869,7 +869,7 @@ function Window:Create()
     _G.FieldGuideFrame = f
     self.frame = f
     f:SetSize(W, H)
-    f:SetScale(ns.db.profile.window.scale)
+    f:SetScale(Window:Scale())
     f:SetFrameStrata("MEDIUM")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -1321,25 +1321,60 @@ function Window:Create()
         Window:PinTopLeft()
         Window:Refresh(true)
     end
-    grip:SetScript("OnMouseDown", function(_, button)
-        if button ~= "LeftButton" then return end
-        Window:PinTopLeft()
-        local scale = f:GetEffectiveScale()
-        local cx, cy = GetCursorPosition()
-        local sx, sy, sw, sh = cx / scale, cy / scale, f:GetWidth(), f:GetHeight()
-        grip:SetScript("OnUpdate", function()
-            if not IsMouseButtonDown("LeftButton") then StopSizing() return end
-            local x, y = GetCursorPosition()
-            x, y = x / scale, y / scale
-            local left, top = f:GetLeft() or 0, f:GetTop() or MIN_H
-            local pad = f.book and ns.BOOK_EDGE or 0
-            local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale() / scale
-            local w = math.max(Window.minResizeW, math.min(sw + (x - sx), MAX_W, screenW - left - pad))
-            local h = math.max(MIN_H, math.min(sh - (y - sy), MAX_H, top - pad))
-            f:SetSize(w, h)
+    -- Sizing from a handle: wide = the width follows the cursor, tall = the height
+    local sizer
+    local function Sizer(handle, wide, tall)
+        handle:SetScript("OnMouseDown", function(_, button)
+            if button ~= "LeftButton" then return end
+            Window:PinTopLeft()
+            sizer = handle
+            local scale = f:GetEffectiveScale()
+            local cx, cy = GetCursorPosition()
+            local sx, sy, sw, sh = cx / scale, cy / scale, f:GetWidth(), f:GetHeight()
+            grip:SetScript("OnUpdate", function()
+                if not IsMouseButtonDown("LeftButton") then StopSizing() return end
+                local x, y = GetCursorPosition()
+                x, y = x / scale, y / scale
+                local left, top = f:GetLeft() or 0, f:GetTop() or MIN_H
+                local pad = f.book and ns.BOOK_EDGE or 0
+                local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale() / scale
+                local w = wide and math.max(Window.minResizeW, math.min(sw + (x - sx), MAX_W, screenW - left - pad)) or sw
+                local h = tall and math.max(MIN_H, math.min(sh - (y - sy), MAX_H, top - pad)) or sh
+                f:SetSize(w, h)
+            end)
         end)
-    end)
-    grip:SetScript("OnMouseUp", StopSizing)
+        handle:SetScript("OnMouseUp", StopSizing)
+    end
+    Sizer(grip, true, true)
+    -- Book: the grip is larger and darker, and the right side, the bottom and the corner of the cover size the window too
+    if f.book then
+        grip:SetSize(22, 22)
+        gt:SetSize(20, 20)
+        local ink = { 0.35, 0.17, 0.04 }
+        gt:SetVertexColor(ink[1], ink[2], ink[3], 1)
+        grip:SetScript("OnLeave", function() gt:SetVertexColor(ink[1], ink[2], ink[3], 1) end)
+        local E = ns.BOOK_EDGE or 24
+        local function Handle(wide, tall)
+            local h = CreateFrame("Button", nil, f.book)
+            h:SetFrameLevel(f.book:GetFrameLevel() + 45)
+            Sizer(h, wide, tall)
+            h:SetScript("OnEnter", function() gt:SetVertexColor(A[1], A[2], A[3], 1) end)
+            h:SetScript("OnLeave", function() gt:SetVertexColor(ink[1], ink[2], ink[3], 1) end)
+            return h
+        end
+        local corner = Handle(true, true)
+        f.book.sizers = { corner }
+        corner:SetSize(E + 14, E + 14)
+        corner:SetPoint("BOTTOMRIGHT", f.book, "BOTTOMRIGHT", 0, 0)
+        local right = Handle(true, false)
+        f.book.sizers[2] = right
+        right:SetPoint("TOPRIGHT", f.book, "TOPRIGHT", 0, -40)
+        right:SetPoint("BOTTOMLEFT", corner, "TOPLEFT", 14, 0)
+        local bottom = Handle(false, true)
+        f.book.sizers[3] = bottom
+        bottom:SetPoint("BOTTOMLEFT", f.book, "BOTTOMLEFT", 40, 0)
+        bottom:SetPoint("TOPRIGHT", corner, "TOPLEFT", 0, -(14))
+    end
     f:SetScript("OnSizeChanged", function()
         Window:Layout()
         if Window.resizePending then return end
@@ -1418,6 +1453,7 @@ function Window:ShowOptions(on)
         self.frame:Show()
     end
     for _, w in ipairs({ self.prog, self.listBg, self.split, self.detail }) do w:SetShown(not on) end
+    if on then self.count:SetText("") end
     if on then
         local view = self.optView
         if not view then
@@ -1431,6 +1467,7 @@ function Window:ShowOptions(on)
     elseif self.optView then
         ns.Options:Release()
         self.optView:Hide()
+        if self.frame:IsShown() then self:Refresh() end
     end
     if self.leaf then self.split:Hide() end
     self:LayoutLeaf()
@@ -3668,7 +3705,7 @@ function Window:Refresh(forceDetail)
         or L["No results with these filters."])
     self.empty:SetShown(#list == 0)
 
-    self.count:SetText(self.pageShown and "" or L["%d results"]:format(#list))
+    self.count:SetText((self.pageShown or self.optionsShown) and "" or L["%d results"]:format(#list))
     self:UpdateFooter()
     self:UpdateSession()
     self:LayoutCards()
@@ -3698,8 +3735,14 @@ end
 -- Re-anchor the window by its top-left corner, kept inside the screen, and save that position
 -- Scale of the options. The position of a frame is counted in its own scale: it is worked out again, so that the corner
 -- of the window stays where it is on the screen and the window can still be moved
+-- The book is drawn larger than the flat themes (cover, gems): 100 % shows it a little smaller
+local BOOK_SCALE = 0.8
+function Window:Scale()
+    return ns.db.profile.window.scale * (ns.Book() and BOOK_SCALE or 1)
+end
+
 function Window:ApplyScale()
-    local f, new = self.frame, ns.db.profile.window.scale
+    local f, new = self.frame, self:Scale()
     local old = f:GetScale()
     if math.abs(old - new) < 0.001 then return end
     f:StopMovingOrSizing()

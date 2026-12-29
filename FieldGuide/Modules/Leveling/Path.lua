@@ -39,9 +39,9 @@ local function Block(m, bk)
     local text = m.nav.blocks[bk]
     b = text and ns.Unpack(text) or false
     m.blocks[bk] = b
-    if b and #b > 5120 then
+    if b and #b > 7168 then
         local ex = {}
-        for p = 5121, #b - 7, 8 do
+        for p = 7169, #b - 9, 10 do
             local h, l, n = byte(b, p, p + 2)
             ex[(h * 256 + l) * 8 + n] = p + 3
         end
@@ -50,10 +50,12 @@ local function Block(m, bk)
     return b
 end
 
--- A floor of a cell: links (2), offset, ground + 1, height, true when things stand in the way
-local function Split(a, b, o, g, h)
-    if g > 8 then return a, b, o, g - 8, h, true end
-    return a, b, o, g, h
+-- A floor of a cell: links (2), offset, ground + 1, height, true when things stand in the way, walkable quarters
+-- (the cell cut in 4 x 4: bit 4 * i + j, i along the first axis)
+local function Split(a, b, o, g, h, mh, ml)
+    local q = (mh or 255) * 256 + (ml or 255)
+    if g > 8 then return a, b, o, g - 8, h, true, q end
+    return a, b, o, g, h, false, q
 end
 local function Floor(m, I, J, layer)
     if I < 0 or J < 0 or J >= m.w * 32 then return nil end
@@ -65,12 +67,12 @@ local function Floor(m, I, J, layer)
     if layer == 1 then
         local g = byte(b, 3073 + c)
         if g == 0 then return nil end
-        return Split(byte(b, 1 + c), byte(b, 1025 + c), byte(b, 2049 + c), g, byte(b, 4097 + c))
+        return Split(byte(b, 1 + c), byte(b, 1025 + c), byte(b, 2049 + c), g, byte(b, 4097 + c), byte(b, 5121 + c), byte(b, 6145 + c))
     end
     local ex = m.extra[bk]
     local p = ex and ex[c * 8 + layer]
     if not p then return nil end
-    return Split(byte(b, p, p + 4))
+    return Split(byte(b, p, p + 6))
 end
 
 local function Key(m, I, J, l) return (I * m.w * 32 + J) * 8 + l end
@@ -215,6 +217,8 @@ local ASIDE = 400
 function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus, z2)
     local m = LoadMap(map)
     if not m then return nil end
+    -- The player's own floor, followed on the mesh as he moves
+    z1 = z1 or ns.Mesh and ns.Mesh.FloorAt(map, x1, y1)
     local S = ns.State
     local F = ns.Opt().avoid ~= false and S and S.level and Foes(m, map, S.level, S.side) or nil
     local goals, goalN = {}, 0
@@ -345,39 +349,108 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus, z2)
     end
     local n = #keys
     for i = 1, floor(n / 2) do keys[i], keys[n + 1 - i] = keys[n + 1 - i], keys[i] end
+    -- Drawn again on the precise mesh along these cells when it can be
+    if ns.Mesh then
+        local pts = ns.Mesh.Path(map, keys, x1, y1, z1, x2, y2, z2, function(k)
+            local I, J, l = Unkey(m, k)
+            local _, _, off, _, h = Floor(m, I, J, l)
+            local x, y = Pos(m, I, J, off)
+            return I, J, h * 8 - 300, x, y
+        end, tick)
+        if pts and #pts >= 4 then
+            local len = 0
+            for k = 3, #pts, 2 do len = len + sqrt((pts[k] - pts[k - 2]) ^ 2 + (pts[k + 1] - pts[k - 1]) ^ 2) end
+            return { pts = pts, len = len, fine = true }, steps
+        end
+    end
     return Path.Smooth(m, keys, x1, y1, x2, y2, tick, F), steps
 end
 
 ------------------------------------------------------------------------
 -- Smoothing: straight lines wherever the ground lets the player walk straight
 ------------------------------------------------------------------------
-local function Straight(m, I, J, l, I2, J2, l2, worst, F, foe, rough)
-    local di, dj = I2 - I, J2 - J
-    local n = max(abs(di), abs(dj)) * 2
-    local x, y = I + 0.5, J + 0.5
+-- Is a quarter of the cell walkable at a point of it
+local function Open(m, q, I, J, x, y)
+    local u = floor(((x - m.off) / CELL - I - m.i0) * 4)
+    local v = floor(((y - m.off) / CELL - J - m.j0) * 4)
+    u, v = min(3, max(0, u)), min(3, max(0, v))
+    return floor(q / 2 ^ (u * 4 + v)) % 2 == 1
+end
+
+-- The next cell along an axis, through the links of the floor: its floor, or nil
+local function Step(m, I, J, l, di, dj)
+    local a, b = Floor(m, I, J, l)
+    if not a then return nil end
+    if di == 1 then return a % 8 elseif di == -1 then return floor(a / 8) % 8
+    elseif dj == 1 then return b % 8 else return floor(b / 8) % 8 end
+end
+
+-- Walking straight from a point to another: every yard and a half on walkable ground, from cell to cell through their
+-- links. check(I, J, l) may refuse a cell entered on the way. Gives the cell, floor reached
+local function Walk(m, x1, y1, I, J, l, x2, y2, check)
+    local n = max(1, floor(sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / 1.5 + 1))
     for s = 1, n do
-        local ni, nj = floor(x + di * s / n), floor(y + dj * s / n)
-        -- One side at a time, through the links of the cells
+        local x, y = x1 + (x2 - x1) * s / n, y1 + (y2 - y1) * s / n
+        local ni, nj = CellOf(m, x, y)
         while ni ~= I or nj ~= J do
-            local a, b = Floor(m, I, J, l)
-            if not a then return false end
-            if ni ~= I then
-                l = ni > I and a % 8 or floor(a / 8) % 8
-                I = ni > I and I + 1 or I - 1
+            -- One side at a time; at a corner, the other way round when the first one is shut
+            local di, dj = ni > I and 1 or ni < I and -1 or 0, nj > J and 1 or nj < J and -1 or 0
+            local l2 = di ~= 0 and Step(m, I, J, l, di, 0) or 0
+            if l2 > 0 then I = I + di
             else
-                l = nj > J and b % 8 or floor(b / 8) % 8
-                J = nj > J and J + 1 or J - 1
+                l2 = dj ~= 0 and Step(m, I, J, l, 0, dj) or 0
+                if l2 == 0 then return nil end
+                J = J + dj
             end
-            if l == 0 then return false end
-            local e, _, _, g, _, tight = Floor(m, I, J, l)
-            -- No short cut through trees and rocks
-            if tight and not rough then return false end
-            if not e or g > worst then return false end
-            -- Not nearer to the enemies than the way it replaces
-            if F and Danger(m, F, I, J, Key(m, I, J, l)) > foe + 0.1 then return false end
+            l = l2
+            if check and not check(I, J, l) then return nil end
+        end
+        local _, _, _, _, _, _, q = Floor(m, I, J, l)
+        if not q or not Open(m, q, I, J, x, y) then return nil end
+    end
+    return I, J, l
+end
+
+local function Straight(m, c, d, worst, F, foe, rough)
+    local I, J, l = Walk(m, c.x, c.y, c[1], c[2], c[3], d.x, d.y, function(I, J, l)
+        local e, _, _, g, _, tight = Floor(m, I, J, l)
+        -- No short cut through trees and rocks
+        if not e or (tight and not rough) or g > worst then return false end
+        -- Not nearer to the enemies than the way it replaces
+        if F and Danger(m, F, I, J, Key(m, I, J, l)) > foe + 0.1 then return false end
+        return true
+    end)
+    return I == d[1] and J == d[2] and l == d[3]
+end
+
+-- Where to pass from a cell to the next one beside it: the middle of the walkable quarters on both sides of their border
+-- nearest to the way from a point to the other
+local function Door(m, c, d)
+    local di, dj = d[1] - c[1], d[2] - c[2]
+    if abs(di) + abs(dj) ~= 1 then return nil end
+    local _, _, _, _, _, _, qa = Floor(m, c[1], c[2], c[3])
+    local _, _, _, _, _, _, qb = Floor(m, d[1], d[2], d[3])
+    if not (qa and qb) then return nil end
+    local function Bit(q, u, v) return floor(q / 2 ^ (u * 4 + v)) % 2 == 1 end
+    local best, bx, by = huge, nil, nil
+    for t = 0, 3 do
+        local ua, va, ub, vb
+        if di ~= 0 then ua, ub, va, vb = di == 1 and 3 or 0, di == 1 and 0 or 3, t, t
+        else va, vb, ua, ub = dj == 1 and 3 or 0, dj == 1 and 0 or 3, t, t end
+        if Bit(qa, ua, va) and Bit(qb, ub, vb) then
+            local x, y
+            if di ~= 0 then
+                x = (c[1] + m.i0 + (di == 1 and 1 or 0)) * CELL + m.off
+                y = (c[2] + m.j0 + (t + 0.5) / 4) * CELL + m.off
+            else
+                y = (c[2] + m.j0 + (dj == 1 and 1 or 0)) * CELL + m.off
+                x = (c[1] + m.i0 + (t + 0.5) / 4) * CELL + m.off
+            end
+            local v = sqrt((x - c.x) ^ 2 + (y - c.y) ^ 2) + sqrt((x - d.x) ^ 2 + (y - d.y) ^ 2)
+            if v < best then best, bx, by = v, x, y end
         end
     end
-    return l == l2
+    return bx, by
 end
 
 function Path.Smooth(m, keys, x1, y1, x2, y2, tick, F)
@@ -387,12 +460,12 @@ function Path.Smooth(m, keys, x1, y1, x2, y2, tick, F)
     for k = 1, n do
         local I, J, l = Unkey(m, keys[k])
         local _, _, off, g, _, tight = Floor(m, I, J, l)
-        cells[k] = { I, J, l, g, off, F and Danger(m, F, I, J, keys[k]) or 0, tight }
+        local x, y = Pos(m, I, J, off)
+        cells[k] = { I, J, l, g, off, F and Danger(m, F, I, J, keys[k]) or 0, tight, x = x, y = y }
     end
     while i <= n do
         local c = cells[i]
-        local x, y = Pos(m, c[1], c[2], c[5])
-        if i > 1 or n == 1 then pts[#pts + 1], pts[#pts + 2] = x, y end
+        if i > 1 or n == 1 then pts[#pts + 1], pts[#pts + 2] = c.x, c.y end
         if i == n then break end
         local to, worst, foe = i + 1, max(c[4], cells[i + 1][4]), max(c[6], cells[i + 1][6])
         for k = i + 2, min(n, i + 14) do
@@ -400,8 +473,31 @@ function Path.Smooth(m, keys, x1, y1, x2, y2, tick, F)
             local d = cells[k]
             -- A road is followed as it is: no short cut through the fields next to it
             if worst > 1 and cells[k][4] == 1 and c[4] == 1 then break end
-            if not Straight(m, c[1], c[2], c[3], d[1], d[2], d[3], worst, F, foe, false) then break end
+            if not Straight(m, c, d, worst, F, foe, false) then break end
             to = k
+        end
+        -- Next cell beside, and a wall or a house between their points: through the opening of their border
+        if to == i + 1 then
+            local d = cells[to]
+            if not Walk(m, c.x, c.y, c[1], c[2], c[3], d.x, d.y) then
+                local dx, dy = Door(m, c, d)
+                if dx then pts[#pts + 1], pts[#pts + 2] = dx, dy
+                elseif abs(d[1] - c[1]) == 1 and abs(d[2] - c[2]) == 1 then
+                    -- Corner: by the cell the step goes round
+                    local l2 = Step(m, c[1], c[2], c[3], d[1] - c[1], 0)
+                    local I2, J2 = d[1], c[2]
+                    if not l2 or l2 == 0 then l2, I2, J2 = Step(m, c[1], c[2], c[3], 0, d[2] - c[2]), c[1], d[2] end
+                    local _, _, o2 = l2 and l2 > 0 and Floor(m, I2, J2, l2)
+                    if o2 then
+                        local x, y = Pos(m, I2, J2, o2)
+                        local mid = { I2, J2, l2, x = x, y = y }
+                        local ax, ay = Door(m, c, mid)
+                        local bx, by = Door(m, mid, d)
+                        if ax then pts[#pts + 1], pts[#pts + 2] = ax, ay end
+                        if bx then pts[#pts + 1], pts[#pts + 2] = bx, by end
+                    end
+                end
+            end
         end
         i = to
         if tick then tick() end

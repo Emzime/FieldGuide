@@ -4,7 +4,7 @@
 ## Notes-frFR: Guide de terrain des métiers : points de récolte, recettes et où les obtenir, gains de points, progression et alertes, et guide de leveling dynamique 1-60.
 ## Author: Emzime
 ## X-License: GPL-3.0
-## Version: 1.1.3
+## Version: 1.2.0
 ## SavedVariables: FieldGuideDB
 ## OptionalDeps: ElvUI, Auctionator
 ## IconTexture: Interface\AddOns\FieldGuide\Media\Logo
@@ -82,6 +82,26 @@ Modules\Leveling\Data\Dungeons.lua
 Modules\Leveling\Data\NavEK.lua
 Modules\Leveling\Data\NavKalimdor.lua
 Modules\Leveling\Data\NavZephras.lua
+Modules\Leveling\Data\MeshEK_1.lua
+Modules\Leveling\Data\MeshEK_2.lua
+Modules\Leveling\Data\MeshEK_3.lua
+Modules\Leveling\Data\MeshEK_4.lua
+Modules\Leveling\Data\MeshEK_5.lua
+Modules\Leveling\Data\MeshEK_6.lua
+Modules\Leveling\Data\MeshEK_7.lua
+Modules\Leveling\Data\MeshEK_8.lua
+Modules\Leveling\Data\MeshKalimdor_1.lua
+Modules\Leveling\Data\MeshKalimdor_2.lua
+Modules\Leveling\Data\MeshKalimdor_3.lua
+Modules\Leveling\Data\MeshKalimdor_4.lua
+Modules\Leveling\Data\MeshKalimdor_5.lua
+Modules\Leveling\Data\MeshKalimdor_6.lua
+Modules\Leveling\Data\MeshKalimdor_7.lua
+Modules\Leveling\Data\MeshKalimdor_8.lua
+Modules\Leveling\Data\MeshKalimdor_9.lua
+Modules\Leveling\Data\MeshKalimdor_10.lua
+Modules\Leveling\Data\MeshKalimdor_11.lua
+Modules\Leveling\Data\MeshZephras_1.lua
 Modules\Leveling\Data\Foes.lua
 Modules\Leveling\Data\Heights.lua
 Modules\Leveling\World.lua
@@ -89,6 +109,7 @@ Modules\Leveling\Quests.lua
 Modules\Leveling\Planner.lua
 Modules\Leveling\Tour.lua
 Modules\Leveling\Path.lua
+Modules\Leveling\Mesh.lua
 Modules\Leveling\State.lua
 Modules\Leveling\Places.lua
 Modules\Leveling\Sync.lua

@@ -93,6 +93,8 @@ function Planner.ForMe(q, S)
         elseif not HasBit(q.races2, bit - 32) then return false end
     end
     if q.classes > 0 and S.class and not HasBit(q.classes, S.class - 1) then return false end
+    -- A library book: only with the book in the bags, or the quest already taken
+    if q.need and not (S.log and S.log[q.id]) and not (S.books and S.books[q.need]) then return false end
     return true
 end
 
@@ -158,7 +160,7 @@ local pool, poolKey, poolN
 function Planner.Pool(S, tick)
     local who = S.who or { S }
     local key, count = tostring(S.side), 0
-    for _, p in ipairs(who) do key, count = key .. ":" .. tostring(p.race) .. ":" .. tostring(p.class), count + (p.doneCount or 0) end
+    for _, p in ipairs(who) do key, count = key .. ":" .. tostring(p.race) .. ":" .. tostring(p.class) .. ":" .. tostring(p.bookKey), count + (p.doneCount or 0) end
     if pool and poolKey == key and count == poolN then return pool end
     local list, i = {}, 0
     for id in pairs(Quests.All()) do

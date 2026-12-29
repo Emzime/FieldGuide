@@ -238,7 +238,10 @@ function Make.select(parent, opt)
         if Disabled(opt) then return end
         if openList and openList == list and list:IsShown() then CloseList() return end
         CloseList()
-        list = list or Box(UIParent, "card")
+        if not list then    -- solid: nothing behind may show through the choices
+            list = CreateFrame("Frame", nil, UIParent, TEMPLATE)
+            ns.Backdrop(list, "card", 1)
+        end
         list:SetFrameStrata("FULLSCREEN_DIALOG")
         list:SetClampedToScreen(true)
         list:ClearAllPoints()

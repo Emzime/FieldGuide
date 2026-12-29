@@ -538,6 +538,20 @@ function Planner.Route(S, n, tick, keep, first, light)
     end
     if not light then best = Shake(ctx, best, from) end
     best = Blind(ctx, best, from)
+    -- A quest taken must be handed in within the tour: one whose hand-in fell beyond its end is not taken now
+    for _ = 1, 3 do
+        local ends, cut = {}, false
+        for _, s in ipairs(best.steps) do if s.kind == "turnin" and s.q then ends[s.q.id] = true end end
+        local kept = {}
+        for _, s in ipairs(best.steps) do
+            if s.q and (s.kind == "accept" or s.kind == "objective") and not ends[s.q.id] and not V.log[s.q.id] and not (S.log and S.log[s.q.id]) then cut = true
+            else kept[#kept + 1] = s end
+        end
+        if not cut then break end
+        local t = Tour.Play(ctx, kept)
+        if not t then break end
+        best = t
+    end
     under = best.steps
     if #best.steps == 0 then
         -- Nothing pays more than killing creatures from here

@@ -346,7 +346,7 @@ function Guide.FindWay(all)
         for i, leg in ipairs(legs) do
             if leg.how == "walk" and leg.to.m == m then
                 -- Close enough to see it: a straight line does
-                if sqrt((leg.to.x - x) ^ 2 + (leg.to.y - y) ^ 2) > 12 then
+                if sqrt((leg.to.x - x) ^ 2 + (leg.to.y - y) ^ 2) > 5 then
                     leg.path = ns.Harvest.Way(m, x, y, leg.to.x, leg.to.y, hostile, tick)
                 end
                 if i == 1 then ns.Fire("path") end
@@ -535,12 +535,16 @@ local function OnEvent(_, event, ...)
         if not core.IsSecret(fight) and won == 1 then ns.Dungeon.Won(fight, name) end
     elseif event == "HEARTHSTONE_BOUND" then
         State.Bound()
+    elseif event == "BAG_UPDATE_DELAYED" then
+        -- A library book picked up or handed in: its quest is offered, or no more
+        local _, key = State.Books()
+        if key ~= State.bookKey then State.bookKey = key ns.Fire("replan", "books") end
     end
 end
 
 local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED",
     "QUEST_ACCEPTED", "QUEST_REMOVED", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
-    "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "ENCOUNTER_END", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE" }
+    "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "ENCOUNTER_END", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE", "BAG_UPDATE_DELAYED" }
 
 local slow, fast = 0, 0
 local function OnUpdate(_, elapsed)
@@ -550,6 +554,7 @@ local function OnUpdate(_, elapsed)
         local x, y = State.x, State.y
         if State.ReadPos() then
             if x ~= State.x or y ~= State.y then State.Moved() end
+            if State.pos and State.pos.m then ns.Mesh.Track(State.pos.m, State.x, State.y) end
             Guide.Track()
         else
             Guide.leg = nil

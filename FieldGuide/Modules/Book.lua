@@ -6,7 +6,7 @@ local ART = ns.MEDIA .. "Book\\"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 ns.BOOK_ART = ART
 
-local GOLD, INK = { 1.000, 0.847, 0.290 }, { 0.165, 0.078, 0.020 }
+local GOLD, INK = { 1.000, 0.847, 0.290 }, { 0.140, 0.065, 0.015 }
 
 ---------------------------------------------------------------------------
 -- Ink: colours of the game (item quality, difficulty...) made for dark grounds are darkened to stay readable on parchment
@@ -15,7 +15,7 @@ local function Lum(r, g, b)
     local function f(v) return v <= 0.04 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
 end
-local DARK = 0.095      -- contrast of 4.5 at least on the pages
+local DARK = 0.060      -- contrast of 4.5 at least on the pages
 local known = {}
 function ns.Ink(r, g, b)
     local key = math.floor(r * 255 + 0.5) * 65536 + math.floor(g * 255 + 0.5) * 256 + math.floor(b * 255 + 0.5)
@@ -167,6 +167,7 @@ function ns.BookFrame(f)
     left:SetPoint("TOPLEFT", f, "TOPLEFT", -P, P)
     left:SetPoint("BOTTOMRIGHT", f, "BOTTOM", 0, -P)
     right:SetTexCoord(1, 0, 0, 1)
+    for _, t in ipairs({ left, right }) do t:SetVertexColor(ns.PAPER, ns.PAPER, ns.PAPER, 1) end
     right:SetPoint("TOPRIGHT", f, "TOPRIGHT", P, P)
     right:SetPoint("BOTTOMLEFT", f, "BOTTOM", 0, -P)
     local fold = s:CreateTexture(nil, "BACKGROUND", nil, 3)

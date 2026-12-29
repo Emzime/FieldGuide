@@ -391,11 +391,31 @@ function State.NoCamp(npc)
     if npc then n[npc] = true end
     return n
 end
+-- Items some quests are offered with (library books): those in the bags, and a key that changes with them
+local needs
+function State.Books()
+    if not needs then
+        needs = {}
+        for id in pairs(ns.Quests.All()) do
+            local q = ns.Quests.Get(id)
+            if q and q.need then needs[q.need] = true end
+        end
+    end
+    local have, key = {}, ""
+    for item in pairs(needs) do
+        local n = GetItemCount and GetItemCount(item) or 0
+        if not core.IsSecret(n) and n > 0 then have[item] = true key = key .. item .. "," end
+    end
+    return have, key
+end
+
 function State.Snapshot()
+    local books, bookKey = State.Books()
+    State.bookKey = bookKey
     return {
         level = State.level, xp = State.xp, side = State.side, race = State.race, class = State.class, pos = State.pos,
         speed = State.speed, pace = State.pace, kill = (State.Fights()), log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
         skipped = State.char.skipped, noCamp = State.NoCamp(), hearth = State.HearthReady(), group = ns.Opt().groupQuests,
-        mode = ns.Opt().mode, zone = State.char.zone,
+        mode = ns.Opt().mode, zone = State.char.zone, books = books, bookKey = bookKey,
     }
 end

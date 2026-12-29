@@ -69,6 +69,7 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 - **Uniquement les quêtes vues sur Forever** par de vrais joueurs.
 - **Quatre styles** : le plus rapide, rester dans la zone, quêtes avant tout, peu de déplacements.
 - **Chemin dessiné en temps réel** sur la carte du monde et la minicarte, vols, bateaux et zeppelins compris.
+- **Chemins précis** : le chemin est tracé sur le plan 3D du terrain. Il suit les rues, passe par les portes, les ponts et les grottes, et suit l'étage où vous vous trouvez. Ce plan pèse environ 35 Mo dans l'addon.
 - **Panneau de suivi** : étape en cours, étapes suivantes, XP par heure. Clic gauche sur une quête : le journal de quêtes s'ouvre sur elle ; clic droit, ou quête pas encore prise : un repère est posé sur la carte. Le repère disparaît quand vous y arrivez. Il se redimensionne par tous ses bords. Le bouton « Passer » demande une confirmation, à désactiver dans les options si vous le souhaitez.
 - **Flèche de direction** : elle indique le chemin et la distance. Elle se place où vous voulez à l'écran, sa taille se règle à la molette ou en tirant son coin, et elle peut revenir dans le panneau de suivi.
 - **Points de vol** : près d'un maître de vol que vous ne connaissez pas encore, la première étape est d'aller le voir.
@@ -198,6 +199,7 @@ For every race, class and faction. It is **off by default**: its data are only l
 - **Only quests seen in Forever** by real players.
 - **Four styles**: fastest, stay in the zone, quests first, few trips.
 - **Path drawn live** on the world map and the minimap, flights, boats and zeppelins included.
+- **Precise paths**: the path is drawn on the 3D map of the ground. It follows the streets, goes through doors, over bridges and into caves, and keeps to the floor you are on. This map weighs about 35 MB in the addon.
 - **Tracking panel**: present step, next steps, XP per hour. Left click on a quest: the quest log opens on it; right click, or a quest not taken yet: a map pin is placed. The pin goes away when you get there. It can be resized from any edge. The "Skip" button asks for a confirmation, which can be switched off in the options.
 - **Direction arrow**: it shows the way and the distance. Drag it anywhere on the screen, change its size with the mouse wheel or by dragging its corner, or put it back in the tracking panel.
 - **Flight points**: near a flight master you do not know yet, the first step is to go and see him.
@@ -271,7 +273,7 @@ Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are 
 - Recipe catalogue: [LibCrafts-1.0](https://github.com/refaim/LibCrafts-1.0) (MIT, see `FieldGuide/Licences/LICENSE-LibCrafts.txt`), completed with the WoW Forever recipe list and required skills from Blizzard's World of Warcraft Game Data API.
 - Skill-up colours, reagents, crafted items and profession names: WoW Forever client tables (Blizzard game data, exported by [wago.tools](https://wago.tools)).
 - Vendors, trainers, quests, drops and chests of the recipes: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever database, its in-game corrections and the names in the game's languages, used under the GPLv3 terms its team allows) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), plus discoveries shared by players.
-- Character levelling guide: [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, its players' recordings CC BY 4.0), [QuestieDB](https://github.com/Questie/QuestieDB) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) for the quests, places and walking grids; Forever Dungeon Routes by Checkov23 (MIT, see `FieldGuide/Licences/LICENSE-DungeonRoutes.txt`) for the ways inside dungeons; the idea of finding the player in a dungeon comes from OneForAll by Smoergi (GPL-3.0). The code is FieldGuide's own.
+- Character levelling guide: [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, its players' recordings CC BY 4.0), [QuestieDB](https://github.com/Questie/QuestieDB) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) for the quests, places, walking grids and the 3D walking mesh (mesh: Sefu, Swiftpath); Forever Dungeon Routes by Checkov23 (MIT, see `FieldGuide/Licences/LICENSE-DungeonRoutes.txt`) for the ways inside dungeons; the idea of finding the player in a dungeon comes from OneForAll by Smoergi (GPL-3.0). The code is FieldGuide's own.
 - Full list: `FieldGuide/Licences/CREDITS.txt`.
 
 ## License

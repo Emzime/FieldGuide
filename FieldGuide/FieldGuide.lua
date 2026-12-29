@@ -80,6 +80,7 @@ ns.ACCENT, ns.ACCENT_DARK, ns.PAL, ns.HEX = {}, {}, {}, {}
 -- Same colours for what is not on the window's ground: tooltips, chat, tracking panel, dungeon map.
 -- They differ from the others in the book theme only, where the window is light and these are dark.
 ns.BACCENT, ns.BPAL, ns.BHEX = {}, {}, {}
+ns.PAPER = 0.84     -- shade of the pages in the book theme
 local PALETTES = {
     violet = {
         accent = { 0.655, 0.545, 0.980 }, accentDark = { 0.486, 0.361, 0.878 }, light = { 0.769, 0.710, 0.992 },
@@ -109,7 +110,7 @@ local PALETTES = {
         win = { 0.930, 0.830, 0.640 }, header = { 0.930, 0.830, 0.640 }, strip = { 0.870, 0.735, 0.500 },
         card = { 0.965, 0.885, 0.710 }, box = { 0.965, 0.885, 0.710 }, input = { 0.975, 0.915, 0.770 },
         border = { 0.640, 0.440, 0.170 }, hover = { 0.890, 0.750, 0.500 }, sel = { 0.440, 0.075, 0.030 },
-        text = { 0.165, 0.078, 0.020 }, muted = { 0.330, 0.190, 0.070 }, dim = { 0.400, 0.255, 0.110 },
+        text = { 0.140, 0.065, 0.015 }, muted = { 0.290, 0.160, 0.055 }, dim = { 0.340, 0.210, 0.085 },
     },
 }
 -- Banner of the tracking panel in the book theme: white and gold on the colour of the cover
@@ -167,6 +168,12 @@ function ns.ApplyTheme()
     end
     for i = 1, 3 do ns.ACCENT[i], ns.ACCENT_DARK[i] = pal.accent[i], pal.accentDark[i] end
     local book = ns.Book()
+    if book then    -- parchment a little darker than the drawing, easier on the eyes
+        for _, k in ipairs({ "win", "header", "strip", "card", "box", "input", "hover" }) do
+            local t = ns.PAL[k]
+            t[1], t[2], t[3] = t[1] * ns.PAPER, t[2] * ns.PAPER, t[3] * ns.PAPER
+        end
+    end
     if book and ns.LeatherButtons() then     -- lit lines and buttons in brown leather: no red on these covers
         for _, t in ipairs({ ns.ACCENT_DARK, ns.PAL.sel }) do t[1], t[2], t[3] = 0.230, 0.130, 0.055 end
     end
@@ -190,7 +197,7 @@ function ns.Backdrop(f, key, alpha, pal)
     pal = pal or ns.PAL
     local c, b = pal[key] or pal.win, pal.border
     -- Book: the columns are written straight on the page, the boxes let the parchment through
-    if pal == ns.PAL and ns.Book() then
+    if pal == ns.PAL and ns.Book() and not alpha then
         if key == "header" or key == "strip" then return end
         if key == "card" or key == "box" then alpha = 0.55 end
     end

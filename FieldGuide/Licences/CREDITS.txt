@@ -2,7 +2,7 @@ Levelling guide of FieldGuide (GPL-3.0, Emzime) - all the code is written for Fi
 
 - Polestar (https://github.com/fitzforge/polestar): quests, places, XP rules, flights and crossings of WoW Forever, GPL-3.0;
   its players' recordings, CC BY 4.0. Its walking surfaces are the source of the walking grids of Modules/Leveling/Data/Nav*.lua
-  (Sefu / Swiftpath meshes, GPL-3.0).
+  and of the precise walking mesh of Modules/Leveling/Data/Mesh*.lua, repacked by FieldGuide (Sefu / Swiftpath meshes, GPL-3.0).
 - forever-db: creature and object data of WoW Forever, GPL-3.0; CMaNGOS classic data, GPL-3.0.
 - QuestieDB (https://github.com/Questie/questiedb, Questie project and its contributors): order and conditions of the quests, areas of exploration.
 - Forever Dungeon Routes by Checkov23, MIT (LICENSE-DungeonRoutes.txt): ways inside the dungeons.
