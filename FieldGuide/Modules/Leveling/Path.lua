@@ -424,21 +424,26 @@ end
 -- Jobs: one search at a time, a few milliseconds per frame
 ------------------------------------------------------------------------
 local BUDGET = 3          -- milliseconds per frame
+local URGENT = 10         -- the same while the player has nothing to follow
 local clock = debugprofilestop or function() return 0 end
 local queue, frame = {}, nil
 
 local function Run()
-    local job = queue[1]
+    -- The way to the present step first: the route is a longer work and can wait
+    local at = 1
+    while queue[at] and queue[at].name == "plan" and queue[at + 1] do at = at + 1 end
+    local job = queue[at]
     if not job then frame:Hide() return end
     local t0 = clock()
-    job.tick = function() if clock() - t0 > BUDGET then coroutine.yield() t0 = clock() end end
+    local budget = job.name == "plan" and ns.Guide and not ns.Guide.Step() and URGENT or BUDGET
+    job.tick = function() if clock() - t0 > budget then coroutine.yield() t0 = clock() end end
     job.co = job.co or coroutine.create(function() return job.fn(function() job.tick() end) end)
     local ok, res = coroutine.resume(job.co)
     if not ok then
-        table.remove(queue, 1)
+        table.remove(queue, at)
         geterrorhandler()(res)
     elseif coroutine.status(job.co) == "dead" then
-        table.remove(queue, 1)
+        table.remove(queue, at)
         job.done(res)
     end
 end

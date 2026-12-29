@@ -2392,8 +2392,10 @@ ns.NAMES.q_loc = [[
 84166	Une juste compensation
 84167	Une juste compensation
 84168	Une juste compensation
+84169	Une juste compensation
 84170	Une juste compensation
 84171	Une juste compensation
+84172	Une juste compensation
 84173	Une juste compensation
 84174	Une juste compensation
 84175	Une juste compensation

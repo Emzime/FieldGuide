@@ -49,6 +49,8 @@ function Quests.Get(id)
     local fl = q.flags
     q.group, q.escort, q.timed = fl % 2 == 1, math.floor(fl / 2) % 2 == 1, math.floor(fl / 4) % 2 == 1
     q.byItem, q.unknown = math.floor(fl / 8) % 2 == 1, math.floor(fl / 16) % 2 == 1
+    -- No data tells where to go, but the game's map does once the quest is taken
+    q.blind = math.floor(fl / 32) % 2 == 1 and #q.ends > 0
     -- Nobody to hand it in to on this side
     if #q.ends == 0 then q.unknown = true end
     for part in f[11]:gmatch("[^|]+") do
@@ -60,6 +62,7 @@ function Quests.Get(id)
         q.objs[#q.objs + 1] = o
     end
     cache[id] = q
+    if ns.Places then ns.Places.Fill(q) end
     return q
 end
 

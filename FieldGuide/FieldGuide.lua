@@ -167,10 +167,10 @@ function ns.ApplyTheme()
     end
     for i = 1, 3 do ns.ACCENT[i], ns.ACCENT_DARK[i] = pal.accent[i], pal.accentDark[i] end
     local book = ns.Book()
-    if book and ns.CoverKey() == "red" then     -- lit lines and buttons in brown leather: the red stays on the cover
+    if book and ns.LeatherButtons() then     -- lit lines and buttons in brown leather: no red on these covers
         for _, t in ipairs({ ns.ACCENT_DARK, ns.PAL.sel }) do t[1], t[2], t[3] = 0.230, 0.130, 0.055 end
     end
-    local dark = book and BANNER[ns.CoverKey()] or pal
+    local dark = book and ns.BannerPalette(BANNER) or pal
     for k, v in pairs(dark) do
         local t = ns.BPAL[k] or {}
         t[1], t[2], t[3] = v[1], v[2], v[3]
@@ -665,6 +665,7 @@ local defaults = {
             harvest = true, detour = 0.15, dungeonPos = true, dungeonMap = true, dungeonFollow = true, dungeonZoom = 1 },
     },
     global = {
+        questPlaces = {},    -- [quest][objective] = { map, x, y }: places read in game for the quests the data cannot place
         dungeonBosses = {},  -- [instance][encounter] = { name, x, y, z }: bosses met where the data have none
         learnedZones = {},   -- [resourceKey] = { [mapID] = count }
         learnedNodes = {},   -- [locale] = { [nodeName] = resourceKey }

@@ -28,6 +28,7 @@ function State.Init()
     State.hearthAt = c.hearth
     State.session = { start = GetTime(), xp = 0, quest = 0, mob = 0, other = 0, levels = 0, away = 0 }
     State.gains = {}
+    State.ReadSpec()
     State.ReadXP()
     State.ReadDone()
     State.ReadLog()
@@ -283,8 +284,63 @@ function State.XPChanged()
     State.questXP = nil
     s.quest = s.quest + quest
     s.mob = s.mob + got - quest
+    if quest == 0 then State.Killed(now) else State.fight = nil end
     if State.level > oldL then s.levels = s.levels + State.level - oldL end
     table.insert(State.gains, { now, got })
+end
+
+------------------------------------------------------------------------
+-- Fights: how long a creature really takes this player, rest and looting included. It depends on the class, the talents,
+-- the gear and the level: it is measured all along, one figure for each set of talents
+------------------------------------------------------------------------
+local WINDOW, BREAK, AWAY = 5, 90, 150      -- kills in a measure, seconds and yards that end one
+function State.ReadSpec()
+    local S = C_SpecializationInfo
+    local function Ask(f, ...)
+        if not f then return nil end
+        local ok, v = pcall(f, ...)
+        if ok and v ~= nil and not IsSecret(v) then return v end
+    end
+    State.spec = Num(S and Ask(S.GetActiveSpecGroup), 1)
+    local tree = S and Num(Ask(S.GetSpecialization), 0) or 0
+    local role = tree > 0 and Ask(S.GetSpecializationRole or GetSpecializationRole, tree)
+    State.role = type(role) == "string" and role or nil
+    -- Other talents in the same set: the figure is kept but follows the new fights faster
+    local m = State.char.fights and State.char.fights[State.spec]
+    if m and m.role ~= State.role then m.n, m.role = min(m.n, 5), State.role end
+    State.fight = nil
+end
+-- Factor on the time of a kill, and whether it was measured
+function State.Fights()
+    local m = State.char.fights and State.char.fights[State.spec or 1]
+    local prior = ns.Planner.KillPrior(State.class, State.role)
+    if not m then return prior, false end
+    -- The first kills only weigh in part
+    local w = min(1, m.n / 25)
+    return prior * (1 - w) + m.f * w, m.n >= 10
+end
+function State.Killed(now)
+    local p, w = State.pos, State.fight
+    local party = GetNumGroupMembers and Num(GetNumGroupMembers(), 0) or 0
+    if party > 1 or not p or (UnitOnTaxi and UnitOnTaxi("player")) then State.fight = nil return end
+    if w and (now - w.last > BREAK or p.m ~= w.m or abs(p.x - w.x) + abs(p.y - w.y) > AWAY) then w = nil end
+    if not w then State.fight = { from = now, last = now, n = 0, m = p.m, x = p.x, y = p.y } return end
+    w.n, w.last, w.x, w.y = w.n + 1, now, p.x, p.y
+    if w.n < WINDOW then return end
+    local usual = 11 + (State.level - 1) * 19 / 59 + 6      -- Planner's time for a creature of the player's level
+    local f = max(0.2, min(4, (now - w.from) / w.n / usual))
+    State.char.fights = State.char.fights or {}
+    local m = State.char.fights[State.spec or 1]
+    if not m then m = { f = f, n = 0, role = State.role } State.char.fights[State.spec or 1] = m end
+    m.n = m.n + w.n
+    local share = max(0.12, w.n / m.n)
+    m.f = m.f + (f - m.f) * share
+    State.fight = { from = now, last = now, n = 0, m = p.m, x = p.x, y = p.y }
+end
+-- Seconds for a creature of the player's level
+function State.KillTime()
+    local f, known = State.Fights()
+    return (11 + (State.level - 1) * 19 / 59 + 6) * f, known
 end
 
 -- Time played outside the pauses
@@ -338,7 +394,7 @@ end
 function State.Snapshot()
     return {
         level = State.level, xp = State.xp, side = State.side, race = State.race, class = State.class, pos = State.pos,
-        speed = State.speed, pace = State.pace, log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
+        speed = State.speed, pace = State.pace, kill = (State.Fights()), log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
         skipped = State.char.skipped, noCamp = State.NoCamp(), hearth = State.HearthReady(), group = ns.Opt().groupQuests,
         mode = ns.Opt().mode, zone = State.char.zone,
     }

@@ -63,6 +63,9 @@ En haut de la liste de chaque métier, un guide calculé pour votre personnage, 
 Pour toutes les races, classes et factions. Il est **désactivé par défaut** : ses données ne sont chargées en mémoire que si vous l'activez.
 
 - **Trajet dynamique** : le guide recalcule la suite selon votre niveau, l'XP gagnée, vos quêtes, votre position et votre rythme.
+- **Tournées optimisées** : le guide regarde deux heures de jeu en avance. Il fait prendre ensemble les quêtes d'un même camp, les fait faire en une seule boucle et les fait rendre ensemble, pour toutes les races et toutes les classes, de 1 à 60.
+- **Votre vitesse de combat** : le guide part de votre classe et de votre rôle, puis mesure le temps que vous prend une créature, pour chaque jeu de talents. Il choisit alors entre quêtes et créatures selon votre personnage.
+- **Quêtes sans lieu connu** : le guide lit sur la carte du jeu où aller une fois la quête prise, et le retient pour tous vos personnages.
 - **Uniquement les quêtes vues sur Forever** par de vrais joueurs.
 - **Quatre styles** : le plus rapide, rester dans la zone, quêtes avant tout, peu de déplacements.
 - **Chemin dessiné en temps réel** sur la carte du monde et la minicarte, vols, bateaux et zeppelins compris.
@@ -99,7 +102,7 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 ### Fenêtre et options
 
 - **Options dans la fenêtre** : l'engrenage ouvre les paramètres à la place de la liste, et chaque option est expliquée dans son info-bulle.
-- **Cinq thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange), « Fenêtres Blizzard » (le cadre des fenêtres du jeu) et « Livre ouvert » (sommaire et liste sur la page de gauche, contenu sur la page de droite, suivi en bannière et flèche à gemme). La couverture du livre suit la faction, bleue pour l'Alliance et rouge sombre pour la Horde, ou la couleur choisie dans les options. Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
+- **Cinq thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange), « Fenêtres Blizzard » (le cadre des fenêtres du jeu) et « Livre ouvert » (sommaire et liste sur la page de gauche, contenu sur la page de droite, suivi en bannière et flèche à gemme). La couverture du livre suit la faction, bleue pour l'Alliance et rouge sombre pour la Horde, ou l'une des sept couleurs proposées dans les options. Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
 - **Réglages par personnage** : chaque personnage garde ses propres options ; les découvertes faites en jeu restent communes au compte.
 - Fenêtre redimensionnable par l'angle, colonne de liste réglable à la souris, mise en page qui s'adapte à la largeur, barre de défilement que l'on peut faire glisser.
 
@@ -189,6 +192,9 @@ At the top of each profession's list, a guide worked out for your character, fro
 For every race, class and faction. It is **off by default**: its data are only loaded in memory when you switch it on.
 
 - **Dynamic route**: the guide works out what comes next again from your level, XP gained, quests, position and pace.
+- **Optimised tours**: the guide looks two hours of play ahead. It has the quests of a camp taken together, done in a single loop and handed in together, for every race and class, from 1 to 60.
+- **Your fighting speed**: the guide starts from your class and role, then measures how long a creature takes you, for each set of talents. It then chooses between quests and creatures for your own character.
+- **Quests with no known place**: once the quest is taken, the guide reads on the game's map where to go, and remembers it for all your characters.
 - **Only quests seen in Forever** by real players.
 - **Four styles**: fastest, stay in the zone, quests first, few trips.
 - **Path drawn live** on the world map and the minimap, flights, boats and zeppelins included.
@@ -225,7 +231,7 @@ For every race, class and faction. It is **off by default**: its data are only l
 ### Window and options
 
 - **Options inside the window**: the gear button shows the settings in place of the list, and every option is explained in its tooltip.
-- **Five themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours), "Blizzard windows" (the frame of the game's own windows) and "Open book" (contents and list on the left page, details on the right page, tracking panel as a banner and an arrow with a gem). The cover of the book follows your faction, blue for the Alliance and dark red for the Horde, or the colour chosen in the options. A button next to the gear changes the theme at once, without reloading the interface.
+- **Five themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours), "Blizzard windows" (the frame of the game's own windows) and "Open book" (contents and list on the left page, details on the right page, tracking panel as a banner and an arrow with a gem). The cover of the book follows your faction, blue for the Alliance and dark red for the Horde, or one of the seven colours offered in the options. A button next to the gear changes the theme at once, without reloading the interface.
 - **Settings per character**: each character keeps its own options; what you discover in game stays shared by the account.
 - Window resizable from its corner, list column width adjustable with the mouse, layout that adapts to the width, draggable scrollbar.
 

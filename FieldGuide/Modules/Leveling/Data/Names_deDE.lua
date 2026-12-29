@@ -4808,7 +4808,7 @@ ns.NAMES.n_loc = [[
 271348	Seelenbinder der Dragonmaw
 271351	Pionier der Dragonmaw
 271373	Unterjochte Drachenbrut
-271481	Abtrünniger Feuerelementar
+271481	Gefangener Feuerelementar
 271546	Gebirgsjägerin Gretchen
 271613	Unfertige Monstrosität
 271961	Eingesponnener Verlassener

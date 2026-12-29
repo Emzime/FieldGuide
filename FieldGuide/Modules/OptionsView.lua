@@ -18,7 +18,7 @@ local PAGES = {
     { key = "general", label = "General", groups = { "tooltip", "alerts" } },
     { key = "map", label = "Map", groups = { "minimap", "spawns" } },
     { key = "window", label = "Window", groups = { "window", "resetGroup" } },
-    { key = "guide", label = "Levelling guide", groups = { "guide" } },
+    { key = "guide", label = "Profession guide", groups = { "guide" } },
     { key = "leveling", label = "Character levelling", groups = { "leveling", "levelingTrackers", "levelingParty" } },
 }
 

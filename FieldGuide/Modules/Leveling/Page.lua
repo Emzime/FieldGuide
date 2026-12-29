@@ -217,7 +217,7 @@ function Page.Update()
     local about = L["MODE_" .. mode .. "_DESC"]
     if Guide.chief then about = L["The style of %s applies to the whole group."]:format(Guide.chief)
     elseif mode == "zone" and on and State.char.zone then about = about .. "\n" .. L["Zone to finish: %s"]:format(core.ZoneName(State.char.zone) or "?") end
-    local all, left = ns.Planner.Journey(mode, State.level or 1, State.level and State.xpMax and State.xpMax > 0 and State.xp / State.xpMax or 0, State.pace or 1)
+    local all, left = ns.Planner.Journey(mode, State.level or 1, State.level and State.xpMax and State.xpMax > 0 and State.xp / State.xpMax or 0, State.pace or 1, State.level and State.char and State.Fights() or 1)
     local total = L["Levels 1 to 60: about %s of play"]:format(Hours(all))
     if left > 0 then total = total .. ".  " .. L["From here: about %s (rough estimate)"]:format(Hours(left)) end
     st.body:SetText(HEX.muted .. about .. "|r\n" .. total)
@@ -238,6 +238,8 @@ function Page.Update()
         lines[#lines + 1] = HEX.muted .. L["Session: %s XP, %d%% from quests, %d%% from creatures"]:format(Panel.Number(s.xp),
             floor(s.quest / s.xp * 100 + 0.5), floor(s.mob / s.xp * 100 + 0.5)) .. "|r"
     end
+    local each, known = State.KillTime()
+    lines[#lines + 1] = HEX.muted .. (known and L["A creature: %d s, measured on your fights"] or L["A creature: %d s, estimated from your class"]):format(floor(each + 0.5)) .. "|r"
     lines[#lines + 1] = HEX.muted .. L["Your pace: %d%% of the estimated time"]:format(floor(State.pace * 100 + 0.5)) .. "|r"
     view.pace.body:SetText(table.concat(lines, "\n"))
     local party = Panel.PartyLines()
@@ -275,7 +277,7 @@ function Page.Update()
     local plan, n, ry = Guide.plan, 0, 28
     view.route.body:SetText((not plan or not Guide.Step()) and HEX.muted .. (State.level >= Quests.MAX_LEVEL and L["Level 60 reached"] or L["Computing the route..."]) .. "|r" or "")
     if plan then
-        for i = plan.at, #plan.steps do
+        for i = plan.at, min(#plan.steps, plan.at + 14) do
             local st = plan.steps[i]
             n = n + 1
             local r = Row(n)

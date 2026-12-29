@@ -82,9 +82,10 @@ local function build()
                     },
                     cover = {
                         type = "select", order = 0.5, width = "double", name = L["Cover of the book"], desc = desc("window_cover"),
-                        values = { faction = L["Colour of your faction"], blue = L["Blue (Alliance)"], red = L["Dark red (Horde)"] },
-                        sorting = { "faction", "blue", "red" },
-                        disabled = function() return not ns.Book() end,
+                        values = { faction = L["Colour of your faction"], blue = L["Blue (Alliance)"], red = L["Dark red (Horde)"], green = L["Green"],
+                            purple = L["Purple"], teal = L["Turquoise"], brown = L["Brown leather"], black = L["Black"] },
+                        sorting = { "faction", "blue", "red", "green", "purple", "teal", "brown", "black" },
+                        hidden = function() return not ns.Book() end,
                         get = function() return ns.db.profile.window.cover or "faction" end,
                         set = function(_, v) ns.SetCover(v) end,
                     },
@@ -118,7 +119,7 @@ local function build()
                 },
             },
             guide = {
-                type = "group", inline = true, order = 4.7, name = L["Levelling guide"],
+                type = "group", inline = true, order = 4.7, name = L["Profession guide"],
                 args = {
                     priority = {
                         type = "select", order = 1, width = "double", name = L["Priority"], desc = desc("guide_priority"),

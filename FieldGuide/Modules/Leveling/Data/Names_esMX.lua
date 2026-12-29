@@ -2358,6 +2358,7 @@ ns.NAMES.q_loc = [[
 81764	El mercader misterioso
 81765	Elrick, paladín de la Mano de Plata
 81790	Materiales de importancia
+81885	El ritual
 81900	La bestia ardiente
 81917	Cadenas que atan
 81919	Derrotado y de rodillas
@@ -2371,6 +2372,7 @@ ns.NAMES.q_loc = [[
 81955	Mente metálica
 81956	Códice del conjurador
 82084	Una lección sobre lectoescritura
+82135	El precio de la esperanza
 82208	Contribuyente mayor de la biblioteca
 83934	¡Quiero ver el dinero!
 84135	Robot de playa
@@ -2381,6 +2383,7 @@ ns.NAMES.q_loc = [[
 84148	Una propuesta seria
 84149	Una propuesta seria
 84150	Una propuesta seria
+84151	Una propuesta seria
 84155	Una propuesta seria
 84156	Una propuesta seria
 84157	Una propuesta seria
@@ -2392,6 +2395,7 @@ ns.NAMES.q_loc = [[
 84166	Una compensación justa
 84167	Una compensación justa
 84171	Una compensación justa
+84173	Una compensación justa
 84179	La despedida de Anthion
 84211	Guarida de cazadores furtivos
 84212	¡Es MI libro!
@@ -2470,6 +2474,7 @@ ns.NAMES.q_loc = [[
 90647	El bastón de la montaña
 90702	Tumba perturbada
 90750	¿Más trabajo?
+90789	Barbascamas
 90854	Pieles para días crueles
 90865	Los ojos de los vigías
 90902	Redescubrimiento de la Luz
@@ -3220,6 +3225,8 @@ ns.NAMES.q_loc = [[
 97177	Actos de misericordia
 97178	Ott del Molino Tarren
 97179	Recopilación de artículos
+97180	La mejor obra de Ott
+97184	El cristal de adivinación
 97194	Aprendiendo a andar
 97196	Ojo del Gélido
 97197	Fragmento de las Tierras de Fuego
@@ -3510,10 +3517,13 @@ ns.NAMES.q_loc = [[
 99162	Frío traicionero
 99187	El relicario de Tyr
 99193	Un donativo de tejido mágico
+99194	Un donativo de paño rúnico
 99196	Un donativo de lana
 99198	Un donativo de tejido mágico
 99199	Un donativo de paño rúnico
 99204	 
+99208	 
+99209	 
 99257	Un corazón de cristal
 99258	Manía del maná
 99260	La misión de Fillion

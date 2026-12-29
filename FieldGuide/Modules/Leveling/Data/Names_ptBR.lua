@@ -2382,14 +2382,21 @@ ns.NAMES.q_loc = [[
 82135	O preço da esperança
 82208	Rato de biblioteca mor
 83934	Cadê o dinheiro?
+84135	Robô praiano
+84137	Amor de máquina
+84138	Favores gelados
+84146	Ao resgate da bolsa vermelha
 84147	Uma proposta honesta
+84148	Uma proposta honesta
 84151	Uma proposta honesta
 84155	Uma proposta honesta
 84156	Uma proposta honesta
+84160	Uma proposta honesta
 84161	Uma proposta honesta
 84172	Recompensa justa
 84319	Bah, tu não fez isso!
 84330	Um tiquinho de necromancia
+84377	O fim da Horda Sombria
 84395	Batata de morto-vivo
 84396	Magma ou lava?
 84397	Atlas de Kalimdor Setentrional
@@ -2598,6 +2605,7 @@ ns.NAMES.q_loc = [[
 92579	Rumo a Valanaar
 92591	Morte definitiva
 92592	Morte definitiva
+92593	Avalanche de corrupção
 92594	Risco de incêndio florestal
 92595	Os Moldavento
 92596	A Alta Ordem
@@ -2667,6 +2675,7 @@ ns.NAMES.q_loc = [[
 92893	Sem piedade com os fracos
 92894	Levantando os ossos
 92909	Quem ceifa os ceifadores?
+92910	Quem ceifa os ceifadores?
 92911	Quem ceifa os ceifadores?
 92914	Pilares estranhos
 92947	Fazendo nossa jogada
@@ -2831,6 +2840,7 @@ ns.NAMES.q_loc = [[
 94792	Domando a fera
 94793	Treinando a fera
 94819	Plano de contingência
+94824	Clarão desconcertante
 94829	O que perdemos
 94832	O anel de Belle
 94841	Caixote de entrega perdido
@@ -3051,6 +3061,7 @@ ns.NAMES.q_loc = [[
 96262	Pinhas espinhosas
 96264	Auxílio elemental
 96296	Corrupção fétida
+96301	Purificação poderosa
 96302	Arquiabsolvilção
 96303	Bruma da memória
 96321	O deus moribundo
@@ -3069,6 +3080,7 @@ ns.NAMES.q_loc = [[
 96449	O refúgio secreto de Aeonas
 96476	Em busca de Aeonas
 96494	Tempestade iminente
+96529	Remetia a Mathias
 96550	A reconvocação da batalha
 96558	Consolo do soldado
 96559	Pacote extraviado
@@ -3095,6 +3107,7 @@ ns.NAMES.q_loc = [[
 96658	Introdução ao Acampamento: Cozinha
 96659	O aventureiro
 96661	Introdução ao Acampamento: Cozinha
+96666	Vínculos tocantes
 96674	Ovelhas desgarradas
 96770	A cabeça do mandingueiro
 96771	A vingança dos altaneiros
@@ -3168,6 +3181,8 @@ ns.NAMES.q_loc = [[
 97074	Aprendendo a montar
 97119	Culinária de gente grande
 97130	Segredos Gurubashi ancestrais
+97168	Ajuda material
+97169	A ameaça de Noctilatrus
 97170	Aprendendo a montar
 97173	Magia dos Bocanera
 97174	Empreitada honrosa
@@ -3229,6 +3244,7 @@ ns.NAMES.q_loc = [[
 97405	Perturbação do sossego
 97411	Uma proposta honesta
 97420	Reduzir, reutilizar, reconciliar
+97447	Uma proposta honesta
 97453	Passando a roçadeira
 97485	Tradições do Penhasco
 97490	Arrasar o granizo
@@ -3241,6 +3257,7 @@ ns.NAMES.q_loc = [[
 97558	Pelegos para os Renegados
 97617	Verificações de segurança
 97663	Suprimentos e estudos
+97883	O fim da Horda Sombria
 97891	Entrega expressa de poções
 97894	Negócios em Auberdine
 97899	Introdução ao acampamento: Alquimia
@@ -3305,6 +3322,7 @@ ns.NAMES.q_loc = [[
 97977	O chamado da natureza
 97979	A Deusa provê
 97985	Corações trovejantes
+97987	Alta Ordem de Ventobravo
 97988	Os Moldavento de Orgrimmar
 98013	Forças crescentes
 98021	Jornada ao Morro da Sentinela
@@ -3351,6 +3369,7 @@ ns.NAMES.q_loc = [[
 98252	Um caminho no Caos
 98282	Perigos alquímicos
 98283	Chacina
+98285	Introdução ao acampamento: Engenharia
 98286	Introdução ao acampamento: Encantamento
 98291	Morte aos Presa do Dragão
 98293	Desarmamento forçado
@@ -3399,6 +3418,7 @@ ns.NAMES.q_loc = [[
 98512	Assassinos Al'Aketh
 98545	A carta de Leonid
 98574	Memorando Santificado
+98575	Tabuleta turbada
 98576	Pergaminho Glífico
 98581	Runa arcaica
 98601	Um caminho árduo
@@ -3415,6 +3435,7 @@ ns.NAMES.q_loc = [[
 98897	Conflito nas Ilhas Lançanegra
 98899	Conflito nas Ilhas Lançanegra
 98903	A batalha pelas Ilhas Lançanegra!
+98904	A batalha pelas Ilhas Lançanegra!
 98906	A batalha pelas Ilhas Lançanegra!
 98907	A batalha pelas Ilhas Lançanegra!
 99046	A mensageira perdida
@@ -5173,6 +5194,7 @@ ns.NAMES.n_loc = [[
 222478	Sentinela Keldara Gumélion
 222856	Totem Curioso
 222857	Totem Curioso
+228956	Sebastião Jurguém
 229018	Cadáver de Anão em Decomposição
 235906	Anciã Quebrespim
 235909	Peluze
@@ -5478,6 +5500,7 @@ ns.NAMES.n_loc = [[
 264570	Adepta Aguilhanegra
 264795	Marn Euchifre
 264936	Vidente da Terra Farsen
+265375	Veterano da Terceira Guerra
 265472	Sabre-da-aurora Listrado de Montaria
 265756	Genn Bontempo
 265810	Kaja Casco Selvagem
@@ -5813,6 +5836,9 @@ ns.NAMES.o_loc = [[
 424010	Tábua com Pregos
 424012	Monturo de Terra
 441061	Gravura Desgastada
+456682	Meca Semienterrado
+456685	Escotilha de Acesso
+457056	Bolsa Vermelha
 506307	Caldeirão Legashi
 527828	Mochila de Sária
 556628	Documentos da Camarilha

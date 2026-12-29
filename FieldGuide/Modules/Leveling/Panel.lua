@@ -432,7 +432,7 @@ function Panel.Update()
         if nodes then t[#t + 1] = HEX.muted .. L["On the way"] .. core.COLON .. nodes .. "|r" end
         lines = table.concat(t, "\n")
         if Guide.left and not Guide.flying then dist = Guide.AtWork() and L["here"] or L["%d yd"]:format(Guide.left) end
-        for i = Guide.plan.at + 1, #Guide.plan.steps do
+        for i = Guide.plan.at + 1, min(#Guide.plan.steps, Guide.plan.at + MAX_ROWS) do
             local st = Guide.plan.steps[i]
             coming[#coming + 1] = { kind = st.kind, color = Draw.KIND[st.kind], text = Panel.KindLabel(st) .. core.COLON .. Guide.Title(st), step = st }
         end

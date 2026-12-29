@@ -68,12 +68,36 @@ function ns.PlainText(fs, c)
     fs:SetTextColor(c[1], c[2], c[3])
 end
 
+-- Cover: blue for the Alliance, dark red for the Horde, unless another colour is chosen
 ---------------------------------------------------------------------------
--- Cover: blue for the Alliance, dark red for the Horde, unless chosen by hand
----------------------------------------------------------------------------
-local COVER = { blue = { 0.215, 0.390, 0.690 }, red = { 0.420, 0.055, 0.045 } }
--- Cloth of the banner: black with the red cover, so that everything is not red
-local CLOTH = { blue = { 0.172, 0.312, 0.552 }, red = { 0.200, 0.180, 0.170 } }
+local COVER = {
+    blue = { 0.215, 0.390, 0.690 }, red = { 0.420, 0.055, 0.045 }, green = { 0.130, 0.400, 0.190 }, purple = { 0.390, 0.210, 0.600 },
+    teal = { 0.090, 0.420, 0.450 }, brown = { 0.450, 0.280, 0.140 }, black = { 0.190, 0.180, 0.190 },
+}
+-- Covers whose banner is black, and those whose buttons are of brown leather instead of red
+local BLACK_CLOTH = { red = true, brown = true, black = true }
+local LEATHER = { red = true, brown = true }
+function ns.LeatherButtons() return LEATHER[ns.CoverKey()] or false end
+local function Cloth()
+    local k = ns.CoverKey()
+    if BLACK_CLOTH[k] then return { 0.200, 0.180, 0.170 } end
+    local c = COVER[k]
+    return { c[1] * 0.8, c[2] * 0.8, c[3] * 0.8 }
+end
+-- Colours of the tracking panel: those written for the blue and the black cloth, or worked out from the cover
+local SHADE = { win = 0.30, header = 0.25, strip = 0.25, card = 0.22, box = 0.22, input = 0.18, hover = 0.55, sel = 0.55 }
+function ns.BannerPalette(set)
+    local k = ns.CoverKey()
+    if BLACK_CLOTH[k] then return set.red end
+    if set[k] then return set[k] end
+    local p, c = {}, COVER[k]
+    for key, v in pairs(set.blue) do
+        local s = SHADE[key]
+        p[key] = s and { c[1] * s, c[2] * s, c[3] * s } or v
+    end
+    set[k] = p
+    return p
+end
 function ns.CoverKey()
     local k = ns.db and ns.db.profile.window.cover
     if COVER[k or ""] then return k end
@@ -208,7 +232,7 @@ function ns.BannerFrame(f)
     s:SetPoint("TOPLEFT", -4, TOP)
     s:SetPoint("BOTTOMRIGHT", 4, -TAIL)
     f.banner = s
-    local c = CLOTH[ns.CoverKey()]
+    local c = Cloth()
     local cloth, tail = Tex(f, "Cloth", "BACKGROUND", 0), Tex(f, "Tail", "BACKGROUND", 0)
     cloth:SetPoint("TOPLEFT", 0, TOP - 10)
     cloth:SetPoint("BOTTOMRIGHT")
@@ -238,11 +262,11 @@ function ns.BannerFrame(f)
     return s
 end
 
--- Button with a gold border: red, or brown leather with the red cover
+-- Button with a gold border: red, or brown leather with the red and brown covers
 function ns.BookButton(b)
     b.flat = true
     b:SetBackdrop(nil)
-    local l, m, r = Slices(b, ns.CoverKey() == "red" and "ButtonDark" or "Button", "BACKGROUND", 0, 0.125, 12)
+    local l, m, r = Slices(b, ns.LeatherButtons() and "ButtonDark" or "Button", "BACKGROUND", 0, 0.125, 12)
     l:SetPoint("TOPLEFT", -1, 1)
     l:SetPoint("BOTTOMLEFT", -1, -1)
     r:SetPoint("TOPRIGHT", 1, 1)

@@ -39,16 +39,25 @@ for k, v in pairs(BASE) do T[k] = v end
 -- Costs
 ------------------------------------------------------------------------
 -- Seconds to kill a creature of the player's level, search and walk to the next one included
+-- times the player's own factor: measured in game, or that of the class until then
+local kill = 1
 local function KillSec(level, mob)
     local s = 11 + (level - 1) * 19 / 59
     local d = max(-10, mob - level)
-    return s * (1 + (d > 0 and 0.1 * d or 0.05 * d)) + 6
+    return (s * (1 + (d > 0 and 0.1 * d or 0.05 * d)) + 6) * kill
 end
+-- Starting factors, before the player's own fights are known: warrior, paladin, hunter, rogue, priest, (none), shaman, mage,
+-- warlock, (none), druid. A healer or a tank kills more slowly.
+local CLASS = { 1.15, 1.10, 0.80, 1.00, 1.05, 1, 1.00, 0.90, 0.85, 1, 1.00 }
+local ROLE = { HEALER = 1.35, TANK = 1.20 }
+function Planner.KillPrior(class, role) return (CLASS[class or 0] or 1) * (ROLE[role or ""] or 1) end
 Planner.KillSec = KillSec
 
--- XP per second when simply killing creatures around the player's level
+-- XP per second when simply killing creatures around the player's level. Creatures come back slowly, other players want them
+-- too and bags fill up: a part of the time is lost, which a quest that sends elsewhere does not have
+local GRIND = 0.7
 function Planner.GrindRate(level, pace)
-    return Quests.MobXP(level, max(1, level - 1)) / (KillSec(level, level - 1) * (pace or 1))
+    return GRIND * Quests.MobXP(level, max(1, level - 1)) / (KillSec(level, level - 1) * (pace or 1))
 end
 
 -- Seconds of work of an objective and the XP of the creatures killed for it
@@ -140,6 +149,7 @@ local function TooHard(q, V)
     end
     return false
 end
+Planner.TooHard = TooHard
 
 ------------------------------------------------------------------------
 -- Pool: quests of the character that are not done yet
@@ -228,6 +238,8 @@ function Planner.SetMode(m)
     for k, v in pairs(Planner.MODES[m]) do T[k] = v end
     worthLevel = nil
 end
+
+function Planner.Reset() mode = nil end
 
 -- Worth of taking a quest: { xp = all of it, cost = seconds of its own work and trips }, kept per level
 local function Worth(q, V)
@@ -372,6 +384,8 @@ end
 ------------------------------------------------------------------------
 local function Virtual(S)
     Planner.SetMode(S.mode)
+    local k = S.kill or Planner.KillPrior(S.class)
+    if math.abs(k - kill) > 0.001 then kill, worthLevel = k, nil end
     local doneV, log = {}, {}
     for id, l in pairs(S.log) do
         local o = {}
@@ -546,9 +560,11 @@ local function Redo(V, s)
     return true
 end
 
--- Several steps ahead. S: snapshot, n: steps, tick: called often (the caller may yield), keep: step under way (favoured),
+Planner.Redo = Redo
+
+-- Several steps ahead, one after the other: the first draft that Tour.lua then improves. S: snapshot, n: steps, tick: called often (the caller may yield), keep: step under way (favoured),
 -- first: step that must stay the first one
-function Planner.Route(S, n, tick, keep, first)
+function Planner.Draft(S, n, tick, keep, first, horizon)
     local V = Virtual(S)
     local list = Planner.Pool(S, tick)
     local steps = {}
@@ -565,13 +581,15 @@ function Planner.Route(S, n, tick, keep, first)
         else
             steps[#steps + 1] = s
         end
-        if #steps >= n or V.level >= Quests.MAX_LEVEL then break end
+        if #steps >= n or V.level >= Quests.MAX_LEVEL or horizon and V.time > horizon then break end
     end
     return steps, V
 end
 
 -- Rough estimate, in seconds of play at the player's pace: from 1 to 60, and what is left from a level and its share done
-function Planner.Journey(m, level, share, pace)
+-- fights: the player's own factor on the time of a kill; about two thirds of the work is made of fights
+function Planner.Journey(m, level, share, pace, fights)
+    pace = pace * (1 + 0.65 * ((fights or 1) - 1))
     local t = ns.JOURNEY[m] or ns.JOURNEY.fast
     local k = 60 * (t.travel + (1 - t.travel) * pace)
     local total = t[#t]

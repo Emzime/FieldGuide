@@ -2384,15 +2384,20 @@ ns.NAMES.q_loc = [[
 84149	Una propuesta seria
 84150	Una propuesta seria
 84151	Una propuesta seria
+84152	Una propuesta seria
+84153	Una propuesta seria
 84154	Una propuesta seria
 84155	Una propuesta seria
 84156	Una propuesta seria
 84157	Una propuesta seria
+84158	Una propuesta seria
 84159	Una propuesta seria
 84160	Una propuesta seria
 84161	Una propuesta seria
 84162	Una propuesta seria
+84163	Una compensación justa
 84165	Una compensación justa
+84167	Una compensación justa
 84168	Una compensación justa
 84170	Una compensación justa
 84175	Una compensación justa
@@ -2400,6 +2405,8 @@ ns.NAMES.q_loc = [[
 84211	Guarida de furtivos
 84212	Devolución de libros
 84213	Falla allá
+84318	¡Oye!
+84319	¡Ay, no, tú no!
 84330	Una pizca de nigromancia
 84332	La gratitud de un señor feudal
 84377	El fin de la Horda Oscura
@@ -3094,6 +3101,7 @@ ns.NAMES.q_loc = [[
 96322	Ahora, la venganza es amarga
 96332	Corta venganza
 96334	Pañuelos rojo sangre
+96339	Recompensa clásica: réplica de rifle de aire comprimido de Forjaz
 96376	Secretos de Estado
 96379	Secretos de Estado
 96381	Un poquito de trabajo sucio
@@ -3285,6 +3293,7 @@ ns.NAMES.q_loc = [[
 97412	Una compensación justa
 97420	Reduce, reutiliza, reconcilia
 97447	Una propuesta seria
+97448	Una compensación justa
 97453	Mala hierba segada
 97485	Tradiciones de la cima
 97490	Que escampe la granizada
@@ -5420,7 +5429,7 @@ ns.NAMES.n_loc = [[
 271348	Vinculador de almas Faucedraco
 271351	Reivindicador Faucedraco
 271373	Dragauro subyugado
-271481	Elemental de fuego cautivo
+271481	Elemental de fuego renegado
 271546	Montaraz Gretchen
 271613	Abominación a medio hacer
 271961	Renegado atrapado en telarañas

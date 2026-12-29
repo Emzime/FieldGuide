@@ -7,7 +7,8 @@ local floor, max, min, sqrt, huge = math.floor, math.max, math.min, math.sqrt, m
 local Guide = { waiting = {}, legs = {} }
 ns.Guide = Guide
 
-local AHEAD = 8            -- steps computed
+local AHEAD = 100          -- steps kept: the whole tour, so that the guide never waits for a computation
+local SOON = 8             -- those compared to tell what a new route changes
 local AGAIN = 75           -- seconds between two checks of the whole route
 local OFF = 45             -- yards away from the path before a new one is drawn
 local TOGETHER = 60        -- yards: "everybody is here"
@@ -139,13 +140,14 @@ local TOLD = 8      -- seconds on screen
 function Guide.Tell(old, steps)
     local function Key(s) return s.kind .. (s.q and s.q.id or s.camp or 0) .. "." .. (s.obj or 0) end
     local had, new = {}, 0
-    if old then for i = old.at, #old.steps do had[Key(old.steps[i])] = true end end
-    for _, s in ipairs(steps) do if not had[Key(s)] then new = new + 1 end end
+    if old then for i = old.at, min(#old.steps, old.at + 2 * SOON) do had[Key(old.steps[i])] = true end end
+    for i = 1, min(#steps, SOON) do if not had[Key(steps[i])] then new = new + 1 end end
     Guide.told = { text = new > 0 and L["Route recomputed: %d new steps"]:format(new) or L["Route recomputed: it was already the best one"], till = GetTime() + TOLD }
 end
 -- Heading of the next steps: the answer above for a moment, otherwise the style in use
 function Guide.Heading()
-    if Guide.computing or asked == "asked" or asked == "mode" then return L["Computing the route..."] end
+    -- The searches made in the background are not announced
+    if Guide.computing and (Guide.wanted or not Guide.Step()) or asked == "asked" or asked == "mode" then return L["Computing the route..."] end
     if Guide.told and GetTime() < Guide.told.till then return Guide.told.text, true end
     return L["Route ahead"] .. (Guide.chief and "" or "  -  " .. L["MODE_" .. ns.Opt().mode])
 end
@@ -177,8 +179,15 @@ local function SetPlan(plan)
     ns.Fire("update")
 end
 
+-- What only needs the tour under way to be brought up to date; anything else compares it with other tours,
+-- and so does a tour that comes to its end
+local LIGHT = { log = true, time = true, zone = true, party = true, after = true, next = true, lost = true, skip = true }
+local FULL = 300        -- seconds between two complete searches
 local function Compute()
     local why = asked
+    local light = LIGHT[why] and Guide.plan and #Guide.plan.steps - Guide.plan.at > 5 and GetTime() - (Guide.searchedAt or -FULL) < FULL and true or false
+    -- A complete search goes on: it will be brought up to date when it ends
+    if light and Guide.computing == "search" and why ~= "skip" then asked, Guide.late = nil, true return end
     asked = nil
     if State.inside or not State.pos or not State.pos.h then return end
     if State.level >= Quests.MAX_LEVEL then Guide.plan = nil ns.Fire("update") return end
@@ -187,6 +196,7 @@ local function Compute()
     -- The flight master is no part of the route itself: what comes after him is
     if cur and cur.kind == "flight" then cur = Guide.plan.steps[Guide.plan.at + 1] end
     if why == "asked" then ns.Flights.Restore() State.noCamp = nil end
+    if why == "asked" or why == "mode" or inherit then ns.Tour.Forget() end
     local first, keep
     -- "Stay in the zone": the zone to finish is the one of the step under way after a change of leader, the player's
     -- own when he chooses the style or asks for a new route
@@ -202,18 +212,26 @@ local function Compute()
     end
     local boost = inherit and 1.6 or (S.who and 1.25 or 1)
     inherit = nil
-    Guide.computing = true
+    -- Nothing to show: a first draft at once, the search follows
+    local quick = not Guide.Step()
+    Guide.computing = light and "light" or quick and "quick" or "search"
+    Guide.late = nil
+    Guide.wanted = why == "asked" or why == "mode"
     Path.Job("plan", function(tick)
         Planner.T.started = boost
-        return Planner.Route(S, AHEAD, tick, keep, first)
+        if quick then return (Planner.Draft(S, 20, tick, keep, first)) end
+        return (Planner.Route(S, AHEAD, tick, keep, first, light))
     end, function(steps)
+        if Guide.computing == "search" then Guide.searchedAt = GetTime() end
         Guide.computing = nil
+        if quick then Guide.Replan("search", true)
+        elseif Guide.late then Guide.Replan("after") end
         if Sync.Chief() then return end          -- somebody else leads by now
         State.char.zone = steps[1] and steps[1].zone or S.zone
         if why == "mode" or why == "asked" then Guide.Tell(Guide.plan, steps) end
         number = max(number, Guide.plan and Guide.plan.number or 0) + 1
         SetPlan({ number = number, steps = steps, at = 1 })
-        if Sync.On() then Sync.SendPlan(Guide.plan) end
+        if Sync.On() then Guide.plan.sent = Guide.plan.at Sync.SendPlan(Guide.plan) end
     end)
 end
 
@@ -265,7 +283,9 @@ function Guide.Skip()
     if chief then return end
     if s.q then State.char.skipped[s.q.id] = true else
         if s.npc then State.NoCamp(s.npc) end
-        Guide.plan.at = Guide.plan.at + 1
+        local p = Guide.plan
+        p.at = p.at + 1
+        while p.steps[p.at] and p.steps[p.at].kind == "grind" and p.steps[p.at].npc == s.npc do p.at = p.at + 1 end
     end
     Guide.Replan("skip", true)
 end
@@ -290,6 +310,11 @@ function Guide.Advance()
         local s = Guide.stepAt
         if s and s.arrived and s.planned then State.Learn(GetTime() - s.arrived, s.planned) end
         if not chief then Guide.Replan("next") end
+        -- The party only has the first steps of the tour: it gets the following ones in time
+        if Sync.On() and not chief and p.at - (p.sent or 1) >= 4 then
+            p.sent = p.at
+            Sync.SendPlan(p)
+        end
         Guide.NewStep()
     end
     ns.Fire("update")
@@ -501,6 +526,8 @@ local function OnEvent(_, event, ...)
         ns.Fire("replan", "zone")
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
         State.roster = true
+    elseif event:find("TALENT", 1, true) or event == "PLAYER_SPECIALIZATION_CHANGED" then
+        State.ReadSpec()
     elseif event == "TAXIMAP_OPENED" then
         State.LearnTaxi()
     elseif event == "ENCOUNTER_END" then
@@ -513,7 +540,7 @@ end
 
 local EVENTS = { "CHAT_MSG_ADDON", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED",
     "QUEST_ACCEPTED", "QUEST_REMOVED", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
-    "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "ENCOUNTER_END" }
+    "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "ENCOUNTER_END", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE" }
 
 local slow, fast = 0, 0
 local function OnUpdate(_, elapsed)
@@ -538,7 +565,9 @@ local function OnUpdate(_, elapsed)
     if State.roster then State.roster = nil Sync.Roster() end
     if State.dirty then
         State.dirty = nil
-        if State.ReadLog() then
+        local moved = State.ReadLog()
+        if ns.Places.Learn() then moved = true end
+        if moved then
             State.Moved()
             if Sync.On() then Sync.SendLog() end
             Guide.Advance()

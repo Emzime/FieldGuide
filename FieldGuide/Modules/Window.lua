@@ -869,6 +869,7 @@ function Window:Create()
     _G.FieldGuideFrame = f
     self.frame = f
     f:SetSize(W, H)
+    f:SetScale(ns.db.profile.window.scale)
     f:SetFrameStrata("MEDIUM")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -3566,7 +3567,7 @@ end
 function Window:Refresh(forceDetail)
     if not self.frame then return end
     local f = self.frame
-    f:SetScale(ns.db.profile.window.scale)
+    self:ApplyScale()
     local alpha = ns.db.profile.window.alpha
     f:SetBackdropColor(P.win[1], P.win[2], P.win[3], alpha)
     if f.book then f.book:Paint(alpha) else ns.PaintBackground(f.bg, alpha) end
@@ -3695,6 +3696,24 @@ function Window:NewGroupHeader(parent)
 end
 
 -- Re-anchor the window by its top-left corner, kept inside the screen, and save that position
+-- Scale of the options. The position of a frame is counted in its own scale: it is worked out again, so that the corner
+-- of the window stays where it is on the screen and the window can still be moved
+function Window:ApplyScale()
+    local f, new = self.frame, ns.db.profile.window.scale
+    local old = f:GetScale()
+    if math.abs(old - new) < 0.001 then return end
+    f:StopMovingOrSizing()
+    local left, top = f:GetLeft(), f:GetTop()
+    f:SetScale(new)
+    if not (left and top) then return end
+    -- The limits kept by the client are those of the former scale
+    f:SetClampedToScreen(false)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / new, top * old / new)
+    self:PinTopLeft()
+    f:SetClampedToScreen(true)
+end
+
 function Window:PinTopLeft()
     local f = self.frame
     local left, top = f:GetLeft(), f:GetTop()
