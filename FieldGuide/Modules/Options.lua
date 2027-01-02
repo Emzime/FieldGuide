@@ -75,10 +75,19 @@ local function build()
                     layout = {
                         type = "select", order = 0, width = "double", name = L["Window theme"], desc = desc("window_layout"),
 
-                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"], blizzard = L["Blizzard windows"], book = L["Open book"] },
-                        sorting = { "sidebar", "sidebar2", "classic", "blizzard", "book" },
+                        values = { sidebar = L["Sidebar"], sidebar2 = L["Two sidebars"], classic = L["Classic"], fiche = L["Sidebar and sheet"],
+                            home = L["Home page"], blizzard = L["Blizzard windows"], book = L["Open book"] },
+                        sorting = { "sidebar", "sidebar2", "classic", "fiche", "home", "blizzard", "book" },
                         get = function() return ns.Layout() end,
                         set = function(_, v) ns.SetLayout(v) end,
+                    },
+                    style = {
+                        type = "select", order = 0.2, width = "double", name = L["Style"], desc = desc("window_style"),
+                        values = { auto = L["Layout colours"], carnet = L["Field notebook"], nuit = L["Night"], blocs = L["Colour blocks"] },
+                        sorting = { "auto", "carnet", "nuit", "blocs" },
+                        disabled = function() return ns.Layout() == "blizzard" or ns.Layout() == "book" end,
+                        get = function() return ns.db.profile.window.style or "auto" end,
+                        set = function(_, v) ns.SetStyle(v) end,
                     },
                     cover = {
                         type = "select", order = 0.5, width = "double", name = L["Cover of the book"], desc = desc("window_cover"),
@@ -156,18 +165,19 @@ local function build()
                         get = function() return ns.Leveling:Wanted() end,
                         set = function(_, v) ns.Leveling:Enable(v) refreshAll() end,
                     },
-                    mode = {
-                        type = "select", order = 0, width = "double", name = L["Levelling style"], desc = desc("leveling_mode"),
-                        values = { fast = L["MODE_fast"], zone = L["MODE_zone"], quests = L["MODE_quests"], near = L["MODE_near"] },
-                        sorting = { "fast", "zone", "quests", "near" },
-                        get = function() return ns.db.profile.leveling.mode end,
-                        set = function(_, v) ns.db.profile.leveling.mode = v refreshAll() end,
-                    },
                     auto = toggle("leveling", "auto", L["Start with the game"], 1),
                     autoAccept = toggle("leveling", "autoAccept", L["Take the quests of the guide by itself"], 1.2),
                     autoTurnin = toggle("leveling", "autoTurnin", L["Hand in the finished quests by itself"], 1.4),
                     confirmSkip = toggle("leveling", "confirmSkip", L["Ask before skipping a step"], 1.6),
+                    buffGrind = toggle("leveling", "buffGrind", L["Kill creatures while world buffs last"], 1.7),
+                    bashing = toggle("leveling", "bashing", L["Kill creatures when quests run short"], 1.8),
                     panel = toggle("leveling", "panel", L["Show the tracking panel"], 2),
+                    panelLook = {
+                        type = "select", order = 2.05, name = L["Look of the tracking panel"], desc = desc("leveling_panelLook"),
+                        values = { full = L["Full"], compact = L["Compact"], bare = L["Without frame"] }, sorting = { "full", "compact", "bare" },
+                        get = function() return ns.db.profile.leveling.panelLook or "full" end,
+                        set = function(_, v) ns.db.profile.leveling.panelLook = v refreshAll() end,
+                    },
                     arrow = toggle("leveling", "arrow", L["Show the direction arrow"], 3),
                     arrowFree = toggle("leveling", "arrowFree", L["Arrow apart from the panel"], 3.2),
                     arrowScale = {
@@ -179,7 +189,27 @@ local function build()
                     minimap = toggle("leveling", "minimap", L["Draw the way on the minimap"], 5),
                     avoid = toggle("leveling", "avoid", L["Go around the enemies"], 5.5),
                     hearth = toggle("leveling", "hearth", L["Suggest the hearthstone"], 6),
-                    groupQuests = toggle("leveling", "groupQuests", L["Include group quests"], 7),
+                    routeStyle = {
+                        type = "select", order = 7, name = L["Route style"], desc = desc("leveling_routeStyle"),
+                        values = { solo = L["ROUTE_solo"], group = L["ROUTE_group"], dungeon = L["ROUTE_dungeon"] }, sorting = { "solo", "group", "dungeon" },
+                        get = function() return ns.db.profile.leveling.routeStyle or "solo" end,
+                        set = function(_, v) ns.db.profile.leveling.routeStyle = v refreshAll() end,
+                    },
+                    autoShare = toggle("leveling", "autoShare", L["Share the quests you take with the group"], 7.1),
+                    markNpc = toggle("leveling", "markNpc", L["Mark the creature of the step"], 7.15),
+                    superTrack = toggle("leveling", "superTrack", L["Follow the quest of the step in the quest log"], 7.14),
+                    markIcon = {
+                        type = "select", order = 7.16, name = L["Marker"], desc = desc("leveling_markIcon"),
+                        values = function()
+                            local t = {}
+                            for i = 1, 8 do t[i] = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_" .. i .. ":14|t " .. (_G["RAID_TARGET_" .. i] or i) end
+                            return t
+                        end,
+                        sorting = { 1, 2, 3, 4, 5, 6, 7, 8 },
+                        disabled = function() return ns.db.profile.leveling.markNpc == false end,
+                        get = function() return ns.db.profile.leveling.markIcon or 1 end,
+                        set = function(_, v) ns.db.profile.leveling.markIcon = v refreshAll() end,
+                    },
                     harvest = toggle("leveling", "harvest", L["Harvest on the way"], 7.2),
                     detour = {
                         type = "range", order = 8.5, name = L["Accepted detour for harvesting"], desc = desc("leveling_detour"), min = 0, max = 0.5, step = 0.05, isPercent = true,

@@ -67,19 +67,30 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 - **Votre vitesse de combat** : le guide part de votre classe et de votre rôle, puis mesure le temps que vous prend une créature, pour chaque jeu de talents. Il choisit alors entre quêtes et créatures selon votre personnage.
 - **Quêtes sans lieu connu** : le guide lit sur la carte du jeu où aller une fois la quête prise, et le retient pour tous vos personnages.
 - **Uniquement les quêtes vues sur Forever** par de vrais joueurs.
-- **Quatre styles** : le plus rapide, rester dans la zone, quêtes avant tout, peu de déplacements.
+- **Bashing au choix** : sans les donjons, les quêtes ne suffisent pas entre les niveaux 30 et 60 ; le parcours comble avec des monstres à tuer dans un camp, ou, option désactivée, suit un parcours qui en fait le moins possible.
+- **Un parcours calculé par race et par classe**, Éolides compris : de 1 à 60, calculé à l'avance avec toutes les quêtes et tous les trajets, vérifié contre les allers-retours entre zones ; les quêtes finies sont rendues avant de quitter une zone, les quêtes de groupe et élites sont laissées de côté. En jeu, le guide suit ce parcours et s'y raccroche si vous en sortez (quête passée, déjà faite).
+- **Pierre de foyer** : le parcours vous fait lier la pierre dans les auberges où il revient plus tard, et le guide l'utilise quand elle fait gagner du temps (option).
+- **Votre façon de jouer** : le temps réel de chaque étape (trajet et travail) est noté pour votre personnage, par rapport à ce que le parcours prévoyait. Le temps restant jusqu'au niveau 60 suit votre vitesse de trajet et votre rythme, et ces mesures permettent de recalculer les parcours sur votre façon de jouer.
 - **Chemin dessiné en temps réel** sur la carte du monde et la minicarte, vols, bateaux et zeppelins compris.
-- **Chemins précis** : le chemin est tracé sur le plan 3D du terrain. Il suit les rues, passe par les portes, les ponts et les grottes, et suit l'étage où vous vous trouvez. Ce plan pèse environ 35 Mo dans l'addon.
-- **Panneau de suivi** : étape en cours, étapes suivantes, XP par heure. Clic gauche sur une quête : le journal de quêtes s'ouvre sur elle ; clic droit, ou quête pas encore prise : un repère est posé sur la carte. Le repère disparaît quand vous y arrivez. Il se redimensionne par tous ses bords. Le bouton « Passer » demande une confirmation, à désactiver dans les options si vous le souhaitez.
+- **Chemins précis** : le chemin est tracé sur une carte du sol au demi-mètre, tirée du plan 3D du terrain. Il suit les routes et les rues, passe par les portes, les ponts et les grottes, et suit l'étage où vous vous trouvez.
+- **PNJ de l'étape marqué** : une icône de raid (étoile par défaut, au choix dans les options) s'affiche au-dessus de la barre de nom du PNJ qui donne ou reprend la quête de l'étape en cours, et dans son infobulle. Vous seul la voyez ; les barres de nom alliées doivent être affichées (Maj+V).
+- **Objet de quête et minuteur dans le suivi** : quand la quête en cours demande d'utiliser un objet, un bouton l'utilise depuis le suivi ; une quête limitée dans le temps affiche le temps restant.
+- **Point de vol d'abord** : en arrivant dans une zone, le guide vous fait d'abord découvrir son maître de vol.
+- **Panneau de suivi** : sous le niveau, le temps avant le niveau suivant et l'XP par heure, puis le temps de 1 à 60 et ce qu'il en reste, à votre rythme ; étape en cours, étapes suivantes. Clic gauche sur une quête : le journal de quêtes s'ouvre sur elle ; clic droit, ou quête pas encore prise : un repère est posé sur la carte. Le repère disparaît quand vous y arrivez. Il se redimensionne par tous ses bords. Le bouton « Passer » demande une confirmation, à désactiver dans les options si vous le souhaitez.
 - **Flèche de direction** : elle indique le chemin et la distance. Elle se place où vous voulez à l'écran, sa taille se règle à la molette ou en tirant son coin, et elle peut revenir dans le panneau de suivi.
 - **Points de vol** : près d'un maître de vol que vous ne connaissez pas encore, la première étape est d'aller le voir.
-- **Routes d'abord** : à pied, le trajet suit les routes tant que le détour est raisonnable et évite arbres, rochers et falaises.
+- **Buffs mondiaux** : avec les buffs d'Onyxia ou de Rend reçus dans une capitale, le guide compare une séance de chasse dans un camp proche aux quêtes et vous y envoie tant que les buffs durent si elle rapporte plus ; la vitesse de combat sous buffs est mesurée à part (option).
+- **Accès aux raids et clés de donjon** : la suite d'une quête d'accès (Onyxia, Scholomance…) est toujours prise chez le PNJ qui la donne, même sans XP intéressante.
+- **Routes et sentiers d'abord** : à pied, le trajet suit les routes et les sentiers peints au sol (relevés dans les textures du terrain du jeu) tant que le détour est raisonnable, et évite arbres, rochers et falaises.
 - **Ennemis contournés** : le trajet évite les créatures qui attaquent à vue, selon votre niveau, quand le détour en vaut la peine.
 - **Quêtes prises et rendues automatiquement** : seules les quêtes du guide sont prises, et les quêtes finies sont rendues. Chaque automatisme a son option ; Maj enfoncée le suspend, et le choix d'une récompense vous est toujours laissé.
 - **Autres suivis de quêtes** : en option, le suivi du jeu et ceux des autres addons (Questie et tous les autres) sont masqués quand le guide est actif, et reviennent à son arrêt.
 - **Temps estimé** du niveau 1 au 60 et temps restant, à titre indicatif.
-- **Récolte en chemin** : les plantes et minerais à votre portée le long du trajet (désactivable).
-- **En groupe** : les joueurs qui ont FieldGuide suivent le même trajet et les mêmes étapes, calculés par le chef de groupe. Les quêtes d'escorte attendent que tout le monde soit prêt. Si le chef change, le nouveau reprend là où en était l'ancien.
+- **Récolte en chemin** : les plantes et minerais à votre portée le long du trajet et autour des lieux de quête où vous restez un moment (désactivable).
+- **En groupe** : les joueurs qui ont FieldGuide suivent le parcours du chef de groupe, avec les mêmes étapes. Le style « En groupe », proposé dès que vous êtes au moins deux, y ajoute les quêtes élites et de groupe sur le chemin quand elles valent le coup. Les quêtes que prend le chef sont partagées avec le groupe (option). Les quêtes d'escorte attendent que tout le monde soit prêt. Si le chef change, le nouveau reprend là où en était l'ancien.
+- **Quêtes + donjons** : un troisième style, seul ou en groupe. Le parcours passe par les donjons aux bons niveaux ; leurs quêtes sont prises avant, faites pendant le donjon et rendues après.
+- **Taux de drop mesurés** : quand une quête demande des objets à ramasser sur des créatures, l'addon note à chaque cadavre fouillé si l'objet y était ; au-delà de 15 cadavres, votre taux mesuré remplace celui des données dans le calcul. Il tient compte aussi de la marche entre deux créatures dispersées.
+- **Quête de l'étape suivie dans le journal** : le jeu affiche sa zone et ses points sur la carte (option).
 - **En donjon** : plan avec les boss, vos objectifs, votre position estimée et le chemin vers le prochain objectif.
 
 ![Guide 1-60 : style de leveling, temps estimé, trajet à venir et panneau de suivi](.github/images/leveling-fr.png)
@@ -103,9 +114,14 @@ Pour toutes les races, classes et factions. Il est **désactivé par défaut** :
 ### Fenêtre et options
 
 - **Options dans la fenêtre** : l'engrenage ouvre les paramètres à la place de la liste, et chaque option est expliquée dans son info-bulle.
-- **Cinq thèmes** : « Barre latérale » (par défaut : navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange), « Fenêtres Blizzard » (le cadre des fenêtres du jeu) et « Livre ouvert » (sommaire et liste sur la page de gauche, contenu sur la page de droite, suivi en bannière et flèche à gemme). La couverture du livre suit la faction, bleue pour l'Alliance et rouge sombre pour la Horde, ou l'une des sept couleurs proposées dans les options. Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
+- **Sept thèmes** : « Barre latérale » (navigation et session à gauche, filtres en haut), « Deux barres latérales » (filtres dans une colonne à droite), « Classique » (barre d'outils en haut, couleurs orange), « Barre latérale et fiche » (chaque métier avec sa barre de compétence dans la colonne, la fiche du métier ouvert en tête de page, la session en bas), « Page d'accueil » (par défaut : une page d'accueil avec le leveling, vos métiers et, à part, ceux que vous n'avez pas appris avec leur maître, puis une page par sujet avec un bouton de retour et les filtres dans un panneau), « Fenêtres Blizzard » (le cadre des fenêtres du jeu) et « Livre ouvert » (sommaire et liste sur la page de gauche, contenu sur la page de droite, suivi en bannière et flèche à gemme). La couverture du livre suit la faction, bleue pour l'Alliance et rouge sombre pour la Horde, ou l'une des sept couleurs proposées dans les options. Un bouton à côté de l'engrenage change le thème immédiatement, sans recharger l'interface.
+- **Trois styles** pour les thèmes modernes, avec leurs propres polices : « Carnet de terrain » (parchemin clair, vert forêt), « Nuit » (bleu nuit et ambre) et « Blocs de couleur » (bleu marine et orange). Le suivi a trois aspects : complet, compact (le niveau et l'étape avec la flèche, le reste au survol) ou sans cadre (le texte posé sur le jeu).
 - **Réglages par personnage** : chaque personnage garde ses propres options ; les découvertes faites en jeu restent communes au compte.
 - Fenêtre redimensionnable par l'angle, colonne de liste réglable à la souris, mise en page qui s'adapte à la largeur, barre de défilement que l'on peut faire glisser.
+
+![Thème « Page d'accueil », style « Carnet de terrain »](.github/images/home-fr.png)
+
+![Thème « Barre latérale et fiche », style « Nuit »](.github/images/fiche-fr.png)
 
 ![Thème « Fenêtres Blizzard »](.github/images/blizzard-fr.jpg)
 
@@ -132,7 +148,7 @@ Vous avez trouvé une recette, un marchand ou un butin qui manque dans FieldGuid
 
 ### Compatibilité
 
-Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Trois des thèmes sont inspirés d'ElvUI, le quatrième reprend les fenêtres du jeu, le cinquième est dessiné pour FieldGuide ; police d'ElvUI utilisée s'il est installé. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
+Conçu pour **WoW Forever** uniquement : les nœuds, recettes, marchands et seuils de compétence sont ceux de Forever. Trois des thèmes sont inspirés d'ElvUI, un autre reprend les fenêtres du jeu, les autres sont dessinés pour FieldGuide ; police d'ElvUI utilisée s'il est installé. Les polices des styles (Cormorant Garamond, Karla, Space Grotesk, JetBrains Mono, Archivo) sont sous licence SIL Open Font License, voir le dossier Licences. Traduit dans les 11 langues du jeu ; les noms d'objets, de PNJ, de zones et de métiers sont ceux du jeu.
 
 ---
 
@@ -197,19 +213,30 @@ For every race, class and faction. It is **off by default**: its data are only l
 - **Your fighting speed**: the guide starts from your class and role, then measures how long a creature takes you, for each set of talents. It then chooses between quests and creatures for your own character.
 - **Quests with no known place**: once the quest is taken, the guide reads on the game's map where to go, and remembers it for all your characters.
 - **Only quests seen in Forever** by real players.
-- **Four styles**: fastest, stay in the zone, quests first, few trips.
+- **Killing creatures, your choice**: without dungeons the quests do not give enough between levels 30 and 60; the route fills the gaps with creatures to kill at a camp, or, option off, follows a route with as little of it as possible.
+- **One route per race and class**, Eolides included: from 1 to 60, computed ahead with every quest and every trip, checked against going back and forth between zones; finished quests are handed in before leaving a zone, group and elite quests are left aside. In game, the guide follows this route and gets back on it when you leave it (a quest skipped, already done).
+- **Hearthstone**: the route has you bind the stone at the inns it comes back to later, and the guide uses it when it saves time (option).
+- **Your way of playing**: the real time of each step (trip and work) is noted for your character, against what the route planned. The time left to level 60 follows your travel speed and your pace, and these measures allow the routes to be computed again on your way of playing.
 - **Path drawn live** on the world map and the minimap, flights, boats and zeppelins included.
-- **Precise paths**: the path is drawn on the 3D map of the ground. It follows the streets, goes through doors, over bridges and into caves, and keeps to the floor you are on. This map weighs about 35 MB in the addon.
-- **Tracking panel**: present step, next steps, XP per hour. Left click on a quest: the quest log opens on it; right click, or a quest not taken yet: a map pin is placed. The pin goes away when you get there. It can be resized from any edge. The "Skip" button asks for a confirmation, which can be switched off in the options.
+- **Precise paths**: the path is drawn on a half-yard map of the ground made from the 3D map of the terrain. It follows roads and streets, goes through doors, over bridges and into caves, and keeps to the floor you are on.
+- **Creature of the step marked**: a raid icon (a star by default, your choice in the options) is shown above the name plate of whoever gives or takes back the quest of the current step, and in their tooltip. Only you see it; friendly name plates must be shown (Shift+V).
+- **Quest item and timer in the tracker**: when the present quest has you use an item, a button uses it from the tracker; a quest with a time limit shows the time left.
+- **Flight point first**: on arriving in a zone, the guide first has you discover its flight master.
+- **Tracking panel**: under the level, the time before the next level and the XP per hour, then the time from 1 to 60 and what is left of it, at your pace; present step, next steps. Left click on a quest: the quest log opens on it; right click, or a quest not taken yet: a map pin is placed. The pin goes away when you get there. It can be resized from any edge. The "Skip" button asks for a confirmation, which can be switched off in the options.
 - **Direction arrow**: it shows the way and the distance. Drag it anywhere on the screen, change its size with the mouse wheel or by dragging its corner, or put it back in the tracking panel.
 - **Flight points**: near a flight master you do not know yet, the first step is to go and see him.
-- **Roads first**: on foot, the way follows the roads as long as the detour is reasonable, and keeps away from trees, rocks and cliffs.
+- **World buffs**: with the buffs of Onyxia or Rend from a capital, the guide weighs a killing session at a nearby camp against the quests and sends you there while the buffs last when it gives more; fights under the buffs are measured apart (option).
+- **Raid attunements and dungeon keys**: the follow-up of an attunement quest (Onyxia, Scholomance…) is always taken from the one who gives it, even without worthwhile XP.
+- **Roads and trails first**: on foot, the way follows the roads and the trails painted on the ground (read from the game's terrain textures) as long as the detour is reasonable, and keeps away from trees, rocks and cliffs.
 - **Around the enemies**: the way avoids the creatures that attack on sight, according to your level, when the detour is worth it.
 - **Quests taken and handed in automatically**: only the quests of the guide are taken, and finished quests are handed in. Each has its own option; holding Shift suspends it, and the choice of a reward is always yours.
 - **Other quest trackers**: as an option, the game's tracker and those of other addons (Questie and any other) are hidden while the guide is running, and come back when it stops.
 - **Estimated time** from level 1 to 60 and time left, as a rough guide.
-- **Gathering on the way**: the herbs and ores within your reach along the route (can be switched off).
-- **In a group**: players who have FieldGuide follow the same route and the same steps, computed by the group leader. Escort quests wait until everybody is ready. If the leader changes, the new one takes over where it was.
+- **Gathering on the way**: the herbs and ores within your reach along the route and around the quest places where you stay a while (can be switched off).
+- **In a group**: players who have FieldGuide follow the group leader's route, with the same steps. The "In a group" style, offered as soon as you are two or more, adds the elite and group quests on the way when they are worth it. The quests the leader takes are shared with the group (option). Escort quests wait until everybody is ready. If the leader changes, the new one takes over where it was.
+- **Quests + dungeons**: a third style, alone or in a group. The route goes through the dungeons at the right levels; their quests are taken beforehand, done during the run and handed in after it.
+- **Measured drop chances**: when a quest wants items from creatures, the addon notes on each corpse you loot whether the item was there; past 15 corpses, your measured chance replaces the data's in the reckoning. It also counts the walk between creatures that are spread out.
+- **Quest of the step followed in the quest log**: the game shows its area and points on the map (option).
 - **In dungeons**: plan with the bosses, your objectives, your estimated position and the way to the next objective.
 
 ![1-60 guide: levelling style, estimated time, route ahead and tracking panel](.github/images/leveling-en.png)
@@ -233,9 +260,14 @@ For every race, class and faction. It is **off by default**: its data are only l
 ### Window and options
 
 - **Options inside the window**: the gear button shows the settings in place of the list, and every option is explained in its tooltip.
-- **Five themes**: "Sidebar" (default: navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours), "Blizzard windows" (the frame of the game's own windows) and "Open book" (contents and list on the left page, details on the right page, tracking panel as a banner and an arrow with a gem). The cover of the book follows your faction, blue for the Alliance and dark red for the Horde, or one of the seven colours offered in the options. A button next to the gear changes the theme at once, without reloading the interface.
+- **Seven themes**: "Sidebar" (navigation and session on the left, filters at the top), "Two sidebars" (filters in a right-hand column), "Classic" (toolbar at the top, orange colours), "Sidebar and sheet" (each profession with its skill bar in the column, the sheet of the open profession at the top of the page, the session at the bottom), "Home page" (default: a home page with the levelling, your professions and, apart, those you have not learned with their trainer, then one page per subject with a back button and the filters in a panel), "Blizzard windows" (the frame of the game's own windows) and "Open book" (contents and list on the left page, details on the right page, tracking panel as a banner and an arrow with a gem). The cover of the book follows your faction, blue for the Alliance and dark red for the Horde, or one of the seven colours offered in the options. A button next to the gear changes the theme at once, without reloading the interface.
+- **Three styles** for the modern themes, with their own fonts: "Field notebook" (light parchment, forest green), "Night" (dark blue and amber) and "Colour blocks" (navy and orange). The tracking panel has three looks: full, compact (the level and the step with the arrow, the rest when the mouse is over it) or without frame (the text over the game).
 - **Settings per character**: each character keeps its own options; what you discover in game stays shared by the account.
 - Window resizable from its corner, list column width adjustable with the mouse, layout that adapts to the width, draggable scrollbar.
+
+!["Home page" theme, "Field notebook" style](.github/images/home-en.png)
+
+!["Sidebar and sheet" theme, "Night" style](.github/images/fiche-en.png)
 
 !["Blizzard windows" theme](.github/images/blizzard-en.jpg)
 
@@ -262,7 +294,7 @@ Found a recipe, a vendor or a drop missing from FieldGuide? FieldGuide records i
 
 ### Compatibility
 
-Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. Three of the themes are inspired by ElvUI, the fourth uses the game's own windows, the fifth is drawn for FieldGuide; ElvUI's font is used when ElvUI is installed. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
+Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are Forever's. Three of the themes are inspired by ElvUI, one uses the game's own windows, the others are drawn for FieldGuide; ElvUI's font is used when ElvUI is installed. The fonts of the styles (Cormorant Garamond, Karla, Space Grotesk, JetBrains Mono, Archivo) are under the SIL Open Font License, see the Licences folder. Translated into the 11 game languages; item, NPC, zone and profession names are the game's own.
 
 ---
 
@@ -273,7 +305,7 @@ Made for **WoW Forever** only: nodes, recipes, vendors and skill thresholds are 
 - Recipe catalogue: [LibCrafts-1.0](https://github.com/refaim/LibCrafts-1.0) (MIT, see `FieldGuide/Licences/LICENSE-LibCrafts.txt`), completed with the WoW Forever recipe list and required skills from Blizzard's World of Warcraft Game Data API.
 - Skill-up colours, reagents, crafted items and profession names: WoW Forever client tables (Blizzard game data, exported by [wago.tools](https://wago.tools)).
 - Vendors, trainers, quests, drops and chests of the recipes: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever database, its in-game corrections and the names in the game's languages, used under the GPLv3 terms its team allows) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0), plus discoveries shared by players.
-- Character levelling guide: [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, its players' recordings CC BY 4.0), [QuestieDB](https://github.com/Questie/QuestieDB) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) for the quests, places, walking grids and the 3D walking mesh (mesh: Sefu, Swiftpath); Forever Dungeon Routes by Checkov23 (MIT, see `FieldGuide/Licences/LICENSE-DungeonRoutes.txt`) for the ways inside dungeons; the idea of finding the player in a dungeon comes from OneForAll by Smoergi (GPL-3.0). The code is FieldGuide's own.
+- Character levelling guide: [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, its players' recordings CC BY 4.0), [QuestieDB](https://github.com/Questie/QuestieDB) and [cMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0) for the quests, places, walking grids and fine walking maps (mesh: Sefu, Swiftpath); Forever Dungeon Routes by Checkov23 (MIT, see `FieldGuide/Licences/LICENSE-DungeonRoutes.txt`) for the ways inside dungeons; the idea of finding the player in a dungeon comes from OneForAll by Smoergi (GPL-3.0). The code is FieldGuide's own.
 - Full list: `FieldGuide/Licences/CREDITS.txt`.
 
 ## License

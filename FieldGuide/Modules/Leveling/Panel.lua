@@ -10,7 +10,13 @@ local Panel = {}
 ns.Panel = Panel
 
 local WIDTH, MAX_WIDTH, MAX_HEIGHT, PAD, ROW, MAX_ROWS = 290, 700, 800, 10, 18, 20
-local KIND_LABEL = { accept = "Take", objective = "Do", turnin = "Hand in", grind = "Kill", flight = "Discover" }
+local HEAD = 68           -- top of the step box: level, time to the next one, the way to 60, the bar
+local HEAD_SHORT = 36     -- the same in the compact look: one line and the bar
+
+-- Look of the tracker: "full", "compact" (one line and the step, the rest while the mouse is over it),
+-- "bare" (no frame, the text over the game, the buttons while the mouse is over it)
+local function Look() return ns.Opt().panelLook or "full" end
+local KIND_LABEL = { accept = "Take", objective = "Do", turnin = "Hand in", grind = "Kill", flight = "Discover", bind = "Bind", dungeon = "Run" }
 
 function Panel.Duration(s)
     if not s or s == math.huge then return "-" end
@@ -18,6 +24,12 @@ function Panel.Duration(s)
     if s >= 3600 then return ("%d h %02d"):format(floor(s / 3600), floor(s % 3600 / 60)) end
     if s >= 60 then return ("%d min"):format(floor(s / 60 + 0.5)) end
     return ("%d s"):format(s)
+end
+-- Long times in hours alone
+function Panel.Hours(s)
+    if not s or s == math.huge then return "-" end
+    if s < 36000 then return Panel.Duration(s) end
+    return ("%d h"):format(floor(s / 3600 + 0.5))
 end
 function Panel.Number(n)
     local s = tostring(floor(n + 0.5))
@@ -184,6 +196,7 @@ local function Row(i)
     r.sub = UI.Text(r, 11, P.dim)
     r.sub:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
     ns.QuestLog.Line(r, f)
+    if Look() == "bare" then for _, fs in ipairs({ r.text, r.sub }) do fs:SetShadowColor(0, 0, 0, 1) fs:SetShadowOffset(1, -1) end end
     f.rows[i] = r
     return r
 end
@@ -231,8 +244,11 @@ local function Create()
     -- Level, share of the level done
     f.level = UI.Text(f, 13, core.BACCENT)
     f.level:SetPoint("TOPLEFT", PAD, -9)
-    f.rate = UI.Text(f, 12, P.muted, "RIGHT")
-    f.rate:SetPoint("TOPRIGHT", -30, -9)
+    -- Under the level: the time before the next one, then the whole way from 1 to 60 and what is left of it
+    f.rate = UI.Text(f, 11, P.muted)
+    f.rate:SetPoint("TOPLEFT", PAD, -26)
+    f.trip = UI.Text(f, 11, P.muted)
+    f.trip:SetPoint("TOPLEFT", PAD, -40)
     local close = CreateFrame("Button", nil, f)
     close:SetSize(18, 18)
     close:SetPoint("TOPRIGHT", -7, -7)
@@ -248,12 +264,11 @@ local function Create()
     if core.GameFrame(f, "FieldGuide", { close = function() core.Leveling:Stop() end }) then
         close:Hide()
         f.stone:Show()
-        f.rate:SetPoint("TOPRIGHT", -PAD, -9)
         if type(f.skin.CloseButton) == "table" then UI.Tip(f.skin.CloseButton, L["Stop the guide"]) end
     end
     f.barBg = f:CreateTexture(nil, "ARTWORK", nil, 1)
-    f.barBg:SetPoint("TOPLEFT", PAD, -27)
-    f.barBg:SetPoint("TOPRIGHT", -PAD, -27)
+    f.barBg:SetPoint("TOPLEFT", PAD, -HEAD + 11)
+    f.barBg:SetPoint("TOPRIGHT", -PAD, -HEAD + 11)
     f.barBg:SetHeight(3)
     f.barBg:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
     f.bar = f:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -269,8 +284,8 @@ local function Create()
     -- Present step: direction and distance on the left, what to do on the right
     local c = UI.Box(f, "card")
     f.card = c
-    c:SetPoint("TOPLEFT", PAD, -38)
-    c:SetPoint("TOPRIGHT", -PAD, -38)
+    c:SetPoint("TOPLEFT", PAD, -HEAD)
+    c:SetPoint("TOPRIGHT", -PAD, -HEAD)
     c.mark = c:CreateTexture(nil, "OVERLAY")
     c.mark:SetPoint("TOPLEFT", 0, 0)
     c.mark:SetPoint("BOTTOMLEFT", 0, 0)
@@ -300,6 +315,33 @@ local function Create()
     f.lines = UI.Text(c, 12, P.muted)
     f.lines:SetWordWrap(true)
     f.lines:SetSpacing(2)
+    -- The item the quest has the player use, used from here (a secure button: set out of combat only)
+    -- (on UIParent, set in place out of combat: a secure button anchored to the panel would lock the panel in combat)
+    f.use = CreateFrame("Button", "FieldGuideQuestItem", UIParent, "SecureActionButtonTemplate")
+    f.use:SetSize(34, 34)
+    f.use:SetFrameStrata("MEDIUM")
+    f.use:RegisterForClicks("AnyUp", "AnyDown")
+    f.use:SetAttribute("type", "item")
+    f.use.icon = f.use:CreateTexture(nil, "ARTWORK")
+    f.use.icon:SetAllPoints()
+    f.use.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    f.use.cd = CreateFrame("Cooldown", nil, f.use, "CooldownFrameTemplate")
+    f.use.cd:SetAllPoints()
+    f.use.count = UI.Text(f.use, 11, nil, "RIGHT")
+    f.use.count:SetPoint("BOTTOMRIGHT", -2, 2)
+    f.use:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    f.use:SetScript("OnEnter", function(b)
+        if not b.item then return end
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetHyperlink("item:" .. b.item)
+        GameTooltip:Show()
+    end)
+    f.use:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.use:Hide()
+    f.use:RegisterEvent("PLAYER_REGEN_ENABLED")
+    f.use:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    f.use:RegisterEvent("BAG_UPDATE_DELAYED")
+    f.use:SetScript("OnEvent", function() Panel.Update() end)
 
     -- Next steps
     f.nextHead = UI.Text(f, 11, core.BACCENT)
@@ -328,6 +370,14 @@ local function Create()
         if self.wait > 0 then return end
         self.wait = 0.05
         Panel.Turn()
+        -- Compact and bare looks: the rest shows while the mouse is over the tracker
+        if Look() ~= "full" then
+            local over = self:IsMouseOver() or (f.use:IsShown() and f.use:IsMouseOver())
+            if over ~= self.over then self.over = over Panel.Update() end
+        end
+        -- The time left of a timed quest, each second
+        self.tick = (self.tick or 0) + 1
+        if self.timed and self.tick % 20 == 0 then Panel.Update() end
     end)
 end
 
@@ -381,19 +431,70 @@ function Panel.Where(st)
     return Guide.Text(st):gsub("\n.*", "") .. (zone and "  -  " .. zone or "")
 end
 
+-- Seconds left on a quest of the log that has a time limit, or nil
+function Panel.TimeLeft(id)
+    if not id or not GetQuestTimers then return nil end
+    local timers = { GetQuestTimers() }
+    if #timers == 0 then return nil end
+    local index
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then index = C_QuestLog.GetLogIndexForQuestID(id) end
+    if not index and GetNumQuestLogEntries then
+        for i = 1, GetNumQuestLogEntries() do
+            local qid = select(8, GetQuestLogTitle(i))
+            if qid == id then index = i break end
+        end
+    end
+    if not index or core.IsSecret(index) then return nil end
+    for i, sec in ipairs(timers) do
+        if GetQuestIndexForTimer and GetQuestIndexForTimer(i) == index and not core.IsSecret(sec) then return sec end
+    end
+    return nil
+end
+
 function Panel.Update()
     if not f or not f:IsShown() then return end
     local lvl = State.level
     f:SetWidth(Width())
     for _, g in ipairs(f.grips) do g:SetShown(not ns.Opt().lock) end
+    local look = Look()
+    local compact = look == "compact"
+    local open = look == "full" or f.over
+    local head = compact and HEAD_SHORT or HEAD
+    f.rate:SetShown(not compact)
+    f.trip:SetShown(not compact)
+    f.barBg:ClearAllPoints()
+    f.barBg:SetPoint("TOPLEFT", PAD, -head + (compact and 9 or 11))
+    f.barBg:SetPoint("TOPRIGHT", -PAD, -head + (compact and 9 or 11))
+    f.card:ClearAllPoints()
+    f.card:SetPoint("TOPLEFT", PAD, -head)
+    f.card:SetPoint("TOPRIGHT", -PAD, -head)
     f.level:SetText(L["Level %d"]:format(lvl))
     local share = State.xpMax > 0 and lvl < Quests.MAX_LEVEL and State.xp / State.xpMax or 1
     f.bar:SetWidth(max(0.01, (f:GetWidth() - 2 * PAD) * share))
     local rate = State.Rate()
-    f.rate:SetText(rate and rate > 0 and L["%s XP/h, level in %s"]:format(Panel.Number(rate), Panel.Duration(State.ToLevel())) or "")
-    -- Too narrow for both: the XP per hour alone
-    if f.level:GetStringWidth() + f.rate:GetStringWidth() + PAD + 40 > f:GetWidth() then
-        f.rate:SetText(rate and rate > 0 and (L["%s XP/h, level in %s"]:format(Panel.Number(rate), ""):match("^[^,，、]+")) or "")
+    local text = ""
+    if lvl < Quests.MAX_LEVEL then
+        text = L["level %d in %s"]:format(lvl + 1, rate and rate > 0 and Panel.Duration(State.ToLevel()) or "-"):gsub("^%l", string.upper)
+        local perHour = rate and rate > 0 and L["%s XP/h, level in %s"]:format(Panel.Number(rate), ""):match("^[^,，、]+")
+        if perHour then text = text .. "  ·  " .. perHour end
+    end
+    f.rate:SetText(text)
+    -- Compact: the time to the next level on the line of the level
+    if compact and text ~= "" then
+        local nextLevel = text:match("^[^·]+"):gsub("%s+$", ""):gsub("^%u", string.lower)
+        f.level:SetText(L["Level %d"]:format(lvl) .. "  " .. HEX.muted .. "·  " .. nextLevel .. "|r")
+    end
+    -- The whole way, from the guide's own reckoning at the player's pace: worked out again at most every 30 seconds
+    if lvl < Quests.MAX_LEVEL and (not f.tripAt or GetTime() - f.tripAt > 30 or f.tripLevel ~= lvl) then
+        f.tripAt, f.tripLevel = GetTime(), lvl
+        local frac = State.xpMax > 0 and State.xp / State.xpMax or 0
+        local all, left = ns.Planner.Journey(ns.Opt().mode, lvl, frac, State.pace or 1, State.char and State.Fights() or 1)
+        local ra, rl
+        if ns.Route then ra, rl = ns.Route.Journey(State.race, State.class, lvl, frac, State.pace or 1) end
+        if ra then all, left = ra, rl end
+        f.trip:SetText(L["1 to 60: about %s, %s left"]:format(Panel.Hours(all), Panel.Hours(left)))
+    elseif lvl >= Quests.MAX_LEVEL then
+        f.trip:SetText("")
     end
 
     -- Present step
@@ -432,9 +533,14 @@ function Panel.Update()
         if nodes then t[#t + 1] = HEX.muted .. L["On the way"] .. core.COLON .. nodes .. "|r" end
         lines = table.concat(t, "\n")
         if Guide.left and not Guide.flying then dist = Guide.AtWork() and L["here"] or L["%d yd"]:format(Guide.left) end
+        local here = State.pos and Draw.ZoneOf(State.pos.m, State.x, State.y)
         for i = Guide.plan.at + 1, min(#Guide.plan.steps, Guide.plan.at + MAX_ROWS) do
             local st = Guide.plan.steps[i]
-            coming[#coming + 1] = { kind = st.kind, color = Draw.KIND[st.kind], text = Panel.KindLabel(st) .. core.COLON .. Guide.Title(st), step = st }
+            -- In another zone than the player's: its name after (quests of one chain often share a title)
+            local text = Panel.KindLabel(st) .. core.COLON .. Guide.Title(st)
+            local zone = st.place and Draw.ZoneOf(st.place.m, st.place.x, st.place.y)
+            if zone and here and zone ~= here then text = text .. "  |cff8a8a8a(" .. zone .. ")|r" end
+            coming[#coming + 1] = { kind = st.kind, color = Draw.KIND[st.kind], text = text, step = st }
         end
     end
     -- The column of the arrow is there only when there is somewhere to go
@@ -445,7 +551,34 @@ function Panel.Update()
         if f.gem then f.gem:Hide() end
         dist = ""
     end
+    -- An item of the quest of this step to be used, in the bags
+    local item
+    local q = s and s.q
+    for _, id in ipairs(q and q.uses or {}) do
+        local n = GetItemCount and GetItemCount(id) or 0
+        if not core.IsSecret(n) and n > 0 and GetItemSpell and GetItemSpell(id) then item = id break end
+    end
+    if not InCombatLockdown() then
+        f.use.item = item
+        f.use:SetAttribute("item", item and ("item:" .. item) or nil)
+        f.use:SetShown(item ~= nil)
+    end
+    if f.use:IsShown() and f.use.item then
+        local id = f.use.item
+        f.use.icon:SetTexture(GetItemIcon and GetItemIcon(id) or 134400)
+        local n = GetItemCount and GetItemCount(id) or 0
+        f.use.count:SetText(not core.IsSecret(n) and n > 1 and n or "")
+        local start, dur = 0, 0
+        if C_Container and C_Container.GetItemCooldown then start, dur = C_Container.GetItemCooldown(id)
+        elseif GetItemCooldown then start, dur = GetItemCooldown(id) end
+        if start and dur and not core.IsSecret(start) and dur > 1.5 then f.use.cd:SetCooldown(start, dur) else f.use.cd:SetCooldown(0, 0) end
+    end
+    local room = 0
     local c, left, y = f.card, f.pointing and 58 or 12, 8
+    -- A quest with a time limit: the time left, read from the game
+    local timeLeft = Panel.TimeLeft(s and s.q and s.q.id)
+    f.timed = timeLeft ~= nil
+    if timeLeft then kind = (kind or "") .. "  -  " .. (TIME_REMAINING or "") .. " " .. (SecondsToTime and SecondsToTime(timeLeft) or (floor(timeLeft / 60) .. " min")) end
     f.kind:SetText(kind)
     f.title:SetText(title)
     f.lines:SetText(lines)
@@ -457,7 +590,7 @@ function Panel.Update()
         if not fs:IsShown() then return end
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", left, -y)
-        y = y + UI.Fit(fs, f:GetWidth() - 2 * PAD - left - 8) + gap
+        y = y + UI.Fit(fs, f:GetWidth() - 2 * PAD - left - 8 - room) + gap
     end
     Place(f.kind, 3)
     Place(f.title, 4)
@@ -466,11 +599,38 @@ function Panel.Update()
     if f.pointing then y = max(y, dist ~= "" and 62 or 46) end
     c:SetHeight(y)
     c:SetShown(title ~= "")
+    -- The item button follows the step's box, out of combat
+    if not InCombatLockdown() then
+        if f.use.item and c:IsShown() and f:IsShown() and c:GetRight() then
+            -- Beside the tracker, on the side of the screen it leaves free: left of it when it stands on the right half
+            local k = c:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            f.use:SetScale(k)
+            f.use:ClearAllPoints()
+            local right = (f:GetLeft() + f:GetRight()) / 2 * k > UIParent:GetWidth() / 2
+            if right then
+                f.use:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", f:GetLeft() - 6, c:GetTop())
+            else
+                f.use:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", f:GetRight() + 6, c:GetTop())
+            end
+        else
+            f.use:Hide()
+        end
+    end
     c.step = not State.inside and not capped and s or nil
-    y = title ~= "" and 38 + y or 34
+    y = title ~= "" and head + y or head - 4
+    -- Compact or bare, mouse away: the step alone
+    if not open then
+        for _, w in ipairs({ f.skip, f.again, f.page, f.party, f.footRule, f.nextHead, f.nextRule }) do w:Hide() end
+        for _, r in ipairs(f.rows) do r:Hide() end
+        f.sizable = false
+        f.minHeight = y + 4
+        f:SetHeight(floor(y + 4 + 0.5))
+        return
+    end
+    f.page:Show()
 
     -- Bottom: party, then the buttons
-    f.skip:SetShown(s ~= nil and (not Guide.chief or s.kind == "flight") and not State.inside and not capped)
+    f.skip:SetShown(s ~= nil and (not Guide.chief or s.kind == "flight" or s.kind == "bind") and not State.inside and not capped)
     f.again:SetShown(not Guide.chief and not State.inside and not capped)
     -- Recompute on the left, Details on the right, Skip halfway between them
     f.again:ClearAllPoints()
@@ -559,11 +719,21 @@ function Panel.Refresh()
         if not f then Create() end
         f:SetScale(ns.Opt().scale)
         local c = P.win
-        f:SetBackdropColor(c[1], c[2], c[3], ns.Opt().alpha)
-        if f.skin then core.PaintBackground(f.stone, ns.Opt().alpha) end
-        if f.banner then f.banner:Paint(ns.Opt().alpha) end
+        local bare = Look() == "bare"
+        local alpha = bare and 0 or ns.Opt().alpha
+        f:SetBackdropColor(c[1], c[2], c[3], alpha)
+        local b = P.border
+        f:SetBackdropBorderColor(b[1], b[2], b[3], bare and 0 or 1)
+        f.card:SetBackdropBorderColor(b[1], b[2], b[3], bare and 0 or 1)
+        if f.skin then core.PaintBackground(f.stone, alpha) end
+        if f.banner then f.banner:Paint(alpha) end
         local a = P.card
-        f.card:SetBackdropColor(a[1], a[2], a[3], ns.Opt().alpha)
+        f.card:SetBackdropColor(a[1], a[2], a[3], alpha)
+        -- Over the game: a shadow under each text
+        for _, fs in ipairs({ f.level, f.rate, f.trip, f.kind, f.title, f.lines, f.dist, f.nextHead, f.party }) do
+            fs:SetShadowColor(0, 0, 0, 1)
+            fs:SetShadowOffset(bare and 1 or 0, bare and -1 or 0)
+        end
         f:Show()
         Panel.Update()
         if not ns.Opt().point then Pin(Home()) end

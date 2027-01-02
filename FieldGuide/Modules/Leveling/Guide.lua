@@ -27,7 +27,13 @@ function Guide.Step() return Guide.plan and Guide.plan.steps[Guide.plan.at] end
 ------------------------------------------------------------------------
 -- true: done, false: not yet, nil: this player cannot do it any more (quest given up)
 local function DoneFor(s, p)
-    if s.kind == "grind" then return p.level >= s.toLevel end
+    -- A dungeon run: once the player has been inside and is out, or past the level the route reaches with it
+    if s.kind == "dungeon" then return p.level >= (s.toLevel or 0) or (p == State and ns.Route.RunDone(s.run)) end
+    if s.kind == "grind" then
+        -- A session under world buffs ends with its time, or with the buffs
+        if s.buffEnd and (GetTime() >= s.buffEnd or not State.WorldBuffs()) then return true end
+        return p.level >= s.toLevel
+    end
     local id = s.q.id
     if p.done(id) then return true end
     local l = p.log[id]
@@ -41,8 +47,9 @@ Guide.DoneFor = DoneFor
 
 -- Done for everybody? The names of those still at it are kept for display
 local function Done(s, note)
-    if s.kind == "flight" then          -- everybody learns his own
+    if s.kind == "flight" or s.kind == "bind" then          -- everybody learns his own, binds his own
         if note then Guide.waiting, Guide.mine = {}, false end
+        if s.kind == "bind" then return ns.Route.BindDone(s) end
         return ns.Flights.Done(s)
     end
     local mine = DoneFor(s, State)
@@ -149,15 +156,16 @@ function Guide.Heading()
     -- The searches made in the background are not announced
     if Guide.computing and (Guide.wanted or not Guide.Step()) or asked == "asked" or asked == "mode" then return L["Computing the route..."] end
     if Guide.told and GetTime() < Guide.told.till then return Guide.told.text, true end
-    return L["Route ahead"] .. (Guide.chief and "" or "  -  " .. L["MODE_" .. ns.Opt().mode])
+    local style = L["ROUTE_" .. ns.Route.Style()]
+    return L["Route ahead"] .. (Guide.chief and "" or "  -  " .. style)
 end
 
 -- A flight master nearby that is not known yet goes in front of the route
 function Guide.CheckFlight(quiet)
     local plan = Guide.plan
     if not plan or State.inside or State.paused or Guide.flying or State.level >= Quests.MAX_LEVEL then return end
-    local cur, s = Guide.Step(), ns.Flights.Step()
-    if cur and cur.kind == "flight" then
+    local cur, s = Guide.Step(), ns.Flights.Step() or ns.Route.BindStep()
+    if cur and (cur.kind == "flight" or cur.kind == "bind") then
         if not quiet and Done(cur) then Guide.Advance() end
     elseif s then
         table.insert(plan.steps, plan.at, s)
@@ -194,7 +202,7 @@ local function Compute()
     local S = Sync.Merge(State.Snapshot())
     local cur = Guide.Step()
     -- The flight master is no part of the route itself: what comes after him is
-    if cur and cur.kind == "flight" then cur = Guide.plan.steps[Guide.plan.at + 1] end
+    if cur and (cur.kind == "flight" or cur.kind == "bind") then cur = Guide.plan.steps[Guide.plan.at + 1] end
     if why == "asked" then ns.Flights.Restore() State.noCamp = nil end
     if why == "asked" or why == "mode" or inherit then ns.Tour.Forget() end
     local first, keep
@@ -267,20 +275,53 @@ local style, avoid
 ns.On("options", function()
     if avoid ~= nil and avoid ~= ns.Opt().avoid and Guide.on then Guide.FindWay() end
     avoid = ns.Opt().avoid
-    local m = ns.Opt().mode
+    local m = ns.Opt().mode .. ":" .. ns.Route.Style() .. ":" .. tostring(ns.Opt().bashing)
     if style and style ~= m and Guide.on and not chief then Guide.Replan("mode", true) end
     style = m
 end)
 
+-- The leader shares each quest he takes with the group (the option allowing), a moment later: the log must hold it
+function Guide.Share(a, b)
+    if ns.Opt().autoShare == false or chief or not ns.Route.Grouped() or not C_Timer then return end
+    -- QUEST_ACCEPTED gives the quest id, alone or after the log index, depending on the client
+    local id = b or a
+    if core.IsSecret(id) or type(id) ~= "number" or id == 0 then return end
+    C_Timer.After(0.6, function()
+        local index = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
+        if not index then return end
+        local pushable = true
+        if C_QuestLog.IsPushableQuest then
+            local ok, v = pcall(C_QuestLog.IsPushableQuest, id)
+            pushable = ok and v and true or false
+        end
+        if not pushable then return end
+        if C_QuestLog.SetSelectedQuest then pcall(C_QuestLog.SetSelectedQuest, id) end
+        if SelectQuestLogEntry then pcall(SelectQuestLogEntry, index) end
+        if GetQuestLogPushable then
+            local ok, v = pcall(GetQuestLogPushable)
+            if ok and not v then return end
+        end
+        if QuestLogPushQuest then pcall(QuestLogPushQuest) end
+    end)
+end
+
 function Guide.Skip()
     local s = Guide.Step()
     if not s then return end
-    if s.kind == "flight" then          -- his own, also in a group
-        ns.Flights.Skip(s)
+    if s.kind == "flight" or s.kind == "bind" then          -- his own, also in a group
+        if s.kind == "bind" then ns.Route.SkipBind(s) else ns.Flights.Skip(s) end
         Guide.Advance()
         return
     end
     if chief then return end
+    if s.kind == "dungeon" then
+        -- Left out: counted as run, the route goes on without it
+        local c = ns.Char()
+        c.runs = c.runs or {}
+        if s.m then c.runs[s.m] = true end
+        Guide.Advance()
+        return
+    end
     if s.q then State.char.skipped[s.q.id] = true else
         if s.npc then State.NoCamp(s.npc) end
         local p = Guide.plan
@@ -309,6 +350,7 @@ function Guide.Advance()
     if p.at ~= from then
         local s = Guide.stepAt
         if s and s.arrived and s.planned then State.Learn(GetTime() - s.arrived, s.planned) end
+        if s then State.Timing(s) end
         if not chief then Guide.Replan("next") end
         -- The party only has the first steps of the tour: it gets the following ones in time
         if Sync.On() and not chief and p.at - (p.sent or 1) >= 4 then
@@ -320,9 +362,20 @@ function Guide.Advance()
     ns.Fire("update")
 end
 
+-- The quest of the step followed in the game's quest log, so the game shows its area on the map (option)
+function Guide.Follow(s)
+    if ns.Opt().superTrack == false or not (s and s.q) or not (State.log and State.log[s.q.id]) then return end
+    local id = s.q.id
+    if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then pcall(C_SuperTrack.SetSuperTrackedQuestID, id) end
+    if C_QuestLog and C_QuestLog.SetSelectedQuest then pcall(C_QuestLog.SetSelectedQuest, id) end
+end
+
 function Guide.NewStep()
     local s = Guide.Step()
-    Guide.stepAt = { planned = s and s.kind == "objective" and s.work / (State.pace > 0 and State.pace or 1) or nil }
+    Guide.stepAt = { planned = s and s.kind == "objective" and s.work / (State.pace > 0 and State.pace or 1) or nil,
+        step = s, start = GetTime(), level = State.level, travel = s and s.travel, work = s and s.work }
+    if ns.Mark then ns.Mark.Refresh() end
+    Guide.Follow(s)
     Guide.legs, Guide.leg = {}, nil
     if s then Guide.FindWay(true) end
 end
@@ -353,6 +406,8 @@ function Guide.FindWay(all)
             end
             x, y, m = leg.to.x, leg.to.y, leg.to.m
         end
+        -- Where the step keeps the player a while (creatures to kill, things to pick up): the nodes around it as well
+        if s.kind == "objective" or s.kind == "grind" then ns.Harvest.Around(s.place) end
         return true
     end, function() ns.Fire("path") end)
 end
@@ -453,17 +508,43 @@ end
 ------------------------------------------------------------------------
 function Guide.Title(s)
     if s.kind == "flight" then return L["Flight point: %s"]:format(ns.Flights.Name(s)) end
+    if s.kind == "bind" then return L["Hearthstone: %s"]:format(Quests.Npc(s.npc)) end
     if s.kind == "grind" then return L["Kill creatures: %s"]:format(Quests.Npc(s.npc)) end
+    if s.kind == "dungeon" then
+        local r = ns.Route.Run(s.run)
+        return L["Dungeon: %s"]:format(r and ns.Route.RunName(r) or "?")
+    end
     return Quests.Title(s.q.id)
 end
 function Guide.Text(s)
     if s.kind == "flight" then return L["Talk to the flight master to learn this flight point"] end
+    if s.kind == "bind" then return L["Make this inn your home: the route comes back here"] end
     if s.kind == "accept" then return L["Take the quest from %s"]:format(Quests.PointName(s.place)) end
     if s.kind == "turnin" then return L["Hand in to %s"]:format(Quests.PointName(s.place)) end
-    if s.kind == "grind" then return L["Until level %d (creatures of level %d)"]:format(s.toLevel, s.level) end
+    if s.kind == "dungeon" then
+        -- The quests of the log it finishes
+        local text = L["Clear the dungeon: the quests of your log for it are done inside"]
+        for _, id in ipairs(s.quests or {}) do
+            if State.log[id] then text = text .. "\n- " .. Quests.Title(id) end
+        end
+        return text
+    end
+    if s.kind == "grind" then
+        local text = L["Until level %d (creatures of level %d)"]:format(s.toLevel, s.level)
+        if s.buffEnd then
+            local left = State.WorldBuffs()
+            text = text .. "\n" .. L["World buffs: %s left"]:format(ns.Panel.Duration(left or 0))
+        end
+        return text
+    end
     local l = State.log[s.q.id]
     local live = l and l.text and l.text[s.obj]
-    if live then return live end
+    local extra = l and l.extra and "\n" .. table.concat(l.extra, "\n") or ""
+    if live then return live .. extra end
+    if extra ~= "" then return Guide.Need(s) .. extra end
+    return Guide.Need(s)
+end
+function Guide.Need(s)
     local o = s.q.objs[s.obj]
     if o.kind == "kill" then return ("%s x%d"):format(Quests.Npc(o.target), o.n) end
     if o.kind == "loot" or o.kind == "gather" then
@@ -522,6 +603,7 @@ local function OnEvent(_, event, ...)
         State.dirty = true
     elseif event == "QUEST_LOG_UPDATE" or event == "UNIT_QUEST_LOG_CHANGED" or event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" then
         State.dirty = true
+        if event == "QUEST_ACCEPTED" then Guide.Share(...) end
     elseif event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
         ns.Fire("replan", "zone")
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
@@ -561,9 +643,24 @@ local function OnUpdate(_, elapsed)
         end
         ns.Fire("move")
     end
+    -- The quest log at once, a few times a second: a step done is followed before the player has run a few yards
+    if State.dirty and fast == 0 then
+        State.dirty = nil
+        local moved = State.ReadLog()
+        if ns.Places.Learn() then moved = true end
+        if moved then
+            State.Moved()
+            if Sync.On() then Sync.SendLog() end
+            Guide.Advance()
+            ns.Fire("replan", "log")
+        end
+    end
     if slow < 0.5 then return end
     State.Idle(slow)
     slow = 0
+    -- The end of a killing session under world buffs comes with the clock, not with an event
+    local cur = Guide.Step()
+    if cur and cur.kind == "grind" and cur.buffEnd and Done(cur) then Guide.Advance() end
     State.Speed()
     Guide.CheckAccept()
     Guide.CheckFlight()

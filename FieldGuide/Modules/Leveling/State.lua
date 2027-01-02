@@ -18,6 +18,8 @@ end
 function State.Init()
     local c = ns.Char()
     c.taxi = c.taxi or {}
+    -- Before 1.3.5 points could be taken as known from the world map without a visit: only flight maps count now
+    if (c.taxiV or 0) < 2 then c.taxi, c.taxiV = {}, 2 end
     State.char = c
     local _, class, classID = UnitClass("player")
     local _, _, raceID = UnitRace("player")
@@ -144,16 +146,37 @@ function State.ReadLog()
         local live = Objectives(e.id, e.index)
         local l = { complete = e.done, obj = {}, text = {}, title = e.title, live = live }
         if q then
+            local got = {}
+            for i, o in pairs(Match(q, live)) do got[o] = true end
+            -- What the game asks that the data does not know (an item to have in the bags...): shown as the game says it
+            for _, o in ipairs(live) do
+                if not got[o] and not o.finished and type(o.text) == "string" and not IsSecret(o.text) and o.text ~= "" then
+                    l.extra = l.extra or {}
+                    l.extra[#l.extra + 1] = o.text
+                end
+            end
             for i, o in pairs(Match(q, live)) do
                 local a, b = Num(o.numFulfilled, 0), max(1, Num(o.numRequired, 1))
                 l.obj[i] = o.finished and 1 or min(1, a / b)
                 if type(o.text) == "string" and not IsSecret(o.text) then l.text[i] = o.text end
             end
             if #q.objs == 0 and #live == 0 then l.complete = true end
+            -- Every objective the game lists is over: complete, even when the game is late to say so (escorts)
+            if not l.complete and #live > 0 then
+                local all = true
+                for _, o in ipairs(live) do all = all and o.finished and true or false end
+                if all then l.complete = true end
+            end
+            -- Something the data does not know is still wanted: the last objective is not over until the game says so
+            if l.extra and not l.complete and #q.objs > 0 then
+                local all = true
+                for i in ipairs(q.objs) do all = all and (l.obj[i] or 0) >= 1 end
+                if all then l.obj[#q.objs] = 0.99 end
+            end
             if l.complete then for i in ipairs(q.objs) do l.obj[i] = 1 end end
         end
         log[e.id] = l
-        sig[#sig + 1] = e.id .. (l.complete and "c" or "")
+        sig[#sig + 1] = e.id .. (l.complete and "c" or "") .. (l.extra and table.concat(l.extra, "") or "")
         for i in ipairs(q and q.objs or {}) do sig[#sig + 1] = ("%.2f"):format(l.obj[i] or 0) end
         if not q then for _, o in ipairs(live) do sig[#sig + 1] = tostring(o.finished) end end
     end
@@ -329,14 +352,54 @@ function State.Killed(now)
     if w.n < WINDOW then return end
     local usual = 11 + (State.level - 1) * 19 / 59 + 6      -- Planner's time for a creature of the player's level
     local f = max(0.2, min(4, (now - w.from) / w.n / usual))
-    State.char.fights = State.char.fights or {}
-    local m = State.char.fights[State.spec or 1]
-    if not m then m = { f = f, n = 0, role = State.role } State.char.fights[State.spec or 1] = m end
+    -- Under world buffs the fights are much shorter: measured apart, the usual figure stays true
+    local key = State.WorldBuffs() and "fightsBuffed" or "fights"
+    State.char[key] = State.char[key] or {}
+    local m = State.char[key][State.spec or 1]
+    if not m then m = { f = f, n = 0, role = State.role } State.char[key][State.spec or 1] = m end
     m.n = m.n + w.n
     local share = max(0.12, w.n / m.n)
     m.f = m.f + (f - m.f) * share
     State.fight = { from = now, last = now, n = 0, m = p.m, x = p.x, y = p.y }
 end
+-- World buffs of the capitals (World of Warcraft: Forever): Rallying Cry of the Dragonslayer (Onyxia), Warchief's Blessing
+-- and Might of Stormwind (Rend). Returns the seconds left of the longest, then which are on: nil without any
+local WORLD_BUFFS = { [22888] = "onyxia", [16609] = "rend", [460939] = "rend" }
+-- Share of a kill's time left by each, before the player's own fights under them are measured
+local BUFF_KILL = { onyxia = 0.75, rend = 0.85 }
+function State.WorldBuffs()
+    local now, left, on = GetTime(), 0, nil
+    local A = C_UnitAuras
+    for id, name in pairs(WORLD_BUFFS) do
+        local ends
+        if A and A.GetPlayerAuraBySpellID then
+            local ok, aura = pcall(A.GetPlayerAuraBySpellID, id)
+            if ok and type(aura) == "table" then ends = aura.expirationTime end
+        end
+        ends = Num(ends, nil)
+        if ends then
+            -- No end given: the buff is on, for at least a while
+            local l = ends > 0 and ends - now or 600
+            if l > 0 then
+                on = on or {}
+                on[name] = true
+                if l > left then left = l end
+            end
+        end
+    end
+    return on and left or nil, on
+end
+-- Factor on the time of a kill under the world buffs on: measured, or guessed from the usual one until then
+function State.FightsBuffed(on)
+    local base = State.Fights()
+    local guess = base
+    for name in pairs(on or {}) do guess = guess * BUFF_KILL[name] end
+    local m = State.char.fightsBuffed and State.char.fightsBuffed[State.spec or 1]
+    if not m then return guess end
+    local w = min(1, m.n / 25)
+    return guess * (1 - w) + m.f * w
+end
+
 -- Seconds for a creature of the player's level
 function State.KillTime()
     local f, known = State.Fights()
@@ -370,6 +433,29 @@ function State.Moved() lastMove = GetTime() end
 function State.Idle(elapsed)
     if lastMove > 0 and GetTime() - lastMove > 120 then State.session.away = State.session.away + elapsed State.paused = true
     else State.paused = false end
+end
+
+-- Time each step really took, against what the route planned: kept per character (the last ones), so that the routes
+-- can be computed again on the player's own way of playing; the trips also correct the time left to level 60
+local KEEP = 3000
+function State.Timing(at)
+    local s = at.step
+    if State.paused or State.inside or not s or not at.arrived or not at.travel or not s.kind then return end
+    local now = GetTime()
+    local travel, work = at.arrived - at.start, now - at.arrived
+    if travel < 0 or travel > 3600 or work > 3600 then return end
+    local c = State.char
+    if at.travel > 60 and travel > 20 then
+        local r = max(0.4, min(2.5, travel / at.travel))
+        c.travelRatio = (c.travelRatio or 1) * 0.95 + r * 0.05
+    end
+    local kind = s.kind
+    if kind == "objective" and s.q and s.q.objs[s.obj] then kind = "o:" .. (s.q.objs[s.obj].kind or "?") end
+    c.timing = c.timing or {}
+    local t = c.timing
+    t[#t + 1] = ("%s,%d,%d,%d,%d,%d,%.1f,%d"):format(kind, at.level or 0, floor(at.travel + 0.5), floor(travel + 0.5),
+        floor((at.work or 0) + 0.5), floor(work + 0.5), State.speed or 7, s.q and s.q.id or s.npc or 0)
+    if #t > KEEP then table.remove(t, 1) end
 end
 
 -- A step took "real" seconds of work where "planned" was expected: the pace follows, slowly
@@ -415,7 +501,14 @@ function State.Snapshot()
     return {
         level = State.level, xp = State.xp, side = State.side, race = State.race, class = State.class, pos = State.pos,
         speed = State.speed, pace = State.pace, kill = (State.Fights()), log = State.log, logMax = State.logMax, done = State.done, doneCount = State.doneCount,
-        skipped = State.char.skipped, noCamp = State.NoCamp(), hearth = State.HearthReady(), group = ns.Opt().groupQuests,
-        mode = ns.Opt().mode, zone = State.char.zone, books = books, bookKey = bookKey,
+        skipped = State.char.skipped, noCamp = State.NoCamp(), hearth = State.HearthReady(), group = ns.Route and ns.Route.GroupStyle() or false, dungeon = ns.Route and ns.Route.DungeonStyle() or false,
+        mode = ns.Opt().mode, zone = State.char.zone, books = books, bookKey = bookKey, buffs = State.BuffSnap(),
     }
+end
+-- World buffs for the planner: seconds left and the kill factor under them, when the option is on and enough time is left
+function State.BuffSnap()
+    if ns.Opt().buffGrind == false then return nil end
+    local left, on = State.WorldBuffs()
+    if not left or left < 600 then return nil end
+    return { left = left, kill = State.FightsBuffed(on), at = GetTime() }
 end

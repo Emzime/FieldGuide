@@ -73,7 +73,7 @@ ns.MaxCap = (TOC >= 50000 and 600) or (TOC >= 40000 and 525) or (TOC >= 30000 an
 ---------------------------------------------------------------------------
 -- Colours
 ---------------------------------------------------------------------------
--- Window themes (from VendorFlip): "sidebar" (default) and "sidebar2" share the violet palette,
+-- Window themes (from VendorFlip): "sidebar" and "sidebar2" share the violet palette,
 -- "classic" is the flat ElvUI look in orange, "blizzard" the look of the game's own windows. Tables are filled in place by ns.ApplyTheme,
 -- so modules may keep references to them.
 ns.ACCENT, ns.ACCENT_DARK, ns.PAL, ns.HEX = {}, {}, {}, {}
@@ -113,6 +113,88 @@ local PALETTES = {
         text = { 0.140, 0.065, 0.015 }, muted = { 0.290, 0.160, 0.055 }, dim = { 0.340, 0.210, 0.085 },
     },
 }
+-- Styles that can be put on the modern layouts (option "Style")
+-- Field notebook: ink on light parchment, forest green and rust
+PALETTES.carnet = {
+        accent = { 0.247, 0.420, 0.290 },
+        accentDark = { 0.247, 0.420, 0.290 },
+        light = { 0.643, 0.314, 0.165 },
+        win = { 0.937, 0.894, 0.800 },
+        header = { 0.902, 0.847, 0.714 },
+        strip = { 0.886, 0.827, 0.690 },
+        card = { 0.969, 0.937, 0.863 },
+        box = { 0.969, 0.937, 0.863 },
+        input = { 0.953, 0.910, 0.812 },
+        border = { 0.788, 0.706, 0.541 },
+        hover = { 0.910, 0.859, 0.733 },
+        sel = { 0.247, 0.420, 0.290 },
+        text = { 0.180, 0.141, 0.102 },
+        muted = { 0.369, 0.310, 0.227 },
+        dim = { 0.478, 0.408, 0.314 },
+    }
+-- Its companion for what lies on the game itself (tooltips, tracking panel): cream on leather
+PALETTES.carnetDark = {
+        accent = { 0.851, 0.706, 0.373 },
+        accentDark = { 0.247, 0.420, 0.290 },
+        light = { 0.910, 0.851, 0.706 },
+        win = { 0.290, 0.204, 0.141 },
+        header = { 0.243, 0.169, 0.118 },
+        strip = { 0.243, 0.169, 0.118 },
+        card = { 0.337, 0.251, 0.180 },
+        box = { 0.337, 0.251, 0.180 },
+        input = { 0.227, 0.165, 0.114 },
+        border = { 0.557, 0.416, 0.227 },
+        hover = { 0.369, 0.275, 0.200 },
+        sel = { 0.369, 0.275, 0.200 },
+        text = { 0.969, 0.937, 0.863 },
+        muted = { 0.878, 0.824, 0.698 },
+        dim = { 0.769, 0.698, 0.565 },
+    }
+-- Night: dark blue and warm amber
+PALETTES.nuit = {
+        accent = { 0.914, 0.635, 0.231 },
+        accentDark = { 0.604, 0.392, 0.078 },
+        light = { 0.941, 0.788, 0.529 },
+        win = { 0.071, 0.082, 0.106 },
+        header = { 0.055, 0.067, 0.086 },
+        strip = { 0.071, 0.082, 0.106 },
+        card = { 0.098, 0.114, 0.145 },
+        box = { 0.098, 0.114, 0.145 },
+        input = { 0.055, 0.067, 0.086 },
+        border = { 0.169, 0.192, 0.235 },
+        hover = { 0.137, 0.157, 0.200 },
+        sel = { 0.227, 0.184, 0.110 },
+        text = { 0.910, 0.918, 0.933 },
+        muted = { 0.627, 0.659, 0.706 },
+        dim = { 0.498, 0.533, 0.588 },
+    }
+-- Colour blocks: navy and orange
+PALETTES.blocs = {
+        accent = { 0.988, 0.639, 0.067 },
+        accentDark = { 0.702, 0.416, 0.000 },
+        light = { 1.000, 0.816, 0.478 },
+        win = { 0.078, 0.129, 0.239 },
+        header = { 0.063, 0.106, 0.200 },
+        strip = { 0.078, 0.129, 0.239 },
+        card = { 0.122, 0.188, 0.341 },
+        box = { 0.122, 0.188, 0.341 },
+        input = { 0.063, 0.106, 0.200 },
+        border = { 0.165, 0.247, 0.431 },
+        hover = { 0.149, 0.224, 0.416 },
+        sel = { 0.184, 0.247, 0.400 },
+        text = { 0.945, 0.980, 0.933 },
+        muted = { 0.718, 0.765, 0.855 },
+        dim = { 0.557, 0.608, 0.722 },
+    }
+ns.STYLES = { "auto", "carnet", "nuit", "blocs" }
+-- Fonts of each style: body and titles (Latin alphabets only; other languages keep the game's font)
+local STYLE_FONTS = {
+    carnet = { "Carnet-Body", "Carnet-Title" },
+    nuit = { "Nuit-Body", "Nuit-Title" },
+    blocs = { "Blocs-Body", "Blocs-Title" },
+}
+local LATIN = { enUS = true, enGB = true, frFR = true, deDE = true, esES = true, esMX = true, itIT = true, ptBR = true }
+
 -- Banner of the tracking panel in the book theme: white and gold on the colour of the cover
 local BANNER = {
     blue = {
@@ -130,8 +212,9 @@ local BANNER = {
         text = { 1.000, 1.000, 1.000 }, muted = { 0.900, 0.870, 0.820 }, dim = { 0.740, 0.700, 0.640 },
     },
 }
-ns.LAYOUTS = { "sidebar", "sidebar2", "classic", "blizzard", "book" }
-local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange", blizzard = "gold", book = "parchment" }
+ns.LAYOUTS = { "sidebar", "sidebar2", "classic", "fiche", "home", "blizzard", "book" }
+local LAYOUT_PALETTE = { sidebar = "violet", sidebar2 = "violet", classic = "orange", fiche = "violet", home = "violet",
+    blizzard = "gold", book = "parchment" }
 
 local function Hex(c)
     return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
@@ -144,8 +227,42 @@ function ns.Layout()
 end
 
 function ns.LayoutName(key)
-    return ns.L[({ sidebar = "Sidebar", sidebar2 = "Two sidebars", classic = "Classic", blizzard = "Blizzard windows", book = "Open book" })[key]]
+    return ns.L[({ sidebar = "Sidebar", sidebar2 = "Two sidebars", classic = "Classic", fiche = "Sidebar and sheet",
+        home = "Home page", blizzard = "Blizzard windows", book = "Open book" })[key]]
 end
+
+-- Style put on the modern layouts, or nil (the layout's own colours). The game's windows and the book keep theirs.
+function ns.Style()
+    local st = ns.db and ns.db.profile.window.style
+    if not st or st == "auto" or not STYLE_FONTS[st] then return nil end
+    local l = ns.Layout()
+    if l == "blizzard" or l == "book" then return nil end
+    return st
+end
+
+function ns.StyleName(key)
+    return ns.L[({ auto = "Layout colours", carnet = "Field notebook", nuit = "Night", blocs = "Colour blocks" })[key]]
+end
+
+function ns.SetStyle(key)
+    if (ns.db.profile.window.style or "auto") == key then return end
+    ns.db.profile.window.style = key
+    C_Timer.After(0, function()
+        ns.ApplyTheme()
+        ns.Window:Rebuild()
+        if ns.FireStyle then ns.FireStyle() end
+    end)
+end
+
+-- Fonts of the style, when the client's language uses the Latin alphabet
+local function StyleFont(i)
+    local st = ns.Style()
+    if not st or not LATIN[GetLocale()] then return nil end
+    return ns.MEDIA .. "Fonts\\" .. STYLE_FONTS[st][i] .. ".ttf"
+end
+function ns.TitleFont() return StyleFont(2) or ns.Font() end
+-- A light window: the style draws dark text on a light ground
+function ns.LightStyle() return ns.Style() == "carnet" end
 
 -- Another look, applied at once
 function ns.SetLayout(key)
@@ -159,7 +276,7 @@ function ns.SetLayout(key)
 end
 
 function ns.ApplyTheme()
-    local pal = PALETTES[LAYOUT_PALETTE[ns.Layout()]]
+    local pal = PALETTES[ns.Style() or LAYOUT_PALETTE[ns.Layout()]]
     -- Colours copied into the same tables, so references kept by modules follow the theme
     for k, v in pairs(pal) do
         local t = ns.PAL[k] or {}
@@ -177,7 +294,7 @@ function ns.ApplyTheme()
     if book and ns.LeatherButtons() then     -- lit lines and buttons in brown leather: no red on these covers
         for _, t in ipairs({ ns.ACCENT_DARK, ns.PAL.sel }) do t[1], t[2], t[3] = 0.230, 0.130, 0.055 end
     end
-    local dark = book and ns.BannerPalette(BANNER) or pal
+    local dark = book and ns.BannerPalette(BANNER) or (ns.Style() == "carnet" and PALETTES.carnetDark) or pal
     for k, v in pairs(dark) do
         local t = ns.BPAL[k] or {}
         t[1], t[2], t[3] = v[1], v[2], v[3]
@@ -364,6 +481,8 @@ end
 
 -- Font: use ElvUI's font when available, the game's own in the Blizzard and book themes
 function ns.Font()
+    local own = StyleFont(1)
+    if own then return own end
     if ns.Blizzard() or ns.Book() then return STANDARD_TEXT_FONT end
     local E = _G.ElvUI and _G.ElvUI[1]
     return (E and E.media and E.media.normFont) or STANDARD_TEXT_FONT
@@ -664,11 +783,11 @@ local defaults = {
         tooltip = { nodes = true, mobs = true, req = true, gain = true, reagents = true },
         alerts = { newNode = true, grey = true, tool = true, trainer = true, questFish = true, sound = true, duration = 6 },
         minimap = { hide = false, lock = false, angle = 215 },
-        window = { scale = 1, alpha = 1, session = true, layout = "sidebar", cover = "faction" },
+        window = { scale = 1, alpha = 1, session = true, layout = "home", cover = "faction", style = "auto" },
         spawns = { enabled = true, bundled = true, recorded = true },
         guide = { priority = "balanced", ahSource = "auto", gathered = "free" },
-        leveling = { enabled = false, mode = "fast", auto = false, party = true, escort = true, map = true, minimap = true, panel = true, arrow = true, arrowFree = true, arrowScale = 1, avoid = true, autoAccept = true, autoTurnin = true, confirmSkip = true, hideGame = false, hideAddons = false, trackers = {}, lock = false,
-            hearth = true, groupQuests = false, next = 3, scale = 1, alpha = 0.92, width = 290,
+        leveling = { enabled = false, mode = "fast", auto = false, party = true, escort = true, map = true, minimap = true, panel = true, panelLook = "full", markNpc = true, markIcon = 1, superTrack = true, arrow = true, arrowFree = true, arrowScale = 1, avoid = true, autoAccept = true, autoTurnin = true, confirmSkip = true, buffGrind = true, bashing = true, hideGame = false, hideAddons = false, trackers = {}, lock = false,
+            hearth = true, routeStyle = "solo", autoShare = true, next = 3, scale = 1, alpha = 0.92, width = 290,
             harvest = true, detour = 0.15, dungeonPos = true, dungeonMap = true, dungeonFollow = true, dungeonZoom = 1 },
     },
     global = {
@@ -692,6 +811,8 @@ function FG:OnInitialize()
     -- Settings belong to each character. Up to now they were shared by the account ("Default"):
     -- a character that used them starts with a copy of them, then goes its own way.
     self.db = LibStub("AceDB-3.0"):New("FieldGuideDB", defaults)
+    -- The old levelling styles are gone: the guide always goes for the best XP per hour (Solo / In group / Quests and dungeons)
+    self.db.profile.leveling.mode = "fast"
     ns.db = self.db
     if self.db:GetCurrentProfile() == "Default" then
         self.db:SetProfile(self.db.keys.char)

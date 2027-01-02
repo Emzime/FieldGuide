@@ -353,9 +353,9 @@ function Path.Search(map, x1, y1, z1, x2, y2, hostile, tick, bonus, z2)
     if ns.Mesh then
         local pts = ns.Mesh.Path(map, keys, x1, y1, z1, x2, y2, z2, function(k)
             local I, J, l = Unkey(m, k)
-            local _, _, off, _, h = Floor(m, I, J, l)
+            local _, _, off, g, h = Floor(m, I, J, l)
             local x, y = Pos(m, I, J, off)
-            return I, J, h * 8 - 300, x, y
+            return I, J, h * 8 - 300, x, y, g == 1, l
         end, tick)
         if pts and #pts >= 4 then
             local len = 0
@@ -383,6 +383,20 @@ local function Step(m, I, J, l, di, dj)
     if not a then return nil end
     if di == 1 then return a % 8 elseif di == -1 then return floor(a / 8) % 8
     elseif dj == 1 then return b % 8 else return floor(b / 8) % 8 end
+end
+
+-- The floor reached from a floor of a cell by stepping to the next cell along an axis (0: no way), for Fine.lua
+function Path.Link(map, I, J, l, di, dj)
+    local m = LoadMap(map)
+    if not m then return 0 end
+    return Step(m, I, J, l, di, dj) or 0
+end
+
+-- Ground of a floor of a cell (1 road, 2 normal...), for Fine.lua
+function Path.Ground(map, I, J, l)
+    local m = LoadMap(map)
+    local _, _, _, g = m and Floor(m, I, J, l)
+    return g
 end
 
 -- Walking straight from a point to another: every yard and a half on walkable ground, from cell to cell through their
@@ -531,7 +545,9 @@ local function Run()
     local job = queue[at]
     if not job then frame:Hide() return end
     local t0 = clock()
-    local budget = job.name == "plan" and ns.Guide and not ns.Guide.Step() and URGENT or BUDGET
+    -- More per frame while the player waits: nothing to follow yet, or the way to a new step not drawn yet
+    local waiting = ns.Guide and (job.name == "plan" and not ns.Guide.Step() or job.name == "path")
+    local budget = waiting and URGENT or BUDGET
     job.tick = function() if clock() - t0 > budget then coroutine.yield() t0 = clock() end end
     job.co = job.co or coroutine.create(function() return job.fn(function() job.tick() end) end)
     local ok, res = coroutine.resume(job.co)

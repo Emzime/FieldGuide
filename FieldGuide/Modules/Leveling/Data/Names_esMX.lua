@@ -1768,6 +1768,7 @@ ns.NAMES.q_loc = [[
 4883	Guardar un secreto
 4901	Guardianes del altar
 4902	Lechúcico salvaje de Elune
+4903	La orden del Señor de la Guerra
 4904	Al fin libre
 4906	Más corrupción
 4921	Perdida en la batalla
@@ -1783,6 +1784,7 @@ ns.NAMES.q_loc = [[
 4969	El conocimiento del orbe de Orahil
 4971	Una cuestión de tiempo
 4972	Contar el tiempo
+4974	¡Por la Horda!
 4975	El orbe completo de Noh'Orahil
 4976	Devolver el orbe purificado
 4984	La naturaleza también sufre
@@ -2081,6 +2083,8 @@ ns.NAMES.q_loc = [[
 6394	Pico de Thazz'ril
 6395	El último deseo de Marla
 6401	Kaya está viva
+6402	Tienes una cita en Ventormenta
+6403	La gran farsa
 6421	Barranco del Alud
 6441	Los cuernos de sátiro
 6442	Nagas en la Ensenada de Zoram
@@ -2088,6 +2092,8 @@ ns.NAMES.q_loc = [[
 6462	El talismán trol
 6481	El despertar del terráneo
 6482	Liberar a Ruul
+6501	El Ojo del Dragón
+6502	Amuleto Pirodraco
 6503	Avanzada de Vallefresno
 6523	Protege a Kaya
 6541	Preséntate ante Kadrak
@@ -2098,9 +2104,15 @@ ns.NAMES.q_loc = [[
 6566	Lo que trae el viento
 6567	El Campeón de la Horda
 6568	El testimonio de Rexxar
+6569	Ilusiones oculares
 6570	Brasaliza
 6571	Suministros Grito de Guerra
+6582	La prueba de los cráneos, Arúspice
+6583	La prueba de los cráneos, Somnus
+6584	La prueba de los cráneos, Chronalis
+6585	La prueba de los cráneos, Axtroz
 6601	El ascenso
+6602	La sangre de dragón Negro Campeón
 6603	Problemas en Cuna del Invierno
 6604	Lechúcico salvaje iracundo
 6605	Algo extraño
@@ -3532,15 +3544,27 @@ ns.NAMES.q_loc = [[
 99670	Regresa con Jereman
 ]]
 ns.NAMES.n_loc = [[
+3	Comecarnes
 6	Alimaña kóbold
+36	Gólem de la cosecha
+38	Matón Defias
+40	Minero kóbold
+46	Batidor múrloc
 48	Guerrero esquelético
+68	Guardia de la ciudad de Ventormenta
 80	Obrero kóbold
 92	Elemental de roca
+94	Ratero Defias
 95	Contrabandista Defias
+97	Cachorro Zarparrío
+98	Capataz Zarparrío
 114	Vigía de la cosecha
+115	Segador de la cosecha
+117	Gnoll Zarparrío
 118	Merodeador
 121	Acechacaminos Defias
 122	Bandolero Defias
+124	Tosco Zarparrío
 126	Correcostas múrloc
 127	Cazamareas múrloc
 167	Morhan Cobrilengua
@@ -3551,8 +3575,10 @@ ns.NAMES.n_loc = [[
 203	Mago esquelético
 205	Sombracechador Penumbría
 206	Colmillovil Penumbría
+210	Masticahuesos Oseral
 212	Guerrero Puñastilla
 213	Lobo feroz hambriento
+215	Noctámbulo Defias
 219	Guardés Lomar
 228	Avette Bosquevil
 232	Granjero Ray
@@ -3597,38 +3623,75 @@ ns.NAMES.n_loc = [[
 384	Katie Cazadora
 392	Capitán Grisillo
 415	Verner Osbien
+422	Comecarnes múrloc
 423	Bastardo de Crestagrana
 424	Furtivo de Crestagrana
 426	Tosco de Crestagrana
+429	Tejeoscuro Pielsombra
 430	Místico de Crestagrana
+431	Destripador Pielsombra
+432	Tosco Pielsombra
+433	Gnol Pielsombra
+434	Gnoll Pielsombra rabioso
 435	Campeón Roca Negra
+437	Renegado Roca Negra
+440	Bruto Roca Negra
+442	Tarántula
+445	Alfa de Crestagrana
+446	Partecaras de Crestagrana
 449	Sacudillo Defias
+452	Bandido Zarparrío
+453	Místico Zarparrío
+456	Oráculo menor múrloc
+458	Cazador múrloc
 464	Guardia Parker
 467	El Traidor de los Defias
 469	Teniente Doren
 474	Zahorí bribón de Defias
+475	Tunelador kóbold
 476	Geomántico kóbold
+478	Avanzado Zarparrío
+480	Gólem de la cosecha oxidado
+485	Avanzado Roca Negra
 491	Intendente Lewis
+500	Explorador Zarparrío
+501	Herborista Zarparrío
 504	Trampero Defias
 505	Tarántula superior
+513	Redista múrloc
 514	Herrero Argus
+515	Asaltante múrloc
 517	Oráculo múrloc
 524	Jabalí Pielroca
 531	Mefisto esquelético
 533	Tejesombras Penumbría
 539	Telarácnida venenosa pigmea
+545	Llamamareas múrloc
+548	Llamamareas menor múrloc
 565	Lobo temible rabioso
+568	Guerrero Pielsombra
+570	Comesesos
 576	Vigía Ladimor
+578	Explorador múrloc
+580	Esclavo de Crestagrana
+588	Explorador Sangrapellejo
 589	Saqueador Defias
 590	Despojador Defias
+595	Cazador Sangrapellejo
+597	Rabioso Sangrapellejo
 604	Propagador de la Peste
+615	Rastreador Roca Negra
 628	Devastador negro
 645	Cocinitas
 646	Don Mamporro
 647	Capitán Verdetez
 656	Wilder Cardortiga
 658	Sten Brazorrecio
+660	Médico brujo Sangrapellejo
 669	Cazador Machacacráneos
+670	Médico brujo Machacacráneos
+671	Rebanacabezas Sangrapellejo
+674	Cantero de Ventura y Cía.
 678	Aplastador Mosh'Ogg
 679	Chamán Mosh'Ogg
 681	Tigre joven de Tuercespina
@@ -3638,42 +3701,60 @@ ns.NAMES.n_loc = [[
 685	Raptor de Tuercespina
 686	Raptor colazote
 687	Acechador de la selva
+689	Basilisco Espina de Cristal
+690	Basilisco Ojogélido
+691	Elemental de agua inferior
+701	Místico Sangrapellejo
+702	Carroñero Sangrapellejo
 706	Cría de trol Peloescarcha
 707	Trogg Comepiedras
 708	Jabalí del risco pequeño
 709	Belicista Mosh'Ogg
 710	Creaconjuros Mosh'Ogg
+712	Descarnador de Crestagrana
 713	Balir Martilloescarcha
 714	Talin Ojo Ávido
 716	Barnil Jarropetra
 724	Trogg Comepiedras fornido
+732	Rondador múrloc
 733	Sargento Yohwa
 735	Correcorrientes múrloc
 736	Pantera
 738	Soldado Thorsen
 739	Hermano Nimetz
+740	Cría adolescente
+744	Horrocrusto verde
 747	Múrloc de marisma
 750	Vomitatintas de marisma
 751	Comecarnes de marisma
 752	Oráculo de marisma
+755	Rondafango Perdido
 759	Cazador Perdido
+760	Habitabosta Perdido
+764	Caminalodo
 767	Jaguar del pantano
+769	Tarántula Golpemortal
 770	Cabo Kaleb
 781	Rebanacabezas Machacacráneos
 783	Rabioso Machacacráneos
 785	Guarda esquelético
 786	Grelin Barbablanca
 787	Sanador esquelético
+819	Vasallo de Ilgalar
 821	Capitán Danuvin
 822	Oso del bosque joven
 823	Ayudante de alguacil Willem
+824	Cavador Defias
 836	Durnan Cortapieles
 837	Silo Khalder
 840	Vigía Backus
+853	Montaraz Crestanevada
 858	Hilapenas
 878	Explorador Galiaan
 888	Vigía Dodds
+889	Ogro Puñastilla
 892	Capataz Puñastilla
+898	Huargen Penumbría
 900	Alguacil Conacher
 903	Guardia Howe
 909	Filonocturno Defias
@@ -3687,29 +3768,51 @@ ns.NAMES.n_loc = [[
 937	Jíbaro de Kurzen
 938	Comando Kurzen
 939	Élite de Kurzen
+940	Auxiliador de Kurzen
 941	Reductor de cabezas de Kurzen
+946	Novicio Peloescarcha
+950	Voz del pantano
 951	Hermano Paxton
 952	Hermano Neals
 963	Ayudante de alguacil Rainer
 978	Subjefe de Kurzen
 1007	Gnoll Pellejomusgo
 1008	Bastardo Pellejomusgo
+1010	Correcubil Pellejomusgo
+1011	Trampero Pellejomusgo
+1012	Tosco Pellejomusgo
+1015	Raptor de las Tierras Altas
+1016	Colazote de las Tierras Altas
+1017	Segador de la Tierras Altas
+1018	Tajobuche de las Tierras Altas
+1019	Ancestro Tajobuche
 1020	Raptor jaspeado
 1021	Estridador jaspeado
 1022	Segador jaspeado
 1023	Tajobuche jaspeado
 1024	Múrloc Branquiazul
+1025	Saltacharco Branquiazul
+1028	Habitabosta Branquiazul
+1031	Moco Carmesí
+1033	Moco monstruoso
+1034	Asaltante Faucedraco
 1040	Trepador del cubil
+1043	Cría perdida
 1051	Enano Hierro Negro
 1052	Saboteador Hierro Negro
 1053	Tunelador Hierro Negro
 1054	Demoledor Hierro Negro
+1057	Guardahuesos Faucedraco
+1064	Bruto de Grom'gol
+1069	Cría carmesí
 1070	Ayudante de alguacil Feldon
 1071	Largatrenza el Nefasto
 1072	Roggo Jartumul
 1073	Ashlan Risapétrea
 1076	Merrin Tejepiedra
 1078	Ormer Trenzaferro
+1082	Crocolisco Denteserra
+1083	Zancorillas múrloc
 1084	Crocolisco Denteserra joven
 1085	Tigre de Tuercespina mayor
 1089	Montaraz Pedernal
@@ -3717,16 +3820,27 @@ ns.NAMES.n_loc = [[
 1091	Montaraz Gravagau
 1092	Capitán Rugelfuss
 1093	Ingeniero jefe Hinderweir VII
+1094	Minero de Ventura y Cía.
+1096	Geólogo de Ventura y Cía.
 1105	Jern Cornamenta
+1108	Gorila Velo de Bruma
 1110	Asaltante esquelético
+1111	Acechador sanguijuela
 1115	Aplastacráneos Comepiedras
+1116	Emboscador Comepiedras
 1117	Cascahuesos Comepiedras
+1118	Partedorsales Comepiedras
+1120	Trol Peloescarcha
+1122	Desollador Peloescarcha
 1123	Rebanacabezas Peloescarcha
 1126	Jabalí del risco grande
 1127	Jabalí del risco anciano
+1131	Lobo invernal
+1134	Wendigo joven
 1139	Magistrado Narizroma
 1142	Tosco Mosh'Ogg
 1144	Médico brujo Mosh'Ogg
+1151	Crocolisco marino
 1154	Marek Coracero
 1156	Vyrin Vientoveloz
 1157	Marinero maldito
@@ -3735,21 +3849,33 @@ ns.NAMES.n_loc = [[
 1162	Explorador Rompecantos
 1163	Aplastacráneos Rompecantos
 1164	Cascahuesos Rompecantos
+1165	Geomántico Rompecantos
 1166	Vidente Rompecantos
+1167	Cavador Rompecantos
+1169	Insurgente Hierro Negro
+1172	Alimaña Ratatúnel
+1173	Explorador Ratatúnel
+1174	Geomántico Ratatúnel
+1175	Cavador Ratatúnel
 1178	Ogro Mo'grosh
 1179	Déspota Mo'grosh
 1180	Tosco Mo'grosh
 1182	Hermano Anton
+1185	Rondadora maderera
 1187	Daryl el Jovenzuelo
+1188	Oso negro grisáceo
 1192	Jabalí montés mayor
+1193	Demente del Loch
 1194	Águila ratonera montesa
 1196	Oso zarpahelada
 1197	Chamán Rompecantos
+1199	Leopardo de la nieve joven
 1200	Morbent Vil
 1201	Leopardo de las nieves
 1205	Gromug
 1206	Rechín
 1207	Camorrista
+1211	Gnomo paria
 1212	Obispo Lontananza
 1215	Alquimista Mallory
 1217	Glorin Frenteacerada
@@ -3764,6 +3890,7 @@ ns.NAMES.n_loc = [[
 1243	Hegnar Estruendo
 1244	Rethiel el Guardaverde
 1247	Tabernero Belm
+1251	Temófogo Puñastilla
 1252	Senir Barbablanca
 1253	Padre Gavin
 1254	Supervisor Petrocejas
@@ -3772,6 +3899,7 @@ ns.NAMES.n_loc = [[
 1265	Rudra Semperámbar
 1267	Ragnar Cebatruenos
 1269	Razzle Engranágil
+1270	Cadáver fétido
 1274	Senador Barin Rocarroja
 1284	Arzobispo Benedictus
 1325	Jasper Vil
@@ -3786,10 +3914,14 @@ ns.NAMES.n_loc = [[
 1376	Beldin Brasacerada
 1377	Piloto Roscapiedra
 1378	Piloto Bramiz
+1397	Vidente Peloescarcha
+1418	Asaltante Branquiazul
 1422	Cabo Sethman
+1423	Guardia de Ventormenta
 1426	Minero Zarparrío
 1431	Suzetta Galina
 1432	Renato Galina
+1434	Argos de Menethil
 1435	Zardeth de los Zarpanegra
 1440	Milton Gavilla
 1442	Helgrum el Veloz
@@ -3807,9 +3939,16 @@ ns.NAMES.n_loc = [[
 1502	Zombi espantoso
 1504	Nocturácnida joven
 1505	Araña nocturácnida
+1506	Converso Escarlata
+1507	Iniciado Escarlata
 1515	Ejecutor Zygand
 1518	Boticario Johaan
 1519	Guardia de la Muerte Simmer
+1520	Soldado armadóseo
+1523	Soldado testapartida
+1525	Muerto en podredumbre
+1526	Cuerpo devastado
+1527	Muerte hambrienta
 1529	Horror sangrante
 1530	Ancestro en podredumbre
 1532	Espíritu deambulante
@@ -3818,7 +3957,18 @@ ns.NAMES.n_loc = [[
 1536	Misionero Escarlata
 1537	Zelote Escarlata
 1538	Fraile Escarlata
+1540	Vanguardia Escarlata
+1543	Saltacharco Anca Vil
+1548	Can oscuro maldito
+1549	Can oscuro voraz
+1550	Basilisco Colastador
+1551	Basilisco Quijahierro
+1554	Murciumbrío vampírico
+1555	Nocturácnida sañosa
+1557	Gorila Velo de Bruma anciano
+1558	Patriarca Lomoplata
 1563	Espadachín Velasangre
+1564	Brujo Velasangre
 1568	Enterrador Mordo
 1569	Sacerdote de las Sombras Sarvis
 1570	Ejecutor Arren
@@ -3831,41 +3981,91 @@ ns.NAMES.n_loc = [[
 1664	Capitán Vachon
 1665	Capitán Melrache
 1666	Kam Furiahonda
+1674	Gnoll Putrepellejo
 1675	Bastardo Putrepellejo
 1681	Brock Buscapiedras
 1684	Khara Aguahonda
+1693	Crocolisco del lago
 1696	Targor el Pavoroso
 1702	Bronk Comengranaje
+1713	Pantera Faucesombría vieja
+1718	Asaltante Comepiedras
 1719	Celador Thelagua
 1720	Bruegal Nudoferro
+1727	Peón Defias
 1738	Guardia de la Muerte Terrence
 1740	Guardia de la Muerte Saltain
 1742	Guardia de la Muerte Bartholomew
 1746	Guardia de la Muerte Cyrus
 1748	Alto señor Bolvar Fordragón
 1755	Marzon el Filo Silencioso
+1765	Huargo
+1767	Machacador Anca Vil
+1768	Cazamareas Anca Vil
 1769	Canoso Furia Lunar
+1770	Correoscuro Furia Lunar
+1772	Asaltaclaros Putrepellejo
+1780	Acechamusgo
+1781	Trepador de la niebla
+1782	Almanegra Furia Lunar
 1783	Despellejador esquelético
+1784	Hechicero esquelético
+1785	Terror esquelético
+1787	Verdugo esquelético
 1791	Necrófago esclavizante
+1793	Necrófago en podredumbre
+1796	Necrófago gélido
+1802	Ánima hambrienta
+1804	Muerte gemebunda
+1806	Babosa vil
+1808	Moco devorador
+1812	Benemoth putrefacto
+1815	Oso negro malsano
 1816	Oso pardo malsano
 1817	Lobo malsano
+1822	Rondador Brumatósigo
 1826	Mago Escarlata
 1831	Cazador Escarlata
 1833	Caballero Escarlata
 1842	Alto señor Taelan Vadín
 1854	Sumo sacerdote Thel'danis
 1855	Tirión Vadín
+1865	Asaltante Corvozarpa
+1866	Bracero Corvozarpa
+1867	Aprendiz de Dalaran
+1868	Sirviente Corvozarpa
+1869	Campeón Corvozarpa
 1872	Tharek Piedranegra
+1883	Trabajador Escarlata
+1884	Leñador Escarlata
 1888	Vigía de Dalaran
 1889	Zahorí de Dalaran
 1890	Esqueleto armadóseo
 1907	Expedicionario naga
+1908	Oráculo Anca Vil
+1909	Acechalagos Anca Vil
+1912	Protector de Dalaran
+1913	Depositario de Dalaran
+1914	Mago de Dalaran
+1915	Conjuradora de Dalaran
 1922	Lobo gris del bosque
+1923	Lupo Sangrocico
 1931	Zelote Escarlata capturado
+1934	Granjero de Tirisfal
+1935	Mozo de labranza de Tirisfal
 1937	Boticario Renferrel
 1938	Dalar Tejealba
+1940	Siembrapestes Putrepellejo
 1941	Asaltatumbas Putrepellejo
+1942	Salvaje Putrepellejo
+1943	Putrepellejo enfurecido
+1949	Vasallo de Azora
 1952	Sumo ejecutor Hadrec
+1953	Vagador del Lago
+1955	Trepador del Lago
+1956	Trepador del Lago viejo
+1957	Trepacostas Anca Vil
+1958	Clamamareas Anca Vil
 1959	Montaraz Cebadiz
 1960	Piloto Podomartillo
 1963	Vidra Hogartufa
@@ -3876,8 +4076,26 @@ ns.NAMES.n_loc = [[
 1978	Mortacechador Erland
 1984	Jabalí cardo joven
 1985	Jabalí Cardo
+1986	Araña Tejemadera
 1996	Estridador estrígido
 1998	Rondador Tejemadera
+2002	Duende granuja
+2003	Duende sombrío
+2004	Duende oscuro
+2005	Grell sañoso
+2008	Guerrero Tuercepinos
+2009	Chamán Tuercepinos
+2010	Defensor Tuercepinos
+2011	Augurio Tuercepinos
+2012	Abrecaminos Tuercepinos
+2013	Vengador Tuercepinos
+2015	Arpía Sangrepluma
+2017	Pícaro Sangrepluma
+2021	Matriarca Sangrepluma
+2022	Brezomadera
+2027	Pisoteador Brezomadera
+2029	Lodobestia Brezomadera
+2030	Brezomadera anciano
 2031	Sable de la noche joven
 2032	Sable de la noche sarnoso
 2039	Ursal el Violento
@@ -3894,6 +4112,7 @@ ns.NAMES.n_loc = [[
 2082	Gilshalan Caminaviento
 2083	Syral Filohoja
 2086	Valstag Quijahierro
+2089	Crocolisco gigante de Los Humedales
 2092	Piloto Barbalarga
 2093	Eina Pillapedra
 2096	Tarrel Tejepiedra
@@ -3910,19 +4129,45 @@ ns.NAMES.n_loc = [[
 2151	Sacerdotisa Lunar Amara
 2152	Emboscador Tuercepinos
 2155	Centinela Shayla Brisa Nocturna
+2156	Gólem partido
 2164	Oso cardo rabioso
+2165	Oso cardo grisáceo
 2167	Abrecaminos Bosque Negro
+2168	Guerrero Bosque Negro
+2169	Totémico Bosque Negro
+2170	Ursa Bosque Negro
+2176	Altonato maldito
+2177	Altonato en pena
+2178	Altonato gemebunda
+2179	Jinete de olas Escama Tormentosa
+2180	Sirena Escama Tormentosa
 2181	Myrmidón Escama Tormentosa
 2182	Hechicera Escama Tormentosa
 2183	Guerrero Escama Tormentosa
+2187	Trillador de Costa Oscura anciano
+2189	Duende vil
+2190	Grell salvaje
 2198	Pregonero Buenhombre
+2203	Profeta Brumagris
 2211	Montaraz capturado
 2214	Mortacechadora Lesh
 2215	Suma ejecutora Darthalia
 2216	Boticario Lydon
 2228	Teniente Farren Orinelle
+2237	Patriarca Acechalunas
 2240	Asaltante de caminos de la Hermandad
 2241	Ladrón de la Hermandad
+2242	Espía de la Hermandad
+2243	Avizor de la Hermandad
+2244	Mago oscuro de la Hermandad
+2246	Asesino de la Hermandad
+2247	Déspota de la Hermandad
+2248	Yeti de las cuevas
+2249	Yeti feroz
+2250	Yeti montés
+2251	Yeti gigante
+2252	Ogro Aplastacresta
+2253	Tosco Aplastacresta
 2254	Aplastador Aplastacresta
 2260	Pícaro de la Hermandad
 2261	Velador de la Hermandad
@@ -3930,7 +4175,10 @@ ns.NAMES.n_loc = [[
 2265	Herrero aprendiz de Trabalomas
 2266	Granjero de Trabalomas
 2267	Campesino de Trabalomas
+2268	Lacayo de Trabalomas
 2269	Minero de Trabalomas
+2270	Avizor de Trabalomas
+2271	Guardia escudero de Dalaran
 2276	Magistrado Henry Maleb
 2277	Maestro cultural Dibbs
 2285	Conde Remington Bonacresta
@@ -3938,32 +4186,47 @@ ns.NAMES.n_loc = [[
 2304	Capitán Ferrocolina
 2305	Supervisor Bonds
 2318	Mago oscuro Artus
+2319	Zahorí de la Hermandad
 2324	Soplaviento Bosque Negro
 2333	Secuaz Valik
 2335	Magistrado Ladoquemao
+2336	Fanático de la Facción Oscura
+2339	Matón Crepuscular
 2344	Montaraz de Dun Garok
 2345	Fusilero de Dun Garok
 2346	Sacerdote de Dun Garok
+2348	Trepamusgo anciano
+2349	Trepamusgo gigante
+2350	Trepamusgo del bosque
 2352	Tabernero Anderson
 2358	Invocador de Dalaran
 2359	Esclavo elemental
 2360	Mozo de labranza de Trabalomas
 2366	Posadero Kelly
+2368	Acechacostas Espinadaga
 2369	Cazacostas Espinadaga
 2371	Sirena Espinadaga
+2372	Gnoll Morrobarro
+2373	Chamán Morrobarro
+2374	Habitabosta Rompeanca
+2375	Correcostas Rompeanca
 2376	Oráculo Rompeanca
 2377	Cazamareas Rompeanca
 2382	Darren Malavista
+2384	León de montaña famélico
+2386	Guardia de Costasur
 2387	Consejero de Trabalomas
 2388	Tabernero Shay
 2403	Granjero Getz
 2404	Herrero Verringtan
+2405	Guardia de la Muerte del Molino Tarren
 2406	León de montaña
 2407	León de montaña descomunal
 2410	Magus Wordeen Vacuamirada
 2418	Guardia de la Muerte Samsa
 2419	Guardia de la Muerte Humbert
 2429	Novicio Thaivand
+2431	Carcelero Borhuin
 2437	Vigilante Bel'varil
 2439	Mayor Samuelson
 2448	Funcionario Horracio Corzalbal
@@ -3983,7 +4246,10 @@ ns.NAMES.n_loc = [[
 2500	Capitán Hecklebury Smotts
 2501	MacKinley "Lobo de Mar"
 2502	Phillipe el "Trémulo"
+2503	Supervisor de Trabalomas
 2505	Quijaforte marino
+2521	Gorila Cieloleno
+2522	Acechador Jaguero
 2542	Catelyn la Afilada
 2543	Archimago Ansirem Tejerruna
 2546	Maestro de flota Firallon
@@ -3992,7 +4258,9 @@ ns.NAMES.n_loc = [[
 2554	Lanzahachas Secacorteza
 2555	Médico brujo Secacorteza
 2556	Rebanacabezas Secacorteza
+2557	Cazador de las Sombras Secacorteza
 2558	Rabioso Secacorteza
+2561	Acechacarne de las Tierras Altas
 2562	Ogro Puño de Roca
 2564	Déspota Puño de Roca
 2566	Tosco Puño de Roca
@@ -4000,29 +4268,67 @@ ns.NAMES.n_loc = [[
 2569	Aplastador Puño de Roca
 2570	Chamán Puño de Roca
 2571	Señor Puño de Roca
+2572	Kóbold Mostacho Seco
+2573	Perito Mostacho Seco
+2574	Cavador Mostacho Seco
+2581	Miliciano Dabyrie
+2582	Obrero Dabyrie
 2586	Bandolero de la Hermandad
+2587	Acechacaminos de la Hermandad
 2588	Merodeador de la Hermandad
 2589	Mercenario de la Hermandad
 2590	Conjurador de la Hermandad
+2592	Exiliado estruendoso
 2594	Tardo
 2595	Asaltante Espinadaga
 2596	Hechicera Espinadaga
 2610	Temblores O'Breen
 2616	Corsario Groy
+2618	Peón Sentencia
+2619	Bruto Sentencia
+2621	Guardián de Sentencia
 2634	Princesa Poobah
+2640	Médico brujo Vilrama
 2643	Rabioso Vilrama
 2645	Cazador de las Sombras Vilrama
 2646	Bebesangre Vilrama
 2647	Comealmas Vilrama
 2648	Guardia Aman'zasi Vilrama
+2649	Arrancacabelleras Secacorteza
+2650	Zelote Secacorteza
+2651	Desollador Secacorteza
+2652	Sangreveneno Secacorteza
 2655	Lodo verde
 2656	Moco de jade
 2670	Xizk Cortefino
+2686	Guardia del linaje Secacorteza
 2687	Gnaz Flamerrada
+2692	Explorador Vallealto
+2693	Tirador Vallealto
 2696	Nubos MacKreel
 2700	Capitana Nials
 2705	Maestro cervecero Bilger
 2708	Archimago Malin
+2716	Cazavermis Rotapolvo
+2717	Aplastador Rotapolvo
+2719	Señor Rotapolvo
+2720	Mago ogro Rotapolvo
+2723	Gólem de piedra
+2725	Cría hirviente
+2727	Coyote del risco
+2728	Coyote del risco feral
+2730	Coyote del risco rabioso
+2731	Acechador de la cresta
+2734	Patriarca acechador de la cresta
+2735	Elemental de roca inferior
+2736	Elemental de roca superior
+2739	Tunelador de Forjatiniebla
+2740	Tejeoscuro de Forjatiniebla
+2742	Corista de Forjatiniebla
+2743	Guerrero de Forjatiniebla
+2760	Exiliado ardiente
+2761	Éxilu coronador
+2762	Exiliado tronador
 2766	Lolo el Oteador
 2767	Contramaestre Nizlix
 2768	Profesor Fiseltor
@@ -4036,7 +4342,9 @@ ns.NAMES.n_loc = [[
 2786	Gerrig Agarrahueso
 2788	Aprendiz Kryten
 2790	Gran mampostero Marmolez
+2791	Elemental de roca iracundo
 2817	Aparejez
+2831	Águila ratonera gigante
 2832	Nixxrax Vasolleno
 2860	Sigrun Extracero
 2893	Cascahuesos Grutacanto
@@ -4048,6 +4356,7 @@ ns.NAMES.n_loc = [[
 2917	Prospector Tripirrem
 2918	Consejero Belgrum
 2920	Lucien Borlallave
+2923	Melenargenta sarnoso
 2925	Aullador melenargenta
 2926	Acechador melenargenta
 2929	Lechubestia salvaje
@@ -4058,11 +4367,21 @@ ns.NAMES.n_loc = [[
 2949	Peletero Crines Pálidas
 2950	Desollador Crines Pálidas
 2951	Furtivo Crines Pálidos
+2952	Jabaespín Erizapúas
+2953	Chamán Erizapúas
+2954	Jabaguerrero Erizapúas
 2956	Zancudo de llanura adulto
 2959	Acechador de pradera
+2962	Arpía Viento Furioso
+2963	Ventobruja Viento Furioso
+2964	Hechicera Viento Furioso
+2965	Matriarca Viento Furioso
+2966	Jabaguerrero
 2967	Centauro Galak
 2968	Avanzado Galak
 2970	Aguilón
+2975	Contratista de Ventura y Cía.
+2976	Obrero de Ventura y Cía.
 2978	Trabajador de Ventura y Cía.
 2979	Controlador de Ventura y Cía.
 2980	Grull Viento de Halcón
@@ -4073,6 +4392,8 @@ ns.NAMES.n_loc = [[
 2986	Dorn Acechallanos
 2987	Eyahn Garra de Águila
 2988	Morin Acechanubes
+2989	Cavador de Bael'dun
+2990	Tasador de Bael'dun
 2991	Abuela Viento de Halcón
 2993	Baine Pezuña de Sangre
 2994	Espíritu ancestral
@@ -4100,19 +4421,30 @@ ns.NAMES.n_loc = [[
 3066	Narm Cazacielo
 3067	Pyall Trancosilencio
 3069	Chaw Pellejofuerte
+3084	Guardián del Trueno
 3098	Jabalí jaspeado
 3099	Jabalí jaspeado feroz
 3101	Familiar vil
+3102	Acechador vil
 3107	Reptador de espuma
+3110	Crocolisco Fauzatroz
 3111	Jabaespín Crines de Acero
 3112	Explorador Crines de Acero
 3113	Correpolvo Crines de Acero
 3114	Guardia de batalla Crines de Acero
+3115	Arpía Viento Seco
+3116	Saqueadora Viento Seco
 3117	Salvaje Viento Seco
 3118	Bruja de la Tormenta Viento Seco
+3119	Esclavo Kolkar
+3120	Avanzado Kolkar
+3121	Tigre de Durotar
+3123	Garrasangre Rojomorro
 3126	Escórpido acorazado
 3128	Navegante Kul Tiras
 3129	Marinero Kul Tiras
+3130	Truenagarto
+3131	Lomorrayo
 3140	Lar Colmillo Acechador
 3142	Orgnil Escaralma
 3145	Zureetha Vistalonga
@@ -4123,6 +4455,11 @@ ns.NAMES.n_loc = [[
 3191	Cocinero Torka
 3192	Teniente Benedict
 3194	Vel'rin Colmillo
+3195	Matón Filo Ardiente
+3196	Neófito Filo Ardiente
+3197	Fanático Filo Ardiente
+3198	Aprendiz Filo Ardiente
+3199	Cultor Filo Ardiente
 3206	Trol vudú
 3207	Trol embrujado
 3209	Valiente Pluma de Viento
@@ -4131,6 +4468,7 @@ ns.NAMES.n_loc = [[
 3232	Intruso Erizapúas
 3233	Tradicionalista Tótem de Lluvia
 3238	Tormentero
+3252	Enjambrista silítido
 3260	Buscaqua Erizapúas
 3261	Tejespina Erizapúas
 3263	Geomántica Erizapúas
@@ -4139,7 +4477,17 @@ ns.NAMES.n_loc = [[
 3267	Buscaqua Crines de Acero
 3268	Tejespina Crines de Acero
 3269	Geomántica Crines de Acero
+3276	Arpía Alabruja
+3277	Malapluma Alabruja
+3278	Destripadora Alabruja
+3280	Clamavientos Alabruja
+3282	Mercenario de Ventura y Cía.
+3283	Déspota de Ventura y Cía.
+3284	Esclavo de Ventura y Cía.
+3285	Peón de Ventura y Cía.
+3286	Sobrestante de Ventura y Cía.
 3292	Maestro cervecero Drohn
+3297	Vigía de Sen'jin
 3304	Maestro Vornal
 3336	Takrin Abrecaminos
 3337	Kargal Marca de Guerra
@@ -4150,13 +4498,22 @@ ns.NAMES.n_loc = [[
 3362	Ogunaro Correlobo
 3374	Excavador de Bael'dun
 3375	Supervisor de Bael'dun
+3376	Soldado de Bael'dun
+3377	Fusilero de Bael'dun
+3378	Oficial de Bael'dun
+3379	Truhán Filo Ardiente
+3380	Acólito Filo Ardiente
 3381	Salteador de los Mares del Sur
 3382	Cañonero de los Mares del Sur
+3383	Degollador de los Mares del Sur
+3384	Corsario de los Mares del Sur
+3385	Marino de Theramore
 3387	Jorn Vidente del Cielo
 3388	Mahren Vidente del Cielo
 3389	Regthar Portamorta
 3390	Boticario Helbrim
 3393	Capitana Justamonta
+3416	Matriarca de la sabana
 3418	Kirge Astadura
 3419	Boticaria Zamah
 3421	Feegly el Exiliado
@@ -4170,6 +4527,11 @@ ns.NAMES.n_loc = [[
 3453	Maestro de muelles Vertipeluca
 3454	Cañonero Smythe
 3455	Cañonero Whessan
+3456	Abrecaminos Crines de Acero
+3457	Acechador Crines de Acero
+3458	Vidente Crines de Acero
+3459	Frenético bélico Crines de Acero
+3461	Quijaforte de oasis
 3465	Gilthares Ramafuego
 3483	Jahan Ala Halcón
 3514	Tenaron Tormentagarre
@@ -4179,6 +4541,7 @@ ns.NAMES.n_loc = [[
 3519	Centinela Arynia Quiebranubes
 3520	Vieja Emma
 3523	Bowen Bribuesa
+3566	Merodeador de las estepas
 3567	Tallonkai Cruzarraíz
 3568	Niebla
 3583	Barithras Sombra Lunar
@@ -4209,6 +4572,12 @@ ns.NAMES.n_loc = [[
 3694	Centinela Selarin
 3701	Tharnariun Espinarbolado
 3702	Alanndarian Arrullanoche
+3711	Myrmidón Colafuria
+3712	Filón Colafuria
+3713	Jinete de olas Colafuria
+3717	Hechicera Colafuria
+3725	Cultor de la Facción Oscura
+3732	Buscador Renegado
 3743	Guerrero Maderiza
 3746	Vigilante del cubil Maderiza
 3749	Ursa Maderiza
@@ -4217,6 +4586,18 @@ ns.NAMES.n_loc = [[
 3754	Desertor Xavian
 3755	Jurapenas Xavian
 3757	Clamainferno Xavian
+3763	Acechasombras Putredor
+3767	Tramposo Almaumbría
+3770	Acechasombras Almaumbría
+3772	Guardia maldito inferior
+3774	Destripador vil
+3780	Comemusgo Sombramatorral
+3783	Clamalluvias Sombramatorral
+3789	Desgarrador Luporror
+3799	Druida aislado
+3806	Infiltrado Renegado
+3807	Asesino Renegado
+3808	Acechador oscuro Renegado
 3809	Oso de Vallefresno
 3817	Venado Necraste
 3836	Montaraz Guijarro
@@ -4231,6 +4612,10 @@ ns.NAMES.n_loc = [[
 3891	Cadáver de Teronis
 3894	Pelturas Lunablanca
 3917	Elemental de agua podrida
+3919	Anciano marchito
+3921	Ursa Piel de Cardo
+3922	Totémico Piel de Cardo
+3923	Vigía del cubil Piel de Cardo
 3924	Chamán Piel de Cardo
 3925	Vengador Piel de Cardo
 3927	Maestro de lobos Nandos
@@ -4240,6 +4625,7 @@ ns.NAMES.n_loc = [[
 3940	Taneel Leñoscuro
 3941	Uthil Llamaluna
 3942	Mavoris Quiebranubes
+3944	Sacerdotisa Colafuria
 3945	Caravanero Ruzzgot
 3974	Maestro de canes Loksey
 3977	Alta inquisidora Melenablanca
@@ -4250,19 +4636,31 @@ ns.NAMES.n_loc = [[
 3991	Deforestador de Ventura y Cía.
 3994	Vigilante Albagorm
 3995	Médico brujo Jin'Zil
+3999	Cavador Cortaviento
+4003	Geomántico Cortaviento
+4004	Señor Supremo Cortaviento
 4005	Trepador Musgondo
+4006	Tejerred Musgondo
 4007	Escupetósigo Musgondo
+4008	Tormentabisal
+4013	Cazacielos Alaorgullo
+4020	Bestia de savia
 4022	Arpía Furia Sangrienta
 4023	Malapluma Furia Sangrienta
 4024	Destripadora Furia Sangrienta
 4025	Emboscadora Furia Sangrienta
+4026	Clamavientos Furia Sangrienta
+4027	Bruja de la Tormenta Furia Sangrienta
+4040	Acechador de cuevas
 4046	Magatha Tótem Siniestro
 4047	Zor Árbol Solitario
 4048	Díscolo Falfindel
 4049	Seereth Petrajada
 4051	Botánico Cenarion
 4053	Hija de Cenario
+4054	Hermana sonriente
 4057	Hijo de Cenarius
+4067	Corredor Crepuscular
 4077	Gaxim Silvóxido
 4079	Centinela Thenysil
 4080	Kaela Lanzasombra
@@ -4270,10 +4668,16 @@ ns.NAMES.n_loc = [[
 4090	Astarii Buscaestelar
 4093	Retador Galak
 4094	Explorador Galak
+4095	Destructor Galak
 4096	Cazavientos Galak
+4097	Tormento Galak
+4099	Maleante Galak
 4100	Arpía estridente
 4101	Malapluma estridente
 4104	Clamavientos estridente
+4107	Dracoleón Nido Alto
+4119	Serpiente nubosa viejo
+4126	Acechador del risco
 4128	Acechador Dentecenado
 4130	Buscador silítido
 4131	Invasor silítido
@@ -4284,7 +4688,10 @@ ns.NAMES.n_loc = [[
 4198	Braelyn Manofuego
 4214	Erion Sombrusurro
 4217	Mathrengyl Garroso
+4248	Hiena Pestillejo
+4249	Gruñidor Pestillejo
 4256	Golnir Dedorroca
+4262	Centinela de Darnassus
 4274	Fenrus el Devorador
 4275	Archimago Arugal
 4278	Comandante Vallefont
@@ -4294,6 +4701,27 @@ ns.NAMES.n_loc = [[
 4328	Horrocrusto Pirocabello
 4329	Explorador Pirocabello
 4331	Ceniazote Pirocabello
+4341	Crocolisco secorrón
+4344	Crocolisco secorrón jaspeado
+4351	Raptor Cienorrojo
+4352	Estridador Faucerroja
+4356	Tajobuche Faucerroja
+4357	Colazote Faucerroja
+4358	Saltacharco Ancalodo
+4359	Múrloc Ancalodo
+4360	Guerrero Ancalodo
+4361	Habitabosta Ancalodo
+4362	Correcostas Ancalodo
+4363	Oráculo Ancalodo
+4376	Araña Niebla Negra
+4377	Rondador Niebla Negra
+4378	Ermitaña Niebla Negra
+4379	Virasedal Niebla Negra
+4393	Moco ácido del pantano
+4402	Quebrador Valvafango
+4403	Tenazario Valvafango
+4405	Zarpador Valvafango
+4415	Araña Colmiumbrío gigante
 4420	Señor Supremo Colmicarnero
 4421	Charlga Filonavaja
 4422	Agathelos el Furioso
@@ -4306,8 +4734,13 @@ ns.NAMES.n_loc = [[
 4454	Fizzle Pernolatón
 4455	Red Jack Sílex
 4456	Fiora Orejona
+4461	Guerrero Ancaniebla
+4463	Invocador Roca Negra
 4466	Arrancacabelleras Vilrama
 4467	Veritas Vilrama
+4472	Visión encantada
+4474	Cadáver en podredumbre
+4475	Zombi contagiado
 4484	Feero Ferramán
 4485	Belgrom Destrozarroca
 4489	Braug Espíritu Tenue
@@ -4329,6 +4762,13 @@ ns.NAMES.n_loc = [[
 4632	Centauro Kolkar
 4633	Explorador Kolkar
 4634	Aplastador Kolkar
+4636	Señor de batalla Kolkar
+4649	Cazavientos Gelkis
+4651	Clamatierras Gelkis
+4652	Aplastador Gelkis
+4653	Maleante Gelkis
+4657	Cazavientos Maraudine
+4661	Estruendor Gelkis
 4663	Augur Filo Ardiente
 4664	Atracador Filo Ardiente
 4665	Adepto Filo Ardiente
@@ -4339,10 +4779,12 @@ ns.NAMES.n_loc = [[
 4673	Traidor Odio Feroz
 4674	Acechasombras Odio Feroz
 4675	Clamainferno Odio Feroz
+4695	Horror carroñero
 4700	Kodo envejecido
 4711	Naga Filozante
 4712	Hechicera Filozante
 4714	Mirmidón Filozante
+4719	Bruja de mar Filozante
 4721	Zangen Pezuña Pétrea
 4722	Rau Abiscorredor
 4731	Zacarías Posta
@@ -4366,9 +4808,12 @@ ns.NAMES.n_loc = [[
 4966	Soldado Hendel
 4967	Archimago Tervosh
 4968	Lady Jaina Valiente
+4979	Guardia de Theramore
 4984	Argos Susurro Nocturno
+5057	Desertor de Theramore
 5081	Connor Ríos
 5083	Secretario Lendry
+5085	Guardia del Punto Argos
 5111	Tabernero Brebefuego
 5113	Kelv Martillodusto
 5116	Olmin Barbardiente
@@ -4376,14 +4821,36 @@ ns.NAMES.n_loc = [[
 5149	Brandur Martiyerro
 5165	Hulfdan Barbanegra
 5172	Brezospina
+5184	Avizor de Theramore
 5204	Boticaria Zinge
 5229	Ogro Gordunni
 5232	Tosco Gordunni
 5234	Aplastador Gordunni
 5236	Chamán Gordunni
 5237	Ogro mago Gordunni
+5238	Maestro de batalla Gordunni
 5240	Brujo Gordunni
+5245	Avispa Zukk'ash
+5246	Trabajador Zukk'ash
+5247	Tunelador Zukk'ash
+5249	Bastardo Zarpaleña
+5251	Trampero Zarpaleña
+5253	Tosco Zarpaleña
+5254	Místico Zarpaleña
+5255	Atracador Zarpaleña
 5258	Alfa Zarpaleña
+5260	Simio Groddoc
+5272	Oso Cueracero grisáceo
+5292	Yeti Cicatriz Feral
+5293	Cicatriz Feral descomunal
+5295	Cicatriz Feral iracundo
+5300	Hipogrifo Plumavieja
+5304	Alacervo Plumavieja
+5305	Asaltacielo Plumavieja
+5333	Guardia serpiente Crestafuria
+5334	Myrmidón Crestafuria
+5335	Gritón Crestafuria
+5336	Hechicera Crestafuria
 5362	Arpía Nortearroyo
 5363	Malapluma Nortearroyo
 5364	Destripadora Nortearroyo
@@ -4405,6 +4872,12 @@ ns.NAMES.n_loc = [[
 5414	Boticario Faustin
 5416	Infiltrado Marksen
 5418	Mortacechador Zraedus
+5430	Roc abrasador
+5452	Trabajador Hazzali
+5454	Atracador Hazzali
+5455	Avispa Centipaar
+5456	Aguijonero Centipaar
+5458	Trabajador Centipaar
 5464	Maestro de vigilantes Sorigal
 5472	Déspota Machacaduna
 5474	Tosco Machacaduna
@@ -4419,12 +4892,14 @@ ns.NAMES.n_loc = [[
 5515	Einris Lanza Reluciente
 5520	Spackle Zarzamora
 5594	Alquimista Morterozugg
+5595	Guardia de Forjaz
 5598	Exiliado Atal'ai
 5615	Pícaro Vagayermo
 5616	Ladrón Vagayermo
 5617	Mago oscuro Vagayermo
 5618	Bandido Vagayermo
 5623	Asesino Vagayermo
+5624	Guardián de Entrañas
 5634	Rapsodio Machacacanillas
 5635	Falstad Martillo Salvaje
 5636	Maestro de grifos Garracha
@@ -4441,6 +4916,7 @@ ns.NAMES.n_loc = [[
 5752	Cabo Melkins
 5753	Martha Forza
 5759	Enfermera Neela
+5766	Cachorro de la sabana
 5769	Archidruida Hamuul Tótem de Runa
 5770	Nara Ferocrín
 5771	Jugkar Lug'vara
@@ -4450,6 +4926,8 @@ ns.NAMES.n_loc = [[
 5844	Esclavista Hierro Negro
 5846	Capataz Hierro Negro
 5854	Gólem de guerra pesado
+5855	Elemental de magma
+5857	Araña de lava abrasadora
 5858	Araña de lava superior
 5875	Ojo sangriento de Gan'rul
 5878	Thun'grim Vistafuego
@@ -4467,14 +4945,30 @@ ns.NAMES.n_loc = [[
 5912	Dragón feérico descarriado
 5938	Uthan Aguaserena
 5939	Vira Pezuña Joven
+5952	Bruto del cubil
+5953	Bruto de Rajacieno
+5974	Ogro Fauzatroz
+5976	Tosco Fauzatroz
+5977	Destructor Fauzatroz
+5978	Brujo Machacamiedo
+5982	Destripador negro
+5984	Hiena risitas famélica
+5988	Aguijonero Scorpok
 5993	Jabinferno
+5996	Minero de Nethergarde
+5997	Ingeniero de Nethergarde
+5999	Soldado de Nethergarde
 6004	Cultor Sombra Jurada
 6005	Matón Sombra Jurada
 6006	Adepto Sombra Jurada
 6015	Thorta
 6019	Hornizz Zumbala
+6020	Valvababosa makrura
 6031	Tormus Forjahonda
+6073	Infernal abrasador
+6087	Centinela de Astranaar
 6114	Muren Pico Tormenta
+6115	Guardia maldito
 6116	Aparecida Altonato
 6117	Exanimato Altonato
 6120	Yago Llavenegra
@@ -4483,6 +4977,9 @@ ns.NAMES.n_loc = [[
 6125	Sátiro Haldarr
 6126	Tramposo Haldarr
 6127	Jurapenas Haldarr
+6135	Pinzador Arkkoran
+6137	Tenazario Arkkoran
+6138	Oráculo Arkkoran
 6166	Yorus Cebadiz
 6169	Klockmort Palmalicate
 6176	Bath'rah el Vigía del viento
@@ -4490,6 +4987,9 @@ ns.NAMES.n_loc = [[
 6179	Tiza Forjabatalla
 6181	Jordan Fontana
 6182	Daphne Fontana
+6185	Guerrero Fauces de Madera
+6188	Chamán Fauces de Madera
+6189	Ursa Fauces de Madera
 6190	Guerrero Látigo de Ira
 6193	Vociferadora Látigo de Ira
 6198	Perito elfo de sangre
@@ -4497,6 +4997,7 @@ ns.NAMES.n_loc = [[
 6200	Sátiro Legashi
 6201	Pícaro Legashi
 6202	Clamainferno Legashi
+6221	Paria loco
 6228	Embajador Hierro Negro
 6229	Golpeamasa 9-60
 6235	Electrocutor 6000
@@ -4515,6 +5016,7 @@ ns.NAMES.n_loc = [[
 6300	Elisa Mano de Acero
 6301	Gorbold Mano de Acero
 6306	Helene Desollapelambres
+6375	Hipogrifo Tronatesta
 6382	Jubahl Buscador de cadáveres
 6389	Guardia de la Muerte Podrig
 6390	Ulag el Cuchillero
@@ -4526,16 +5028,27 @@ ns.NAMES.n_loc = [[
 6489	Dorsacerado
 6490	Azshir el Insomne
 6498	Demosaurio
+6506	Corredor Ravasaurio
+6507	Cazador ravasaurio
+6508	Ravasaurio Pellejo Venenoso
 6509	Azotador Sangrepétalo
 6510	Despellejador Sangrepétalo
 6511	Trillador Sangrepétalo
 6512	Trampero Sangrepétalo
+6513	Vapuleador de Un'Goro
+6514	Gorila de Un'Goro
+6516	Tronador de Un'Goro
+6518	Rondador de alquitrán
+6521	Llamarada viviente
 6549	Demonio del orbe
 6550	Oleada de maná
+6553	Atracador Gorishi
+6555	Tunelador Gorishi
 6577	Bingles Pimpampum
 6579	Shoni la Shilenshiosha
 6626	"Desplumado" Johnson
 6669	El Trillomajareitor 4100
+6670	Ebanista de los Páramos de Poniente
 6727	Tabernero Brianna
 6734	Tabernero Hogartufa
 6735	Tabernero Saelienne
@@ -4565,14 +5078,23 @@ ns.NAMES.n_loc = [[
 7010	Zilzibin Tambor Sabio
 7023	Centinela Obsidiano
 7024	Agente Kearnen
+7027	Destripador Roca Negra
+7028	Brujo Roca Negra
+7029	Maestro de batalla Roca Negra
 7033	Ogro Pirontraña
 7034	Ogro mago Pirontraña
 7035	Tosco Pirontraña
+7039	Atracador de guerra
 7040	Dragauro negro
 7041	Verminte negro
 7044	Draco negro
 7047	Estirpe negra
 7079	Radiactivo viscoso
+7086	Moco maldito
+7092	Moco corrupto
+7093	Moco malvado
+7100	Arrancamusgo Alabeo
+7105	Sátiro Fuego de Jade
 7106	Pícaro Fuego de Jade
 7107	Timador Fuego de Jade
 7108	Traidor Fuego de Jade
@@ -4582,7 +5104,10 @@ ns.NAMES.n_loc = [[
 7112	Cultor Jaedenar
 7113	Guardián Jaedenar
 7115	Adepto Jaedenar
+7118	Tejeoscuro Jaedenar
 7125	Can Jaedenar
+7132	Horror tóxico
+7139	Vapuleador Troncoferro
 7153	Guerrero Muertobosque
 7154	Jardinero Muertobosque
 7155	Abrecaminos Muertobosque
@@ -4611,21 +5136,29 @@ ns.NAMES.n_loc = [[
 7357	Mordresh Ojo de Fuego
 7358	Amnennar el Gélido
 7363	Kum'isha el Coleccionista
+7370	Sombra inquieta
+7371	Destructor Vientomuerto
 7407	Ingeniero jefe Pasaquillas
 7408	Grifoperador Llantalunket
+7431	Sable de Hielo
+7433	Cazadora Sable de Hielo
 7438	Ursa Nevada
 7439	Chamán Nevada
 7440	Vigía del cubil Nevada
 7441	Totémico Nevada
 7442	Abrecaminos Nevada
 7445	Dentoesquirla anciano
+7446	Dentoesquirla rabioso
 7449	Devastador Viento Gélido
 7450	Lechubestia pulgosa
 7451	Lechubestia enfurecida
 7453	Lechubestia lunadón
 7454	Lechubestia rabiosa
+7460	Patriarca Cardo Nevado
 7505	Mago sangriento Drazial
 7506	Maga sangrienta Lynnore
+7523	Altonato sufrido
+7524	Altonato angustiada
 7564	Marin Tragonublo
 7572	Héroe caído de la Horda
 7583	Roxio
@@ -4640,6 +5173,7 @@ ns.NAMES.n_loc = [[
 7726	Naturalista Tótem Siniestro
 7727	Chamán Tótem Siniestro
 7729	Espíritu de Kirith
+7730	Bruto Espolón
 7731	Tabernera Jayka
 7733	Tabernero Fizzgrimble
 7736	Tabernero Shyria
@@ -4668,6 +5202,7 @@ ns.NAMES.n_loc = [[
 7856	Filibustero de los Mares del Sur
 7857	Portuario de los Mares del Sur
 7858	Espadachín de los Mares del Sur
+7865	Avizor Martillo Salvaje
 7875	Hadoken Zanco Veloz
 7877	Latronicus Lanzaluna
 7878	Vestia Lanzaluna
@@ -4682,17 +5217,23 @@ ns.NAMES.n_loc = [[
 7916	Erelas Cieloámbar
 7918	Vigía de piedra de Norgannon
 7937	Manitas Mayor Mekkatorque
+7939	Centinela Plumaluna
 7941	Mardrack Fonverde
 7954	Binjy Plumasilba
 7955	Milli Plumasilba
 7956	Kindal Tejeluna
 7957	Jer'kai Tejeluna
+7975	Protector de Mulgore
 7995	Sacerdotisa vil Hexx
 7999	Tyrande Susurravientos
+8016	Guarda de los Baldíos
 8021	Orwin Cacharrejos
 8022	Thadius Sombramacabra
 8026	Thyn'tel Tejespada
 8115	Médico brujo Uzer'i
+8147	Valiente de Campamento Mojache
+8151	Guardia de Punta de Nijel
+8155	Bruto Kargath
 8256	Comisario Torio
 8284	Dorius Tienrroca
 8379	Archimago Xylem
@@ -4709,6 +5250,19 @@ ns.NAMES.n_loc = [[
 8509	Escudero Maltrake
 8517	Xiggs Luzfusil
 8518	Rynthariel la Maestra de llaves
+8520	Devastador de peste
+8526	Taumaturgo oscuro
+8527	Guardia de la Plaga
+8541	Chillona de odio
+8542	Trovamuerte
+8546	Adepto oscuro
+8548	Tutor vil
+8550	Mago oscuro
+8555	Mefisto de la cripta
+8557	Horror de la cripta
+8558	Destripador de la cripta
+8560	Explorador Fustamusgo
+8561	Cazasombras Fustamusgo
 8563	Trabajador forestal
 8564	Forestal
 8565	Zancamino
@@ -4722,8 +5276,10 @@ ns.NAMES.n_loc = [[
 8600	Murcipeste
 8601	Murcipeste nocivo
 8602	Murcipeste monstruoso
+8606	Pútrido viviente
 8612	Espíritu estridador
 8679	Knaz Flamerrada
+8837	Salpicadura de mugre
 8879	Historiadora Real Archesonus
 8923	Panzor el Invencible
 8929	Princesa Moira Barbabronce
@@ -4745,6 +5301,7 @@ ns.NAMES.n_loc = [[
 9116	Eridan Vientoazul
 9136	Sha'ni Colmillo Orgulloso
 9156	Embajador Latifuego
+9165	Pterrordáctilo volantón
 9166	Pterrordáctilo
 9167	Pterrordáctilo demenciado
 9196	Alto señor Omokk
@@ -4767,6 +5324,7 @@ ns.NAMES.n_loc = [[
 9501	Tabernero Adegwa
 9502	Falange
 9516	Lord Pesadilla
+9525	Valiente Librevento
 9528	Arathandris Cielargento
 9529	Maybess Brisa de Río
 9536	Maxwort Suprandor
@@ -4783,16 +5341,21 @@ ns.NAMES.n_loc = [[
 9623	Memo 01
 9660	Agnar Domabestias
 9736	Intendente Zigris
+9778	Incendiario flamante
+9779	Furibundo flamante
 9816	Piroguardia Brasadivino
 9878	Bestia entrópica
 9879	Horror entrópico
 9996	Winna Riessgo
+10036	Déspota Murohelecho
 10079	Valiente Cuerno de Luna
 10080	Sandarr Asaltadunas
 10081	Ánima de polvo
 10090	Belia Tronagranito
 10118	Nessa Cantosombrío
 10136	Químico Fuely
+10158	Lechúcico lunar
+10160	Lechúcico lunar enfurecido
 10181	Lady Sylvanas Brisaveloz
 10267	Tinkee Vaporio
 10278	Thrag Pezuña Pétrea
@@ -4834,14 +5397,20 @@ ns.NAMES.n_loc = [[
 10665	Boticario auxiliar Holland
 10667	Cromi
 10668	Cadáver apaleado
+10696	Defensor de Refugio de la Zaga
 10717	Parásito temporal
 10720	Asesino Galak
 10737	Shi-Rotam
 10738	Gran Jefe Nevada
 10739	Mulgris Río Hondo
+10757	Elemental de ebullición
+10759	Vapuleador Tótem Siniestro
+10760	Geomántico Tótem Siniestro
+10761	Atracador Tótem Siniestro
 10778	Janice Piedra Mácula
 10781	Sobrestante real Bauhaus
 10782	Agente Real Bathrilor
+10801	Necrófago farfullante
 10807	Brumerán
 10809	Pidrespina
 10811	Archivista Galford
@@ -4892,11 +5461,14 @@ ns.NAMES.n_loc = [[
 11106	Tabernera Sikewa
 11116	Tabernero Abeqwa
 11118	Tabernera Vizzie
+11180	Valiente de Puesto del Veneno
 11188	Evie Brebegira
 11218	Kerlonian Semprumbrío
 11219	Liladris Rioluna
 11259	Nataka Cuerno Largo
 11286	Magistrado Marduke
+11290	Zombi Fustamusgo
+11291	Arrancamusgo sin vida
 11378	Supervisor Thazz'ril
 11401	Sacerdotisa Alathea
 11406	Sumo sacerdote Rohan
@@ -4907,12 +5479,14 @@ ns.NAMES.n_loc = [[
 11490	Zevrim Pezuñahendida
 11492	Alzzin el Formaferal
 11501	Rey Gordok
+11516	Depositario Fauces de Madera
 11517	Ogglesílex
 11518	Jergosh el Convocador
 11520	Taragaman el Hambriento
 11555	Monóculo de Gorn
 11559	Necromántico paria
 11561	Devastador no-muerto
+11562	Reptador Golpeseco
 11596	Smeed Mezclatornillos
 11610	Kirsta Sombraprofunda
 11611	Hidalgo Durgen
@@ -4920,10 +5494,16 @@ ns.NAMES.n_loc = [[
 11622	Traquesangre
 11624	Taiga Crin Sabia
 11629	Jessica Rutagrana
+11681	Deforestador de la Horda
+11682	Bruto de la Horda
+11683	Chamán de la Horda
+11697	Mannoroc Latiguez
 11711	Centinela Aynasha
 11718	Sar Ojomarrón
 11740	Asediador deslizante
 11741	Triturador deslizante
+11744	Agitador sirocoso
+11746	Estruendor del desierto
 11754	Meggi Rocaliz
 11755	Harlo Contorecio
 11802	Dendrita Rafagaestelar
@@ -4939,16 +5519,22 @@ ns.NAMES.n_loc = [[
 11877	Roon Ferocrín
 11878	Nathanos Clamañublo
 11881	Geoseñor Crepuscular
+11882	Clamapiedras Crepuscular
 11898	Señor Cruzado Valdemar
 11910	Rufián Tótem Siniestro
 11911	Mercenario Tótem Siniestro
 11912	Tosco Tótem Siniestro
+11913	Hechicero Tótem Siniestro
+11915	Vigilapedras Gogger
+11917	Geomántico Gogger
+11918	Machacapedras Gogger
 11936	Artista Renfray
 11937	Guardián del portal de demonios
 11957	Gran espíritu felino
 12046	Gor'marok el Devastador
 12126	Lord Tirion Vadín
 12144	Espíritu de Garraluna
+12160	Centinela de Cañada Umbría
 12178	Druida torturado
 12179	Centinela torturada
 12196	Tabernera Kaylisk
@@ -4963,7 +5549,12 @@ ns.NAMES.n_loc = [[
 12296	Gacela enferma
 12298	Ciervo enfermo
 12336	Hermano Cuerviz
+12338	Guardián Cazasombras
 12340	Druzlzegar Garfarrapo
+12352	Tropista Escarlata
+12377	Espectro de los Lamentos
+12378	Alma maldita
+12380	Residente sin vida
 12384	Augustus el Agraciado
 12423	Guardia Roberts
 12425	Flint Sombramás
@@ -4981,7 +5572,11 @@ ns.NAMES.n_loc = [[
 12856	Avanzada de Vallefresno
 12863	Corredor Grito de Guerra
 12877	Ertog Colmillorrabioso
+12896	Centinela Ala de Plata
+12897	Guerrero Ala de Plata
+12903	Guardia del Hachazo
 12940	Vorsha la Azotadora
+13076	Montaraz de Dun Morogh
 13085	Myrokos Silenforma
 13155	Agente Mortacechador
 13220	Layo Golpe Estelar
@@ -4989,6 +5584,7 @@ ns.NAMES.n_loc = [[
 13417	Sagorne Zanca Cresta
 13596	Escamapodrida
 13601	Manitas Gizlock
+14304	Élite Kor'kron
 14321	Guardia Fengus
 14322	Vapuleador Kreeg
 14323	Guardia Slip'kik
@@ -5009,9 +5605,11 @@ ns.NAMES.n_loc = [[
 14627	Hansel Manospesadas
 14634	Capitán de vigía Lolo Zancalarga
 14637	Zorbin Hipnoviento
+14640	Gigante del Acantilado machacado
 14723	Mistina Escudacero
 14725	Raedon Levantapolvo
 14728	Rumstag Zangenio
+14730	Vigilante Sañadiente
 14736	Primigenia Colmillopartido
 14737	Herrero Arbolescoria
 14739	Mística Yayo'jin
@@ -5021,6 +5619,9 @@ ns.NAMES.n_loc = [[
 14828	Gelvas Roñoso
 14842	Melnan Rocanegra
 14843	Kruban Filoscuro
+14990	Emisaria de los Rapiñadores
+15105	Emisario Grito de Guerra
+15106	Emisaria Lobo Gélido
 15165	Modista Jactancia
 15170	Rutgar Glifoforma
 15171	Frankal Petraponte
@@ -5032,13 +5633,20 @@ ns.NAMES.n_loc = [[
 15190	Noggle Castañeta
 15191	Clamavientos Cuerno Digno
 15194	Ermitaño Ortell
+15201	Flamatracador Crepuscular
 15215	Maestra Natalia Mar'alith
 15270	Huum Ferocrín
 15306	Bor Ferocrín
 15350	Belisario de la Horda
 15351	General de brigada de la Alianza
+15466	Esbirro de Augurio
+15692	Secuestrador Hierro Negro
 16014	Mux Cazamaná
 16256	Jessica Cuevas
+16422	Soldado esquelético
+16423	Aparecido espectral
+16437	Espíritu espectral
+16438	Recluta esquelético
 16458	Tabernero Faralia
 16479	Clon polimórfico
 17804	Escudero Rowe
@@ -5049,6 +5657,7 @@ ns.NAMES.n_loc = [[
 40833	Tiala Melenablanca
 49808	Grenhild Garfaoscura
 185335	Íncubo invocado
+185336	Íncubo de Jezelle
 205729	Boarton Totemsombrío
 212753	Alma torturada
 214529	Valiente Petroantorcha
@@ -5111,8 +5720,12 @@ ns.NAMES.n_loc = [[
 249968	Hnaz Flamerrada
 250282	Vidente Anca Vil
 250283	Atacante Anca Vil
+250539	Aprendiz paladín
+250541	Aprendiz paladín
 250873	Vuldren joven
 250874	Vuldren alfa
+250926	Ursera escuálida
+250927	Ursera Ventarrosombra
 250929	Ensamblaje de ciclones descompuesto
 250937	Carroñero ursera
 251096	Espíritu resentido
@@ -5136,8 +5749,10 @@ ns.NAMES.n_loc = [[
 251376	Tai'ree Vistadista
 251379	Dorii Susurro Alegre
 251389	Akeri Hoja Umbría
+251402	Soldado cirrovuelo
 251404	Reina cirrovuelo
 251448	Neófito Al'Aketh
+251451	Emboscadora Al'Aketh
 251487	Ventaari Deseoalegre
 251493	Capitán McManus
 251523	Agente Aonda
@@ -5176,19 +5791,26 @@ ns.NAMES.n_loc = [[
 252448	Alvarion Campo de Viento
 252475	Elaadrin Ventopar
 252476	Talaanis Cantosombrío
+252664	Trotatormentas Al'Aketh
+252665	Soldado de a pie Al'Aketh
 252666	Comandante Belguilos
 252762	Guardián Al'Aketh
 252763	Clamaespíritus Al'Aketh
+252764	Sacerdocielo Al'Aketh
 252765	Maestro del acero Al'Aketh
+252767	Guardia de honor Al'Aketh
 252800	Aamelia Campo de Viento
 252802	Bandido hambriento
 252863	Ferauu, el Cachiporrazo
+252875	Secuaz bandido
 253002	Fillion Brisallama
 253004	Iaadaria Vientoglacial
 253092	Alba Lunaclara
 253204	Dondallion Susurravientos
 253215	Matriarca ravasaurio
 253279	Alba Lunaclara
+253282	Volantón chillín
+253283	Matriarca chillín
 253284	Fillion Brisallama
 253285	Fillion Brisallama
 253372	Cultor de la muerte
@@ -5196,12 +5818,14 @@ ns.NAMES.n_loc = [[
 253431	Gelkis cautivo
 253446	Huesos demacrados
 253471	Mordent Sombrapar
+253511	Saqueador Al'Aketh
 253524	Nómada Erizapúas
 253525	Tejespina Erizapúas
 253526	Trituracráneos Erizapúas
 253527	Kog'thug, el Valiente
 253576	Hyusaa Ventirraudo
 253590	Valennia Puñotormenta
+253782	Atacante Al'Aketh
 253844	Valennia Puñotormenta
 254078	Tom "Mediopez" Wilson
 254082	Aarnor Ventinazo
@@ -5211,6 +5835,8 @@ ns.NAMES.n_loc = [[
 254151	Vayn Ojolunar
 254283	Explorador marginado
 254284	Merodeador marginado
+254294	Mago de la Suma Orden
+254296	Chamán Formavientos
 254344	Endaria Miraniebla
 254345	Syriel Noctiluvio
 254411	Quel'dora Ventarrápido
@@ -5235,15 +5861,21 @@ ns.NAMES.n_loc = [[
 255685	Solsticio
 255771	Pelusurro
 255829	Puñoklug
+255830	Tormenta malévola
 255894	Tabernera Zizplink
 255897	Friz Chisporreante
 255898	Oráculo múrloc
 255940	Donaal Infrabrisa
 255995	Soldado Strashaz
 256083	Riaani Nochebrisa
+256108	Aullador Ventarrosombra
 256247	Belathaan Deseoalegre
+256250	Tormenta viviente
+256359	Zahorí de Dalaran
 256383	Mozo de labranza de Arroyo del Prado
 256507	Belann Vientosauco
+256618	Chamán formavientos
+256619	Mago de la Suma Orden
 256626	Fennar Melenamusgo
 256627	Anciano Zarpabruma
 256629	Dala Faucejusta
@@ -5257,6 +5889,7 @@ ns.NAMES.n_loc = [[
 256831	Aprendiza Claire
 256935	Malduko Rompenubes
 256966	Sacerdocielo Aanders
+256996	Guerrero Al'Aketh
 257006	Nyalah Lumifuego
 257018	Naleeia Sanandrajo
 257019	Nyassa Racharrauda
@@ -5299,6 +5932,8 @@ ns.NAMES.n_loc = [[
 259012	Ealaane Caminanimbos
 259023	Veyric Horcatrueno
 259046	Crocolisco de agua dulce
+259058	Chamán formavientos
+259060	Mago de la Suma Orden
 259084	Denaaris Tempestrella
 259118	Muln Furiatierra
 259119	Alana Caminatormentas
@@ -5318,12 +5953,17 @@ ns.NAMES.n_loc = [[
 260042	Capitán Alzapavor
 260070	Bertrand Frente Férrea
 260080	Ember Filosusurro
+260101	Aprendiz paladín
 260231	Argo Salsilba
 260353	Forense salvidente
 260383	Sargento Ulka
 260390	Capitán Doblón
 260405	Maestro de muelles Silvapor
 260422	Acólito cinéreo
+260428	Merodeador vallesombra
+260430	Místico vallesombra
+260431	Merodeador vallesombra
+260432	Místico vallesombra
 260440	Brashann Umbroscuro
 260540	Jasper Engranatón
 260661	Suma Melenamusgo
@@ -5355,6 +5995,7 @@ ns.NAMES.n_loc = [[
 264079	Prole del Alto Penumbroso
 264082	Madre de linaje Valraxx
 264083	Soldado del Alto Penumbroso
+264287	Cuidador de zancavientos
 264306	Babosa de ceniza vil despertada
 264508	Mensajera puanegra
 264570	Adepto puanegra
@@ -5362,6 +6003,7 @@ ns.NAMES.n_loc = [[
 264936	Videnterra Farsen
 265375	Veterano de la Tercera Guerra
 265472	Sable del alba de montar rayado
+265675	Mago de la Suma Orden
 265756	Genn Buentiempo
 265810	Kuga Cascosalvaje
 265811	Lyreena Hoja Umbría
@@ -5420,6 +6062,7 @@ ns.NAMES.n_loc = [[
 268623	Saqueador indignado
 268679	Blandón de la llama eterna
 268762	Blandón de ofrenda
+268765	Tótem emanador de lava
 268925	Mensajera elfa de la noche
 268992	Zimmix Chisporroteo
 269068	Eylah Cuernosol
@@ -5428,6 +6071,7 @@ ns.NAMES.n_loc = [[
 269153	Montaraz Ylva
 269175	Hierba carnívora
 269185	Partecabezas
+269730	Destrero resucitado
 270054	Tove Rocarroja
 270112	Saera Zumbavuelo
 270191	Cielonato caída
@@ -5450,24 +6094,41 @@ ns.NAMES.n_loc = [[
 271546	Montaraz Gretchen
 271613	Abominación incompleta
 271961	Renegado enredado
+271968	Aventurero renegado
 272054	Avatar de Saeyleenan
 272096	Tejemadera contaminada
 272203	Perith Pezuña Tempestuosa
 272633	Nuara Sismozuña
 273017	Piedra de viento Fendaal
+273127	Finaida Perforatierra
+273967	Mensajero de la Suma Orden
+274734	Yiyo Noctámbula
+274834	Sempiterno
+274844	Culli Ventovera
+274845	Pallwick Osamento
+274868	Gabbel Vendastilla
+274873	Beliforja Vaelgrim
+274912	Relreo Ascualumbra
+274916	Guardia de la Muerte vigilante
+274930	Lyvia Tormensón
 275044	Depositario Faucedraco
 275045	Saboteador Faucedraco
+275103	Guardia de la Muerte veterano
 275437	Déspota oscuro
 275657	Heglan Sombramira
 275683	Centinela Eralya Sombra de Hoja
 275744	Centinela Lynessa Flor del Ocaso
+275767	Herak el Saqueador
 275789	Malah Ventolongo
 275954	Bareth Piedra del Alba
 276003	Elemental de hielo menor
 276110	Caballero del luto
 276170	Belanaa Velovento
 276171	Oura Tejetempestades
+276215	Agente del Kirin Tor
 276401	Protector del pilar neonato
+276415	Guardia Formavientos
+276416	Elementalista Formavientos
 276730	Sable de la tempestad presto
 276731	Sable de la niebla presto
 276732	Sable de hielo presto
@@ -5482,6 +6143,8 @@ ns.NAMES.n_loc = [[
 276879	Gran kodo blanco
 277154	Kyle el Demenciado
 277182	Ahab Pezuña de Trigo
+277723	Jaekal Tirovento
+278116	Adem Espirasón
 ]]
 ns.NAMES.o_loc = [[
 31	Estatua de león antigua

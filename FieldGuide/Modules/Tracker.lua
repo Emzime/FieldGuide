@@ -43,13 +43,20 @@ function Tracker:NextTarget(prof)
     if not rank then return nil end
     -- Orange or yellow first; when none is left (fishing past its last threshold), the highest green one:
     -- it still gives points, and fishing skill-ups depend on the skill rather than on the fish
-    local best, green
+    local best, green, any
     for _, r in ipairs(ns.Data.Resources) do
         if r.type == prof and not r.group then
             local b = ns.Band(r.req, rank, ns.Data:Thresholds(r))
             if (b == "orange" or b == "yellow") and (not best or r.req > best.req) then best = r end
             if b == "green" and (not green or r.req > green.req) then green = r end
+            if b ~= "red" and (not any or r.req > any.req) then any = r end
         end
+    end
+    -- Fishing gives points until the cap whatever the fish: once every fish is grey (a lure or a hat adds to the
+    -- skill), the highest one the player can catch still shows where to fish
+    if prof == "fish" and not best and not green then
+        local raw, max = FG:Skill(prof)
+        if raw and max and raw < max then return any end
     end
     return best or green
 end

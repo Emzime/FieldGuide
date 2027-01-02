@@ -99,6 +99,21 @@ function Harvest.Way(m, x1, y1, x2, y2, hostile, tick)
     return best
 end
 
+-- Nodes in the area of a step where the player stays a while (the option allowing): within its radius and a bit more
+local AREA = 70
+function Harvest.Around(place)
+    if not place or not ns.Opt().harvest then return end
+    local r = max(AREA, (place.r or 0) + 40)
+    local now, have = GetTime(), {}
+    for _, n in ipairs(Harvest.near) do have[n.key] = true end
+    for _, n in ipairs(Harvest.Nodes()) do
+        if n.m == place.m and not have[n.key] and not (passed[n.key] and now - passed[n.key] < AWAY)
+            and (n.x - place.x) ^ 2 + (n.y - place.y) ^ 2 < r * r then
+            Harvest.near[#Harvest.near + 1] = n
+        end
+    end
+end
+
 -- Nodes the player has just walked by are taken off for a while
 function Harvest.Pass()
     if #Harvest.near == 0 or not State.x then return end

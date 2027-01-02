@@ -82,14 +82,16 @@ end
 ------------------------------------------------------------------------
 -- Steps as text, the same place for everybody
 ------------------------------------------------------------------------
-local LETTER = { accept = "a", objective = "o", turnin = "t", grind = "g" }
-local KIND = { a = "accept", o = "objective", t = "turnin", g = "grind" }
+local LETTER = { accept = "a", objective = "o", turnin = "t", grind = "g", dungeon = "d" }
+local KIND = { a = "accept", o = "objective", t = "turnin", g = "grind", d = "dungeon" }
 local function Places(kind, q, obj)
     if kind == "accept" then return q.starts elseif kind == "turnin" then return q.ends end
     return q.objs[obj] and q.objs[obj].places or {}
 end
 function Sync.PackStep(s)
     if s.kind == "grind" then return ("g%d.%d"):format(s.camp, s.toLevel) end
+    if s.kind == "dungeon" then return ("d%d.%d"):format(s.run, s.toLevel or 0) end
+    if not s.q then return nil end
     local at = 1
     for i, p in ipairs(Places(s.kind, s.q, s.obj)) do if p == s.place then at = i end end
     return ("%s%d.%d.%d"):format(LETTER[s.kind], s.q.id, s.obj or 0, at)
@@ -103,6 +105,12 @@ function Sync.UnpackStep(text)
         if not camp then return nil end
         return { kind = kind, camp = a, place = { m = camp[3], x = camp[4], y = camp[5], h = camp[6] }, npc = camp[8], level = camp[1],
             toLevel = b, xp = 0, work = 0, travel = 0 }
+    end
+    if kind == "dungeon" then
+        local r = ns.Route.Run(a)
+        if not r then return nil end
+        return { kind = kind, run = a, m = r[2], toLevel = b, quests = r.quests, place = ns.World.Place(r[6], r[7], r[8], r[9]),
+            xp = 0, work = 2400, travel = 0 }
     end
     local q = kind and Quests.Get(a)
     if not q then return nil end
@@ -160,7 +168,7 @@ function Sync.AskPlan() Send("Q|", "Q") end
 function Sync.SendPlan(plan)
     local t = {}
     for i = plan.at, min(#plan.steps, plan.at + 9) do
-        if plan.steps[i].kind ~= "flight" then t[#t + 1] = Sync.PackStep(plan.steps[i]) end
+        if plan.steps[i].kind ~= "flight" and plan.steps[i].kind ~= "bind" then t[#t + 1] = Sync.PackStep(plan.steps[i]) end
     end
     Send(("P|%d|%s"):format(plan.number, table.concat(t, ";")), "P")
 end

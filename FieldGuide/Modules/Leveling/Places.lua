@@ -27,6 +27,8 @@ function Places.Fill(q)
     local all = #q.objs > 0
     for i, o in ipairs(q.objs) do
         local p = t[i]
+        -- An escort goes where the game shows it, wherever the data put it
+        if p and q.escort and o.kind == "event" then o.places = {} end
         if not Placed(o) and p then
             local at = World.Place(p[1], p[2], p[3])
             if at.h then at.r, at.count = 40, 5 o.places[1] = at end
@@ -97,6 +99,19 @@ function Places.Learn()
             if i then
                 local m, x, y = Shown(id, q)
                 if m then new = Keep(q, i, m, x, y) or new end
+            end
+            -- An escort under way: where the one escorted is going is the point the game shows on its map
+            if q.escort and not l.complete then
+                for k, o in ipairs(q.objs) do
+                    if o.kind == "event" then
+                        local m, x, y = Shown(id, q)
+                        local p = o.places[1]
+                        if m and not (p and p.m == m and (p.x - x) ^ 2 + (p.y - y) ^ 2 < 40 * 40) then
+                            new = Keep(q, k, m, x, y) or new
+                        end
+                        break
+                    end
+                end
             end
             before[id] = {}
             for k in ipairs(q.objs) do before[id][k] = l.obj[k] or 0 end

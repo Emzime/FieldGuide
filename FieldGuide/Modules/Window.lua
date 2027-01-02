@@ -40,7 +40,7 @@ end
 local function Text(parent, size, color, justify, plain)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     if not plain then ns.InkText(fs) end
-    fs:SetFont(FONT, size, "")
+    fs:SetFont(size >= 17 and ns.TitleFont() or FONT, size, "")
     local c = color or P.text
     fs:SetTextColor(c[1], c[2], c[3])
     fs:SetJustifyH(justify or "LEFT")
@@ -505,8 +505,47 @@ local function HeaderButtons(parent, f)
             w = math.max(w, text:GetStringWidth())
             r:SetScript("OnClick", function() menu:Hide() ns.SetLayout(key) end)
         end
+        -- Styles, for the modern layouts
+        local y = -4 - #rows * 26 - 6
+        local styled = ns.Layout() ~= "blizzard" and ns.Layout() ~= "book"
+        if styled then
+            local sep = menu:CreateTexture(nil, "ARTWORK")
+            sep:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+            sep:SetHeight(1)
+            sep:SetPoint("TOPLEFT", 8, y)
+            sep:SetPoint("TOPRIGHT", -8, y)
+            local head = Text(menu, 11, P.dim)
+            head:SetPoint("TOPLEFT", 10, y - 8)
+            head:SetText(L["Style"])
+            y = y - 24
+            local cur = ns.db.profile.window.style or "auto"
+            for _, key in ipairs(ns.STYLES) do
+                local r = CreateFrame("Button", nil, menu)
+                rows[#rows + 1] = r
+                r:SetHeight(26)
+                r:SetPoint("TOPLEFT", 4, y)
+                y = y - 26
+                local hover = r:CreateTexture(nil, "BACKGROUND")
+                hover:SetAllPoints()
+                hover:SetColorTexture(P.hover[1], P.hover[2], P.hover[3], 1)
+                hover:Hide()
+                r:SetScript("OnEnter", function() hover:Show() end)
+                r:SetScript("OnLeave", function() hover:Hide() end)
+                local on = key == cur
+                if on then
+                    local check = Icon(r, "Check", 12)
+                    check:SetPoint("LEFT", 6, 0)
+                    check:SetVertexColor(A[1], A[2], A[3], 1)
+                end
+                local text = Text(r, 13, on and P.text or MUTED)
+                text:SetPoint("LEFT", 26, 0)
+                text:SetText(ns.StyleName(key))
+                w = math.max(w, text:GetStringWidth())
+                r:SetScript("OnClick", function() menu:Hide() ns.SetStyle(key) end)
+            end
+        end
         for _, r in ipairs(rows) do r:SetWidth(math.ceil(w) + 38) end
-        menu:SetSize(math.ceil(w) + 46, 8 + #rows * 26)
+        menu:SetSize(math.ceil(w) + 46, -y + 4)
     end)
     return close, look
 end
@@ -617,6 +656,7 @@ local GATHER_TABS = { { "all", "All" }, { "herb", "Herbs" }, { "ore", "Ores" }, 
     { "lock", "PROF_lock" } }
 local function TabLabel(key)
     if key == "leveling" then return L["Levelling 1-60"] end
+    if key == "home" then return L["Home"] end
     for _, t in ipairs(GATHER_TABS) do if t[1] == key then return L[t[2]] end end
     return L["PROF_" .. key]
 end
@@ -628,6 +668,7 @@ local BOOK_NAV, BOOK_PAD, BOOK_FOLD, BOOK_TOP = 200, 16, 20, 16
 function Window:CreateNav(f)
     local nav = Box(f, "header")
     local book = ns.Book()
+    local fiche = ns.Layout() == "fiche"
     nav:SetPoint("TOPLEFT")
     nav:SetPoint("BOTTOMLEFT")
     nav:SetWidth(NAV_W)
@@ -720,7 +761,9 @@ function Window:CreateNav(f)
         local b = CreateFrame("Button", nil, nav, TEMPLATE)
         b:SetBackdrop({ bgFile = WHITE })
         b:SetBackdropColor(0, 0, 0, 0)
-        b:SetHeight(NAV_ROW)
+        -- "Sidebar and sheet": a skill bar under each profession, the current step under the levelling guide
+        local rowH = fiche and (key == "leveling" and 40 or (key ~= "all" and NAV_ROW + 6) or NAV_ROW) or NAV_ROW
+        b:SetHeight(rowH)
         b:SetPoint("TOPLEFT", 6, -y)
         b:SetPoint("RIGHT", -6, 0)
         if #tabs.buttons % 2 == 0 then
@@ -749,12 +792,37 @@ function Window:CreateNav(f)
         b.text:SetText(TabLabel(key))
         b.rank = Text(b, book and 13 or 11, book and P.text or P.dim, "RIGHT")
         b.rank:SetPoint("RIGHT", -8, 0)
+        if fiche and key ~= "all" then
+            b.dot:ClearAllPoints()
+            b.dot:SetPoint("TOPLEFT", 12, key == "leveling" and -8 or -6)
+            b.text:ClearAllPoints()
+            b.text:SetPoint("TOPLEFT", 26, key == "leveling" and -5 or -3)
+            b.text:SetPoint("RIGHT", -40, 0)
+            b.rank:ClearAllPoints()
+            b.rank:SetPoint("TOPRIGHT", -8, key == "leveling" and -6 or -4)
+            if key == "leveling" then
+                b.sub = Text(b, 11, MUTED)
+                b.sub:SetPoint("TOPLEFT", 26, -22)
+                b.sub:SetPoint("RIGHT", -8, 0)
+            else
+                b.barBg = b:CreateTexture(nil, "ARTWORK")
+                b.barBg:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+                b.barBg:SetPoint("BOTTOMLEFT", 26, 5)
+                b.barBg:SetPoint("BOTTOMRIGHT", -8, 5)
+                b.barBg:SetHeight(2)
+                b.bar = b:CreateTexture(nil, "OVERLAY")
+                b.bar:SetPoint("BOTTOMLEFT", b.barBg)
+                b.bar:SetHeight(2)
+                local d = DOT[key] or A
+                b.bar:SetColorTexture(d[1], d[2], d[3], 1)
+            end
+        end
         b.key = key
         b:SetScript("OnClick", function() Window:OpenTab(key) end)
         b:SetScript("OnEnter", function(self) if not self.on then self:SetBackdropColor(P.hover[1], P.hover[2], P.hover[3], 1) end end)
         b:SetScript("OnLeave", function(self) if not self.on then self:SetBackdropColor(0, 0, 0, 0) end end)
         tabs.buttons[#tabs.buttons + 1] = b
-        y = y + NAV_ROW + 1
+        y = y + rowH + 1
     end
     -- Levelling guide of the character: its own page
     Section(L["Character"], "character")
@@ -778,13 +846,22 @@ function Window:CreateNav(f)
                 b:SetBackdropColor(0, 0, 0, 0)
                 ns.PlainText(b.text, book and P.text or MUTED)
             end
-            if book then if on then ns.LitText(b.rank) else ns.PlainText(b.rank, P.text) end end
+            if book then if on then ns.LitText(b.rank) else ns.PlainText(b.rank, P.text) end
+            elseif ns.LightStyle() then if on then ns.LitText(b.rank, 1, 1, 1) else ns.PlainText(b.rank, P.dim) end end
             local rank = b.key == "leveling" and UnitLevel("player") or b.key ~= "all" and FG:Skill(b.key)
             b.rank:SetText(rank and not ns.IsSecret(rank) and tostring(rank) or book and b.key ~= "all" and "-" or "")
+            if b.bar then
+                local r, max = FG:Skill(b.key)
+                local w = b.barBg:GetWidth() or 0
+                b.bar:SetShown(r ~= nil and w > 0)
+                if r and w > 0 then b.bar:SetWidth(math.max(1, w * math.min(1, r / math.max(1, max or 300)))) end
+            end
+            if b.sub then b.sub:SetText(Window:StepLine() or L["Start the guide"]) end
         end
     end
     self.tabGroups = { tabs }
     self.navBottom = y
+    if fiche then return nav end    -- the session goes to the footer
 
     -- Session statistics at the bottom of the column
     local session = Box(nav, "input")
@@ -859,6 +936,263 @@ function Window:CreateSide(f)
 end
 
 ---------------------------------------------------------------------------
+-- "Home page" layout: a home page that leads to one page per subject
+---------------------------------------------------------------------------
+-- Current step of the levelling guide, in a few words (nil when the guide is not running)
+function Window:StepLine()
+    local lv = ns.Leveling and ns.Leveling.module
+    local G = lv and lv.Guide
+    if not (G and G.plan and G.Step and G.Title) then return nil end
+    local ok, st = pcall(G.Step)
+    if not ok or not st then return nil end
+    local ok2, t = pcall(G.Title, st)
+    return ok2 and t or nil
+end
+
+-- Toolbar of the pages: back to the home page, title, search, and the filters in a panel of their own
+function Window:CreateHomeBar(f, bar, head)
+    local back = Box(bar, "input", "Button")
+    back:SetHeight(28)
+    back.text = Text(back, 13)
+    back.text:SetPoint("CENTER")
+    back.text:SetText("‹  " .. L["Home"])
+    back:SetWidth(math.ceil(back.text:GetStringWidth()) + 24)
+    back:SetScript("OnClick", function() Window:ShowPage("home") end)
+    HoverBorder(back)
+    local search = SearchBox(bar, 220, 28)
+    self.searchBox = search
+    local fb = Box(bar, "input", "Button")
+    fb:SetHeight(28)
+    fb.text = Text(fb, 13)
+    fb.text:SetPoint("CENTER")
+    fb.text:SetText(L["Filters"])
+    fb:SetWidth(math.ceil(fb.text:GetStringWidth()) + 28)
+    HoverBorder(fb)
+    local panel = Box(f, "win")
+    panel:SetFrameStrata("DIALOG")
+    panel:EnableMouse(true)
+    panel:SetPoint("TOPLEFT", fb, "BOTTOMLEFT", 0, -4)
+    panel:Hide()
+    local y, w = 10, 0
+    for _, it in ipairs({ { L["Continent"], self.conts }, { L["Show"], self.chips }, { L["Vendor faction"], self.facs } }) do
+        local label = Text(panel, 11, P.dim)
+        label:SetPoint("TOPLEFT", 12, -y)
+        label:SetText(it[1]:upper())
+        it[2]:SetParent(panel)
+        it[2]:ClearAllPoints()
+        it[2]:SetPoint("TOPLEFT", 10, -(y + 16))
+        w = math.max(w, it[2]:GetWidth())
+        y = y + 16 + it[2]:GetHeight() + 12
+    end
+    panel:SetSize(math.ceil(w) + 20, y)
+    fb:SetScript("OnClick", function() panel:SetShown(not panel:IsShown()) end)
+    self.homeBack, self.filterBtn, self.filterPanel = back, fb, panel
+    self.barItems = { back, head, search, fb }
+end
+
+-- The cards: on the home page, below the levelling card, all of them; on a page, the one of the open profession
+function Window:PlaceProg()
+    local prog = self.prog
+    prog:ClearAllPoints()
+    if self.layout == "home" and self.pageShown == "home" and self.homeView then
+        prog:SetParent(self.homeView)
+        prog:SetPoint("TOPLEFT", self.homeLevel, "BOTTOMLEFT", -GAP, -6)
+        prog:SetPoint("TOPRIGHT", self.homeLevel, "BOTTOMRIGHT", GAP, -6)
+    else
+        prog:SetParent(self.main)
+        prog:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, 0)
+        prog:SetPoint("TOPRIGHT", self.bar, "BOTTOMRIGHT", 0, 0)
+    end
+    self:LayoutCards()
+end
+
+function Window:ShowHome()
+    local view = self.homeView
+    if not view then
+        view = CreateFrame("Frame", nil, self.main)
+        view:SetPoint("TOPLEFT", self.bar, "BOTTOMLEFT", 0, 0)
+        view:SetPoint("BOTTOMRIGHT", self.footer, "TOPRIGHT", 0, 0)
+        self.homeView = view
+        -- Levelling: level, progress, current step, a button to its page
+        local card = Box(view, "card")
+        card:SetPoint("TOPLEFT", GAP, -GAP)
+        card:SetPoint("TOPRIGHT", -GAP, -GAP)
+        card:SetHeight(96)
+        self.homeLevel = card
+        card.head = Text(card, 11, A)
+        card.head:SetPoint("TOPLEFT", 16, -12)
+        card.head:SetText(L["Levelling 1-60"]:upper())
+        card.level = Text(card, 30)
+        card.level:SetPoint("TOPLEFT", 16, -28)
+        card.barBg = Box(card, "input")
+        card.barBg:SetPoint("BOTTOMLEFT", 16, 16)
+        card.barBg:SetSize(200, 6)
+        card.bar = card.barBg:CreateTexture(nil, "ARTWORK")
+        card.bar:SetPoint("TOPLEFT", 1, -1)
+        card.bar:SetHeight(4)
+        card.bar:SetColorTexture(A[1], A[2], A[3], 1)
+        card.stepHead = Text(card, 11, P.light)
+        card.stepHead:SetPoint("TOPLEFT", 250, -14)
+        card.stepHead:SetText(L["Current step"]:upper())
+        card.step = Text(card, 17)
+        card.step:SetPoint("TOPLEFT", 250, -32)
+        card.step:SetPoint("RIGHT", -200, 0)
+        card.sub = Text(card, 12, MUTED)
+        card.sub:SetPoint("TOPLEFT", 250, -56)
+        card.sub:SetPoint("RIGHT", -200, 0)
+        local open = CreateFrame("Button", nil, card, TEMPLATE)
+        open:SetBackdrop(BD)
+        open:SetBackdropColor(AD[1], AD[2], AD[3], 1)
+        open:SetBackdropBorderColor(AD[1], AD[2], AD[3], 1)
+        open:SetSize(170, 34)
+        open:SetPoint("RIGHT", -16, 0)
+        open.text = Text(open, 13, P.text, "CENTER")
+        open.text:SetPoint("CENTER")
+        ns.LitText(open.text, P.text[1], P.text[2], P.text[3])
+        open.text:SetText(L["Open the route"])
+        open:SetScript("OnClick", function() Window:ShowPage("leveling") end)
+        card:EnableMouse(true)
+        card:SetScript("OnMouseUp", function(_, b) if b == "LeftButton" then Window:ShowPage("leveling") end end)
+        -- Professions the character does not know, apart from the known ones: a heading and a card each
+        self.homeLearn = CreateFrame("Frame", nil, view)
+        self.homeLearn:SetHeight(1)
+        self.homeLearn.head = Text(self.homeLearn, 11, A)
+        self.homeLearn.head:SetPoint("TOPLEFT", 2, -4)
+        self.homeLearn.head:SetText(L["Other professions"]:upper())
+        self.homeLearn.cards = {}
+        -- The next steps of the route, when the guide runs
+        local nxt = Box(view, "card")
+        nxt.head = Text(nxt, 11, A)
+        nxt.head:SetPoint("TOPLEFT", 14, -10)
+        nxt.head:SetText(L["Route ahead"]:upper())
+        nxt.lines = Text(nxt, 13)
+        nxt.lines:SetPoint("TOPLEFT", 14, -28)
+        nxt.lines:SetPoint("RIGHT", -14, 0)
+        nxt.lines:SetWordWrap(true)
+        nxt.lines:SetSpacing(4)
+        nxt:Hide()
+        self.homeNext = nxt
+    end
+    view:Show()
+    self:PlaceProg()
+    self.prog:Show()
+    self.homeLearn:ClearAllPoints()
+    self.homeLearn:SetPoint("TOPLEFT", self.prog, "BOTTOMLEFT", GAP, -8)
+    self.homeLearn:SetPoint("RIGHT", view, "RIGHT", -GAP, 0)
+    self:UpdateHome()
+end
+
+-- Nearest trainer who teaches a profession from the start, for the character's faction: { name, mapID, x, y }
+local function FirstTrainer(prof)
+    local _, loc = ns.Tracker:RankStep(prof, 0)
+    if loc and loc[2] then return loc end
+    local mine = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    local ok, list = pcall(ns.Crafts.Trainers, ns.Crafts, { type = prof, req = 1 })
+    for _, t in ipairs(ok and list or {}) do
+        if t.map and (t.faction == "" or t.faction == mine) then return { t.name, t.map, t.x, t.y } end
+    end
+    return nil
+end
+
+local OTHER_W, OTHER_H = 300, 54
+function Window:UpdateOtherProfs()
+    local box = self.homeLearn
+    local missing = {}
+    for _, p in ipairs(ns.ALLPROFS) do
+        if ns.ShownProf(p) and not FG:Skill(p) then missing[#missing + 1] = p end
+    end
+    for _, c in pairs(box.cards) do c:Hide() end
+    box.head:SetShown(#missing > 0)
+    if #missing == 0 then box:SetHeight(1) return end
+    local width = math.max(OTHER_W, self:MainWidth() - 2 * GAP)
+    local cols = math.max(1, math.floor((width + GAP) / (OTHER_W + GAP)))
+    local cw = math.floor((width - (cols - 1) * GAP) / cols)
+    for i, p in ipairs(missing) do
+        local c = box.cards[p]
+        if not c then
+            c = Box(box, "card", "Button")
+            c.name = Text(c, 14)
+            c.name:SetPoint("TOPLEFT", 12, -10)
+            c.state = Text(c, 12, MUTED)
+            c.state:SetPoint("TOPRIGHT", -12, -12)
+            c.state:SetText(L["Not learned"])
+            c.where = CreateFrame("Button", nil, c)
+            c.where:SetPoint("TOPLEFT", 12, -30)
+            c.where:SetPoint("RIGHT", -12, 0)
+            c.where:SetHeight(18)
+            c.where.text = Text(c.where, 12, MUTED)
+            c.where.text:SetPoint("LEFT")
+            c.where.text:SetPoint("RIGHT")
+            c.where:SetScript("OnClick", function(w)
+                local pin = w.pin
+                if pin then Window:PinStatus(pin[2], pin[3], pin[4], ns.PlacePin(pin[2], pin[3], pin[4], pin[1], w.purpose)) end
+            end)
+            c:SetScript("OnClick", function() Window:OpenTab(p) end)
+            HoverBorder(c)
+            box.cards[p] = c
+        end
+        c.name:SetText(L["PROF_" .. p])
+        c.name:SetTextColor(MUTED[1], MUTED[2], MUTED[3])
+        local loc = FirstTrainer(p)
+        c.where.pin, c.where.purpose = loc, L["PROF_" .. p]
+        c.where.text:SetText(loc and (L["Trainer"] .. ns.COLON .. loc[1] .. " · " .. ns.ZoneName(loc[2])) or "")
+        c.where:SetShown(loc ~= nil)
+        c:ClearAllPoints()
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        c:SetPoint("TOPLEFT", box, "TOPLEFT", col * (cw + GAP), -(20 + row * (OTHER_H + GAP)))
+        c:SetSize(cw, OTHER_H)
+        c:Show()
+    end
+    box:SetHeight(20 + math.ceil(#missing / cols) * (OTHER_H + GAP))
+end
+
+function Window:UpdateHome()
+    local card = self.homeLevel
+    if not card then return end
+    local level = UnitLevel("player") or 1
+    local okX, xp = pcall(UnitXP, "player")
+    local okM, max = pcall(UnitXPMax, "player")
+    xp, max = okX and tonumber(xp) or 0, okM and tonumber(max) or 1
+    card.level:SetText(L["Level %d"]:format(level))
+    local frac = level >= 60 and 1 or (max > 0 and xp / max or 0)
+    card.bar:SetWidth(math.max(1, 198 * frac))
+    local step = self:StepLine()
+    card.step:SetText(step or L["The guide is not running"])
+    card.sub:SetText(step and L["Click to open the route and its next steps"] or L["Open the route to start it"])
+    self:UpdateOtherProfs()
+    -- Next steps of the route
+    local lv = ns.Leveling and ns.Leveling.module
+    local G, Pn = lv and lv.Guide, lv and lv.Panel
+    local t = {}
+    if G and G.plan and G.plan.steps and Pn and Pn.KindLabel then
+        for i = (G.plan.at or 1) + 1, math.min(#G.plan.steps, (G.plan.at or 1) + 6) do
+            local st = G.plan.steps[i]
+            local ok, title = pcall(G.Title, st)
+            if ok and title then t[#t + 1] = HEX.muted .. Pn.KindLabel(st) .. ns.COLON .. "|r" .. title end
+        end
+    end
+    local nxt = self.homeNext
+    nxt:SetShown(#t > 0)
+    if #t > 0 then
+        nxt:ClearAllPoints()
+        nxt:SetPoint("TOPLEFT", self.homeLearn, "BOTTOMLEFT", 0, -12)
+        nxt:SetPoint("RIGHT", self.homeView, "RIGHT", -GAP, 0)
+        nxt.lines:SetWidth(math.max(1, self:MainWidth() - 2 * GAP - 28))
+        -- As many steps as the page has room for under the cards
+        local top = self.homeLearn:GetBottom()
+        local bottom = self.homeView:GetBottom()
+        local room = top and bottom and (top - 12 - bottom - GAP) or 1e4
+        while #t > 0 do
+            nxt.lines:SetText(table.concat(t, "\n"))
+            if 38 + (nxt.lines:GetStringHeight() or 0) <= room then break end
+            t[#t] = nil
+        end
+        nxt:SetShown(#t > 0)
+        nxt:SetHeight(38 + math.ceil(nxt.lines:GetStringHeight() or 0))
+    end
+end
+
+---------------------------------------------------------------------------
 -- Construction
 ---------------------------------------------------------------------------
 function Window:Create()
@@ -922,7 +1256,8 @@ function Window:Create()
     }, function(k) state.faction = k Window:Refresh(true) end)
 
     -- Columns: navigation on the left (sidebar themes), filters on the right (two sidebars)
-    local nav = layout ~= "classic" and self:CreateNav(f) or nil
+    local home = layout == "home"
+    local nav = layout ~= "classic" and not home and self:CreateNav(f) or nil
     local side = twoBars and self:CreateSide(f) or nil
     self.navW, self.sideW = nav and NAV_W or 0, side and SIDE_W or 0
     local main = CreateFrame("Frame", nil, f)
@@ -1019,7 +1354,10 @@ function Window:Create()
         local close = HeaderButtons(bar, f)
         close:SetPoint("TOPRIGHT", -GAP, -(BAR_PAD + 3))
         self.barItems = { head }
-        if self.leaf then
+        if home then self:CreateHomeBar(f, bar, head) end
+        if home then
+            -- nothing: the filters are in their own panel
+        elseif self.leaf then
             for _, g in ipairs({ self.conts, self.chips, self.facs }) do g:SetParent(self.leaf) end
         elseif not twoBars then
             for _, g in ipairs({ self.conts, self.chips, self.facs }) do
@@ -1031,6 +1369,9 @@ function Window:Create()
         self:SetBarTitle()
     end
 
+    if home then    -- no tab buttons: the home page leads to each page
+        self.tabGroups = { { buttons = {}, Update = function() end } }
+    end
     self.tabs = self.tabGroups[1]
 
     -- Default width: whole toolbar on one line (long labels in some languages)
@@ -1196,6 +1537,10 @@ function Window:Create()
             GameTooltip:Show()
         end)
         c:SetScript("OnLeave", GameTooltip_Hide)
+        -- Home page: a card opens its profession
+        c:SetScript("OnMouseUp", function(_, button)
+            if button == "LeftButton" and Window.layout == "home" and Window.pageShown == "home" then Window:OpenTab(prof) end
+        end)
         c:Hide()
         self.cards[prof] = c
     end
@@ -1223,6 +1568,17 @@ function Window:Create()
     sb:Hide()
     self.statusText = Text(footer, 12, A, "RIGHT")
     self.statusText:SetPoint("RIGHT", side and -6 or -24, 0) -- clear of the resize grip
+    if layout == "fiche" or home then
+        -- Session on one line at the right of the footer, the status before it
+        local session = CreateFrame("Frame", nil, footer)
+        session:SetHeight(20)
+        session:SetPoint("RIGHT", -24, 0)
+        session.text = Text(session, 12, MUTED)
+        session.text:SetPoint("RIGHT")
+        self.session = session
+        self.statusText:ClearAllPoints()
+        self.statusText:SetPoint("RIGHT", session, "LEFT", -14, 0)
+    end
 
     -- List
     local listBg = CreateFrame("Frame", nil, main)
@@ -1394,6 +1750,7 @@ function Window:Create()
     end
     f:SetScript("OnShow", function() Window:PinTopLeft() Window:Refresh(true) end)
     f:Hide()
+    if home then self:ShowPage("home", true) end
     FG:RegisterEvent("ZONE_CHANGED_NEW_AREA", function() if f:IsShown() then Window:Refresh() end end)
 end
 
@@ -1418,6 +1775,8 @@ function Window:Rebuild()
     self.frame, self.title, self.version, self.barTitle, self.session = nil, nil, nil, nil, nil
     self.questHeader, self.groupHeaders, self.lastSel, self.resizePending = nil, nil, nil, nil
     self.leaf, self.nav, self.pinRow, self.pinHeader = nil, nil, nil, nil
+    if self.filterPanel then self.filterPanel:Hide() end
+    self.homeView, self.homeLevel, self.homeLearn, self.homeBack, self.filterBtn, self.filterPanel = nil, nil, nil, nil, nil, nil
     self:Create()
     if shown then self.frame:Show() end
     if options then self:ShowOptions(true) elseif page then self:ShowPage(page) end
@@ -1475,12 +1834,25 @@ function Window:ShowOptions(on)
 end
 
 -- Page of the levelling guide, in the same place as the options
-function Window:ShowPage(key)
+function Window:ShowPage(key, quiet)
     if not self.frame then self:Create() end
     if key and self.optionsShown then self:ShowOptions(false) end
     self.pageShown = key
-    if key and not self.frame:IsShown() then self.frame:Show() end
+    if key and not quiet and not self.frame:IsShown() then self.frame:Show() end
     for _, w in ipairs({ self.prog, self.listBg, self.split, self.detail }) do w:SetShown(not key) end
+    if self.homeBack then self.homeBack:SetShown(key ~= "home") end
+    if self.filterBtn then self.filterBtn:SetShown(not key) if key and self.filterPanel then self.filterPanel:Hide() end end
+    if key == "home" then
+        if self.pageView then self.pageView:Hide() end
+        self:ShowHome()
+        self:SetBarTitle()
+        self:LayoutBar()
+        self:Refresh()
+        return
+    elseif self.homeView then
+        self.homeView:Hide()
+        self:PlaceProg()
+    end
     -- The filters are about professions: put away here (the right column of "two sidebars" keeps them)
     if self.layout ~= "sidebar2" then
         for _, w in ipairs({ self.conts, self.chips, self.facs }) do w:SetShown(not key) end
@@ -3187,7 +3559,8 @@ local function LearnedProfs()
     local out = {}
     for _, p in ipairs(ns.ALLPROFS) do
         -- Book: the card of the open profession (the contents already give every level)
-        local here = not Window.leaf or state.tab == p or state.tab == "all" and not ns.IS_CRAFT[p]
+        local sheet = Window.leaf or Window.layout == "fiche" or Window.layout == "home" and Window.pageShown ~= "home"
+        local here = not sheet or state.tab == p or state.tab == "all" and not ns.IS_CRAFT[p]
         if here and FG:Skill(p) then out[#out + 1] = p end
     end
     return out
@@ -3206,7 +3579,8 @@ function Window:LayoutCards()
     end
     self.prog:SetAlpha(1)
     local width = self:MainWidth() - 2 * GAP
-    local cols = Grid(width, n, CARD_MIN)
+    -- Home page: fewer, wider cards
+    local cols = Grid(width, n, (self.layout == "home" and self.pageShown == "home") and 300 or CARD_MIN)
     local rows = math.ceil(n / cols)
     cols = math.ceil(n / rows)
     local _, cw = Grid(width, cols, 1)
@@ -3621,6 +3995,7 @@ function Window:Refresh(forceDetail)
         return state.tab == k
     end) end
     if self:SetBarTitle() then self:LayoutBar() end
+    if self.homeView and self.homeView:IsShown() then self:UpdateHome() end
     self.conts:Update(function(k) return state.cont == k end)
     self.chips:Update(function(k) return state[k] end)
     self.facs:Update(function(k) return state.faction == k end)

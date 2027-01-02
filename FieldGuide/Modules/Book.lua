@@ -40,7 +40,7 @@ end
 
 -- Text written on the pages. fs.raw = true: on a dark ground (selected line, red button), colours left as they are
 function ns.InkText(fs)
-    if not ns.Book() then return fs end
+    if not (ns.Book() or ns.LightStyle and ns.LightStyle()) then return fs end
     local Color, Set = fs.SetTextColor, fs.SetText
     function fs:SetTextColor(r, g, b, a)
         if not self.raw then r, g, b = ns.Ink(r, g, b) end
@@ -60,6 +60,9 @@ function ns.LitText(fs, r, g, b)
     if ns.Book() then
         fs.raw = true
         r, g, b = GOLD[1], GOLD[2], GOLD[3]
+    elseif ns.LightStyle and ns.LightStyle() then     -- light window: cream text on the lit green
+        fs.raw = true
+        r, g, b = 0.969, 0.937, 0.863
     end
     fs:SetTextColor(r, g, b)
 end

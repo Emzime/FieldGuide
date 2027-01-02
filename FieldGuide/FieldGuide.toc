@@ -4,7 +4,7 @@
 ## Notes-frFR: Guide de terrain des métiers : points de récolte, recettes et où les obtenir, gains de points, progression et alertes, et guide de leveling dynamique 1-60.
 ## Author: Emzime
 ## X-License: GPL-3.0
-## Version: 1.2.0
+## Version: 1.2.2
 ## SavedVariables: FieldGuideDB
 ## OptionalDeps: ElvUI, Auctionator
 ## IconTexture: Interface\AddOns\FieldGuide\Media\Logo
@@ -76,44 +76,36 @@ Modules\Leveling\Data\Names_koKR.lua
 Modules\Leveling\Data\Names_zhCN.lua
 Modules\Leveling\Data\Names_zhTW.lua
 Modules\Leveling\Data\Quests.lua
+Modules\Leveling\Data\DungeonQuests.lua
 Modules\Leveling\Data\World.lua
 Modules\Leveling\Data\Journey.lua
+Modules\Leveling\Data\Routes.lua
 Modules\Leveling\Data\Dungeons.lua
 Modules\Leveling\Data\NavEK.lua
 Modules\Leveling\Data\NavKalimdor.lua
 Modules\Leveling\Data\NavZephras.lua
-Modules\Leveling\Data\MeshEK_1.lua
-Modules\Leveling\Data\MeshEK_2.lua
-Modules\Leveling\Data\MeshEK_3.lua
-Modules\Leveling\Data\MeshEK_4.lua
-Modules\Leveling\Data\MeshEK_5.lua
-Modules\Leveling\Data\MeshEK_6.lua
-Modules\Leveling\Data\MeshEK_7.lua
-Modules\Leveling\Data\MeshEK_8.lua
-Modules\Leveling\Data\MeshKalimdor_1.lua
-Modules\Leveling\Data\MeshKalimdor_2.lua
-Modules\Leveling\Data\MeshKalimdor_3.lua
-Modules\Leveling\Data\MeshKalimdor_4.lua
-Modules\Leveling\Data\MeshKalimdor_5.lua
-Modules\Leveling\Data\MeshKalimdor_6.lua
-Modules\Leveling\Data\MeshKalimdor_7.lua
-Modules\Leveling\Data\MeshKalimdor_8.lua
-Modules\Leveling\Data\MeshKalimdor_9.lua
-Modules\Leveling\Data\MeshKalimdor_10.lua
-Modules\Leveling\Data\MeshKalimdor_11.lua
-Modules\Leveling\Data\MeshZephras_1.lua
+Modules\Leveling\Data\FineEK_1.lua
+Modules\Leveling\Data\FineEK_2.lua
+Modules\Leveling\Data\FineEK_3.lua
+Modules\Leveling\Data\FineKalimdor_1.lua
+Modules\Leveling\Data\FineKalimdor_2.lua
+Modules\Leveling\Data\FineKalimdor_3.lua
+Modules\Leveling\Data\FineZephras_1.lua
 Modules\Leveling\Data\Foes.lua
 Modules\Leveling\Data\Heights.lua
 Modules\Leveling\World.lua
 Modules\Leveling\Quests.lua
 Modules\Leveling\Planner.lua
 Modules\Leveling\Tour.lua
+Modules\Leveling\Route.lua
 Modules\Leveling\Path.lua
-Modules\Leveling\Mesh.lua
+Modules\Leveling\Fine.lua
 Modules\Leveling\State.lua
 Modules\Leveling\Places.lua
 Modules\Leveling\Sync.lua
 Modules\Leveling\Harvest.lua
+Modules\Leveling\Mark.lua
+Modules\Leveling\Loot.lua
 Modules\Leveling\Flights.lua
 Modules\Leveling\Guide.lua
 Modules\Leveling\Auto.lua

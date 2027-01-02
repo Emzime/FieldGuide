@@ -59,17 +59,37 @@ local GRIND = 0.7
 function Planner.GrindRate(level, pace)
     return GRIND * Quests.MobXP(level, max(1, level - 1)) / (KillSec(level, level - 1) * (pace or 1))
 end
+-- The same with another factor on the time of a kill (under world buffs)
+function Planner.GrindRateWith(level, pace, k)
+    return Planner.GrindRate(level, pace) * kill / k
+end
 
 -- Seconds of work of an objective and the XP of the creatures killed for it
+-- Drop chances of the data (Classic's) are higher than what players see on the quest in Forever: used at 80 %, unless
+-- the player's own loot has measured it (State.DropChance)
+local DROP, RUN_YD = 0.8, 7
+
+-- Seconds of walking from one creature to the next, from how thinly they are spread where there are most
+local function Spacing(o)
+    local best
+    for _, p in ipairs(o.places or {}) do
+        if (p.r or 0) > 0 and (p.count or 0) > 0 and (not best or p.count > best.count) then best = p end
+    end
+    if not best then return 0 end
+    return min(150, max(8, best.r * sqrt(math.pi / best.count))) / RUN_YD
+end
+Planner.Spacing = Spacing
+
 local function Work(o, level, left)
     left = left or 1
     local k = o.kind
     if k == "have" then return 0, 0 end
     local n = max(1, o.n * left)
     if k == "kill" or k == "loot" then
-        local kills = k == "loot" and min(n * 100 / max(8, o.chance), n + 40) or n
+        local chance = k == "loot" and (ns.State.DropChance and ns.State.DropChance(o.target) or o.chance * DROP)
+        local kills = k == "loot" and min(n * 100 / max(8, chance), n + 60) or n
         local lvl = o.level > 0 and o.level or level
-        return kills * KillSec(level, lvl) * (o.elite and 3 or 1), kills * Quests.MobXP(level, lvl, o.elite)
+        return kills * (KillSec(level, lvl) * (o.elite and 3 or 1) + Spacing(o)), kills * Quests.MobXP(level, lvl, o.elite)
     elseif k == "gather" or k == "object" then
         return n * (USE + 7), 0
     elseif k == "talk" then
@@ -143,6 +163,8 @@ function Planner.Together(q) return q.escort or q.timed end
 
 -- Too hard for now: creatures over the player, or a group quest without a group
 local function TooHard(q, V)
+    -- Dungeon quests: only on the "Quests + dungeons" route, which takes them for its runs
+    if q.dungeon then return not V.dungeon end
     if q.level > V.level + 3 then return true end
     if q.group and not V.group and V.level < q.level + 6 then return true end
     for _, o in ipairs(q.objs) do
@@ -336,17 +358,18 @@ local function Candidates(V, list, tick)
 end
 
 -- A place to kill creatures of the right level; those the player has skipped only when there is nothing else
-function Planner.Camp(V, from, zone)
+function Planner.Camp(V, from, zone, up, horizon)
     local best, bestS, other, otherS = nil, 0, nil, 0
     for i, c in ipairs(ns.CAMPS) do
         local lvl = c[1]
-        if lvl <= V.level and lvl >= V.level - 4 and (c[2] == 3 or c[2] == V.side)
+        if lvl <= V.level + (up or 0) and lvl >= V.level - 4 and (c[2] == 3 or c[2] == V.side)
             and (not zone or World.Zone({ m = c[3], h = c[6] }) == zone) then
             local place = { m = c[3], x = c[4], y = c[5], h = c[6] }
             local t = World.Time(from, place)
             if t < huge then
                 local rate = Quests.MobXP(V.level, lvl) / KillSec(V.level, lvl) * min(1, 0.7 + c[7] / 40)
-                local s = rate * 900 / (900 + t * T.travel)
+                -- A time to spend there (world buffs): what is left of it after the way; otherwise the way weighs lightly
+                local s = horizon and rate * max(0, horizon - t) / horizon or rate * 900 / (900 + t * T.travel)
                 local camp = { place = place, level = lvl, npc = c[8], time = t, index = i }
                 if V.noCamp and V.noCamp[c[8]] then
                     if s > otherS then other, otherS = camp, s end
@@ -396,7 +419,7 @@ local function Virtual(S)
     end
     local V = {
         level = S.level, xp = S.xp, side = S.side, race = S.race, class = S.class, pos = S.pos, speed = S.speed, pace = S.pace or 1,
-        log = log, logMax = S.logMax or 20, group = S.group, skipped = S.skipped or {}, noCamp = S.noCamp, hearth = S.hearth, time = 0,
+        log = log, logMax = S.logMax or 20, group = S.group, dungeon = S.dungeon, skipped = S.skipped or {}, noCamp = S.noCamp, hearth = S.hearth, time = 0,
         done = function(id) return doneV[id] or S.done(id) end, doneV = doneV,
         who = S.who or { S },
         zone = S.mode == "zone" and (S.zone or World.Zone(S.pos)) or nil,
@@ -442,6 +465,17 @@ function Planner.Apply(V, s)
         Gain(V, Quests.XP(q, V.level))
     elseif s.kind == "grind" then
         Gain(V, s.xp)
+    elseif s.kind == "dungeon" then
+        -- The run: the creatures' XP, and the objectives inside of the quests under way done
+        Gain(V, s.xp)
+        for _, id in ipairs(s.quests or {}) do
+            local l, q2 = V.log[id], Quests.Get(id)
+            if l and q2 then
+                for i, o in ipairs(q2.objs) do if #o.places == 0 then l.obj[i] = 1 end end
+                l.complete = true
+                for i in ipairs(q2.objs) do if (l.obj[i] or 0) < 1 then l.complete = false end end
+            end
+        end
     end
 end
 

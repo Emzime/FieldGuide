@@ -10,7 +10,11 @@ ns.Compass = Compass
 local f
 
 -- Is the arrow shown apart from the panel?
-function Compass.Free() return ns.Opt().arrow and ns.Opt().arrowFree end
+-- The compact tracker keeps the arrow inside it
+function Compass.Free()
+    local o = ns.Opt()
+    return o.arrow and o.arrowFree and not (o.panel and o.panelLook == "compact")
+end
 
 -- Angle of the way ahead seen from where the player looks (0 = straight ahead, to the left when positive), or nil
 function Compass.Angle()

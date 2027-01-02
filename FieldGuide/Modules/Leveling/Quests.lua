@@ -44,7 +44,7 @@ function Quests.Get(id)
         id = id, level = num(f[1]), min = num(f[2]), side = num(f[3]), races = num(f[4]), races2 = num(f[5]),
         classes = num(f[6]), xp = num(f[7]), flags = num(f[8]), starts = Points(f[9]), ends = Points(f[10]),
         any = Ids(f[12]), all = Ids(f[13]), excl = Ids(f[14]), nxt = num(f[15]), maxLevel = num(f[16]), items = Ids(f[17]),
-        crumb = num(f[18]), objs = {},
+        crumb = num(f[18]), uses = Ids(f[19] or ""), objs = {},
     }
     local fl = q.flags
     q.group, q.escort, q.timed = fl % 2 == 1, math.floor(fl / 2) % 2 == 1, math.floor(fl / 4) % 2 == 1
@@ -53,6 +53,8 @@ function Quests.Get(id)
     q.blind = math.floor(fl / 32) % 2 == 1 and #q.ends > 0
     -- Library books: offered only while this item is in the bags
     if math.floor(fl / 64) % 2 == 1 then q.need = q.items[1] end
+    -- On the way to a raid or a dungeon key: its follow-up is always taken
+    q.attune = math.floor(fl / 128) % 2 == 1
     -- Nobody to hand it in to on this side
     if #q.ends == 0 then q.unknown = true end
     for part in f[11]:gmatch("[^|]+") do
@@ -62,6 +64,16 @@ function Quests.Get(id)
             o.places[#o.places + 1] = { m = num(m), x = num(x), y = num(y), h = num(h), r = num(r), count = num(c) }
         end
         q.objs[#q.objs + 1] = o
+    end
+    -- Done in a dungeon (Data/DungeonQuests.lua): the objectives with no place are inside, not unknown; some have no XP
+    -- in the data. A quest of the main table counts only when something is left to do inside.
+    q.dungeon = math.floor(fl / 256) % 2 == 1
+    if not q.dungeon and ns.DUNGEON_MARK and ns.DUNGEON_MARK[id] then
+        for _, o in ipairs(q.objs) do if #o.places == 0 and o.kind ~= "have" then q.dungeon = true end end
+    end
+    if q.dungeon then
+        q.unknown = #q.ends == 0
+        if (q.xp or 0) == 0 and ns.DUNGEON_XP and ns.DUNGEON_XP[id] then q.xp = ns.DUNGEON_XP[id] end
     end
     cache[id] = q
     if ns.Places then ns.Places.Fill(q) end
@@ -115,10 +127,11 @@ local LEVEL_XP = { 400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 880
 Quests.LEVEL_XP = LEVEL_XP
 Quests.MAX_LEVEL = 60
 
--- XP a quest gives at a player level: full up to 5 levels over, then less, half from 8 levels over
+-- XP a quest gives at a player level: full up to 5 levels over, then a fifth less for each level more, a tenth from
+-- 10 levels over
 function Quests.XP(q, level)
     local d = level - q.level
-    local share = d <= 5 and 1 or d == 6 and 0.8 or d == 7 and 0.6 or 0.5
+    local share = d <= 5 and 1 or d == 6 and 0.8 or d == 7 and 0.6 or d == 8 and 0.4 or d == 9 and 0.2 or 0.1
     return q.xp * share
 end
 

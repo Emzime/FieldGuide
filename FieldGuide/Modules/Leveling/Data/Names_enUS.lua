@@ -1819,6 +1819,7 @@ ns.NAMES.q = [[
 4883	Guarding Secrets
 4901	Guardians of the Altar
 4902	Wildkin of Elune
+4903	Warlord's Command
 4904	Free at Last
 4906	Further Corruption
 4921	Lost in Battle
@@ -1834,6 +1835,7 @@ ns.NAMES.q = [[
 4969	Knowledge of the Orb of Orahil
 4971	A Matter of Time
 4972	Counting Out Time
+4974	For The Horde!
 4975	The Completed Orb of Noh'Orahil
 4976	Returning the Cleansed Orb
 4984	The Wildlife Suffers Too
@@ -2137,6 +2139,8 @@ ns.NAMES.q = [[
 6394	Thazz'ril's Pick
 6395	Marla's Last Wish
 6401	Kaya's Alive
+6402	Stormwind Rendezvous
+6403	The Great Masquerade
 6421	Boulderslide Ravine
 6441	Satyr Horns
 6442	Naga at the Zoram Strand
@@ -2144,6 +2148,8 @@ ns.NAMES.q = [[
 6462	Troll Charm
 6481	Earthen Arise
 6482	Freedom to Ruul
+6501	The Dragon's Eye
+6502	Drakefire Amulet
 6503	Ashenvale Outrunners
 6523	Protect Kaya
 6541	Report to Kadrak
@@ -2154,9 +2160,15 @@ ns.NAMES.q = [[
 6566	What the Wind Carries
 6567	The Champion of the Horde
 6568	The Testament of Rexxar
+6569	Oculus Illusions
 6570	Emberstrife
 6571	Warsong Supplies
+6582	The Test of Skulls, Scryer
+6583	The Test of Skulls, Somnus
+6584	The Test of Skulls, Chronalis
+6585	The Test of Skulls, Axtroz
 6601	Ascension...
+6602	Blood of the Black Dragon Champion
 6603	Trouble in Winterspring!
 6604	Enraged Wildkin
 6605	A Strange One
@@ -3633,16 +3645,28 @@ ns.NAMES.q = [[
 99670	Return to Jereman
 ]]
 ns.NAMES.n = [[
+3	Flesh Eater
 6	Kobold Vermin
+36	Harvest Golem
+38	Defias Thug
+40	Kobold Miner
+46	Murloc Forager
 48	Skeletal Warrior
+68	Stormwind City Guard
 80	Kobold Laborer
 92	Rock Elemental
 93	Centaur
+94	Defias Cutpurse
 95	Defias Smuggler
+97	Riverpaw Runt
+98	Riverpaw Taskmaster
 114	Harvest Watcher
+115	Harvest Reaper
+117	Riverpaw Gnoll
 118	Prowler
 121	Defias Pathstalker
 122	Defias Highwayman
+124	Riverpaw Brute
 126	Murloc Coastrunner
 127	Murloc Tidehunter
 167	Morhan Coppertongue
@@ -3654,8 +3678,10 @@ ns.NAMES.n = [[
 203	Skeletal Mage
 205	Nightbane Dark Runner
 206	Nightbane Vile Fang
+210	Bone Chewer
 212	Splinter Fist Warrior
 213	Starving Dire Wolf
+215	Defias Night Runner
 219	Groundskeeper Lomar
 228	Avette Fellwood
 232	Farmer Ray
@@ -3717,12 +3743,27 @@ ns.NAMES.n = [[
 384	Katie Hunter
 392	Captain Grayson
 415	Verner Osgood
+422	Murloc Flesheater
 423	Redridge Mongrel
 424	Redridge Poacher
 426	Redridge Brute
+429	Shadowhide Darkweaver
 430	Redridge Mystic
+431	Shadowhide Slayer
+432	Shadowhide Brute
+433	Shadowhide Gnoll
+434	Rabid Shadowhide Gnoll
 435	Blackrock Champion
+437	Blackrock Renegade
+440	Blackrock Grunt
+442	Tarantula
+445	Redridge Alpha
+446	Redridge Basher
 449	Defias Knuckleduster
+452	Riverpaw Bandit
+453	Riverpaw Mystic
+456	Murloc Minor Oracle
+458	Murloc Hunter
 459	Drusilla La Salle
 460	Alamar Grimm
 461	Demisette Cloyce
@@ -3731,24 +3772,42 @@ ns.NAMES.n = [[
 467	The Defias Traitor
 469	Lieutenant Doren
 474	Defias Rogue Wizard
+475	Kobold Tunneler
 476	Kobold Geomancer
+478	Riverpaw Outrunner
+480	Rusty Harvest Golem
 482	Elling Trias
 483	Elaine Trias
+485	Blackrock Outrunner
 491	Quartermaster Lewis
+500	Riverpaw Scout
+501	Riverpaw Herbalist
 504	Defias Trapper
 505	Greater Tarantula
+513	Murloc Netter
 514	Smith Argus
+515	Murloc Raider
 517	Murloc Oracle
 523	Thor
 524	Rockhide Boar
 531	Skeletal Fiend
 533	Nightbane Shadow Weaver
 539	Pygmy Venom Web Spider
+545	Murloc Tidecaller
+548	Murloc Minor Tidecaller
 565	Rabid Dire Wolf
+568	Shadowhide Warrior
+570	Brain Eater
 576	Watcher Ladimore
+578	Murloc Scout
+580	Redridge Drudger
+588	Bloodscalp Scout
 589	Defias Pillager
 590	Defias Looter
+595	Bloodscalp Hunter
+597	Bloodscalp Berserker
 604	Plague Spreader
+615	Blackrock Tracker
 628	Black Ravager
 633	Elaine Carevin
 639	Edwin VanCleef
@@ -3758,9 +3817,13 @@ ns.NAMES.n = [[
 647	Captain Greenskin
 656	Wilder Thistlenettle
 658	Sten Stoutarm
+660	Bloodscalp Witch Doctor
 661	Jonathan Carevin
 663	Calor
 669	Skullsplitter Hunter
+670	Skullsplitter Witch Doctor
+671	Bloodscalp Headhunter
+674	Venture Co. Strip Miner
 678	Mosh'Ogg Mauler
 679	Mosh'Ogg Shaman
 681	Young Stranglethorn Tiger
@@ -3770,11 +3833,17 @@ ns.NAMES.n = [[
 685	Stranglethorn Raptor
 686	Lashtail Raptor
 687	Jungle Stalker
+689	Crystal Spine Basilisk
+690	Cold Eye Basilisk
+691	Lesser Water Elemental
+701	Bloodscalp Mystic
+702	Bloodscalp Scavenger
 706	Frostmane Troll Whelp
 707	Rockjaw Trogg
 708	Small Crag Boar
 709	Mosh'Ogg Warmonger
 710	Mosh'Ogg Spellcrafter
+712	Redridge Thrasher
 713	Balir Frosthammer
 714	Talin Keeneye
 715	Hemet Nesingwary
@@ -3782,18 +3851,25 @@ ns.NAMES.n = [[
 717	Ajeck Rouack
 718	Sir S. J. Erlgadin
 724	Burly Rockjaw Trogg
+732	Murloc Lurker
 733	Sergeant Yohwa
 735	Murloc Streamrunner
 736	Panther
 737	Kebok
 738	Private Thorsen
 739	Brother Nimetz
+740	Adolescent Whelp
+744	Green Scalebane
 747	Marsh Murloc
 750	Marsh Inkspewer
 751	Marsh Flesheater
 752	Marsh Oracle
+755	Lost One Mudlurker
 759	Lost One Hunter
+760	Lost One Muckdweller
+764	Swampwalker
 767	Swamp Jaguar
+769	Deathstrike Tarantula
 770	Corporal Kaleb
 773	Krazek
 781	Skullsplitter Headhunter
@@ -3801,18 +3877,23 @@ ns.NAMES.n = [[
 785	Skeletal Warder
 786	Grelin Whitebeard
 787	Skeletal Healer
+819	Servant of Ilgalar
 821	Captain Danuvin
 822	Young Forest Bear
 823	Deputy Willem
+824	Defias Digger
 836	Durnan Furcutter
 837	Branstock Khalder
 840	Watcher Backus
+853	Coldridge Mountaineer
 858	Sorrow Spinner
 878	Scout Galiaan
 888	Watcher Dodds
+889	Splinter Fist Ogre
 892	Splinter Fist Taskmaster
 893	Lars
 895	Thorgas Grimson
+898	Nightbane Worgen
 900	Bailiff Conacher
 903	Guard Howe
 909	Defias Night Blade
@@ -3833,25 +3914,45 @@ ns.NAMES.n = [[
 937	Kurzen Jungle Fighter
 938	Kurzen Commando
 939	Kurzen Elite
+940	Kurzen Medicine Man
 941	Kurzen Headshrinker
 944	Marryk Nurribit
+946	Frostmane Novice
+950	Swamp Talker
 951	Brother Paxton
 952	Brother Neals
 963	Deputy Rainer
 978	Kurzen Subchief
 1007	Mosshide Gnoll
 1008	Mosshide Mongrel
+1010	Mosshide Fenrunner
+1011	Mosshide Trapper
+1012	Mosshide Brute
+1015	Highland Raptor
+1016	Highland Lashtail
+1017	Highland Scytheclaw
+1018	Highland Razormaw
+1019	Elder Razormaw
 1020	Mottled Raptor
 1021	Mottled Screecher
 1022	Mottled Scytheclaw
 1023	Mottled Razormaw
 1024	Bluegill Murloc
+1025	Bluegill Puddlejumper
+1028	Bluegill Muckdweller
+1031	Crimson Ooze
+1033	Monstrous Ooze
+1034	Dragonmaw Raider
 1040	Fen Creeper
+1043	Lost Whelp
 1051	Dark Iron Dwarf
 1052	Dark Iron Saboteur
 1053	Dark Iron Tunneler
 1054	Dark Iron Demolitionist
+1057	Dragonmaw Bonewarder
+1064	Grom'gol Grunt
 1068	Gorn
+1069	Crimson Whelp
 1070	Deputy Feldon
 1071	Longbraid the Grim
 1072	Roggo Harlbarrow
@@ -3861,6 +3962,8 @@ ns.NAMES.n = [[
 1076	Merrin Rockweaver
 1077	Prospector Whelgar
 1078	Ormer Ironbraid
+1082	Sawtooth Crocolisk
+1083	Murloc Shorestriker
 1084	Young Sawtooth Crocolisk
 1085	Elder Stranglethorn Tiger
 1089	Mountaineer Cobbleflint
@@ -3868,19 +3971,31 @@ ns.NAMES.n = [[
 1091	Mountaineer Gravelgaw
 1092	Captain Rugelfuss
 1093	Chief Engineer Hinderweir VII
+1094	Venture Co. Miner
+1096	Venture Co. Geologist
 1103	Eldrin
 1105	Jern Hornhelm
+1108	Mistvale Gorilla
 1110	Skeletal Raider
+1111	Leech Stalker
 1115	Rockjaw Skullthumper
+1116	Rockjaw Ambusher
 1117	Rockjaw Bonesnapper
+1118	Rockjaw Backbreaker
+1120	Frostmane Troll
+1122	Frostmane Hideskinner
 1123	Frostmane Headhunter
 1126	Large Crag Boar
 1127	Elder Crag Boar
+1131	Winter Wolf
+1134	Young Wendigo
+1135	Wendigo
 1139	Magistrate Bluntnose
 1141	Angus Stern
 1142	Mosh'Ogg Brute
 1144	Mosh'Ogg Witch Doctor
 1148	Nerrist
+1151	Saltwater Crocolisk
 1154	Marek Ironheart
 1156	Vyrin Swiftwind
 1157	Cursed Sailor
@@ -3889,21 +4004,33 @@ ns.NAMES.n = [[
 1162	Stonesplinter Scout
 1163	Stonesplinter Skullthumper
 1164	Stonesplinter Bonesnapper
+1165	Stonesplinter Geomancer
 1166	Stonesplinter Seer
+1167	Stonesplinter Digger
+1169	Dark Iron Insurgent
+1172	Tunnel Rat Vermin
+1173	Tunnel Rat Scout
+1174	Tunnel Rat Geomancer
+1175	Tunnel Rat Digger
 1178	Mo'grosh Ogre
 1179	Mo'grosh Enforcer
 1180	Mo'grosh Brute
 1182	Brother Anton
+1185	Wood Lurker
 1187	Daryl the Youngling
+1188	Grizzled Black Bear
 1192	Elder Mountain Boar
+1193	Loch Frenzy
 1194	Mountain Buzzard
 1196	Ice Claw Bear
 1197	Stonesplinter Shaman
+1199	Juvenile Snow Leopard
 1200	Morbent Fel
 1201	Snow Leopard
 1205	Grawmug
 1206	Gnasher
 1207	Brawler
+1211	Leper Gnome
 1212	Bishop Farthing
 1215	Alchemist Mallory
 1217	Glorin Steelbrow
@@ -3922,6 +4049,7 @@ ns.NAMES.n = [[
 1244	Rethiel the Greenwarden
 1246	Vosur Brakthel
 1247	Innkeeper Belm
+1251	Splinter Fist Firemonger
 1252	Senir Whitebeard
 1253	Father Gavin
 1254	Foreman Stonebrow
@@ -3931,6 +4059,7 @@ ns.NAMES.n = [[
 1266	Tundra MacGrann
 1267	Ragnar Thunderbrew
 1269	Razzle Sprysprocket
+1270	Fetid Corpse
 1274	Senator Barin Redstone
 1284	Archbishop Benedictus
 1309	Wynne Larson
@@ -3948,8 +4077,11 @@ ns.NAMES.n = [[
 1377	Pilot Stonegear
 1378	Pilot Bellowfiz
 1379	Miran
+1397	Frostmane Seer
 1416	Grimand Elmore
+1418	Bluegill Raider
 1422	Corporal Sethman
+1423	Stormwind Guard
 1426	Riverpaw Miner
 1427	Harlan Bagley
 1428	Rema Schneider
@@ -3957,6 +4089,7 @@ ns.NAMES.n = [[
 1430	Tomas
 1431	Suzetta Gallina
 1432	Renato Gallina
+1434	Menethil Sentry
 1435	Zardeth of the Black Claw
 1439	Lord Baurles K. Wishock
 1440	Milton Sheaf
@@ -3979,10 +4112,17 @@ ns.NAMES.n = [[
 1502	Wretched Zombie
 1504	Young Night Web Spider
 1505	Night Web Spider
+1506	Scarlet Convert
+1507	Scarlet Initiate
 1515	Executor Zygand
 1518	Apothecary Johaan
 1519	Deathguard Simmer
+1520	Rattlecage Soldier
 1521	Gretchen Dedmar
+1523	Cracked Skull Soldier
+1525	Rotting Dead
+1526	Ravaged Corpse
+1527	Hungering Dead
 1529	Bleeding Horror
 1530	Rotting Ancestor
 1532	Wandering Spirit
@@ -3991,8 +4131,19 @@ ns.NAMES.n = [[
 1536	Scarlet Missionary
 1537	Scarlet Zealot
 1538	Scarlet Friar
+1540	Scarlet Vanguard
+1543	Vile Fin Puddlejumper
+1548	Cursed Darkhound
+1549	Ravenous Darkhound
+1550	Thrashtail Basilisk
+1551	Ironjaw Basilisk
+1554	Vampiric Duskbat
+1555	Vicious Night Web Spider
+1557	Elder Mistvale Gorilla
+1558	Silverback Patriarch
 1560	Yvette Farthing
 1563	Bloodsail Swashbuckler
+1564	Bloodsail Warlock
 1568	Undertaker Mordo
 1569	Shadow Priest Sarvis
 1570	Executor Arren
@@ -4009,9 +4160,11 @@ ns.NAMES.n = [[
 1664	Captain Vachon
 1665	Captain Melrache
 1666	Kam Deepfury
+1674	Rot Hide Gnoll
 1675	Rot Hide Mongrel
 1681	Brock Stoneseeker
 1684	Khara Deepwater
+1693	Loch Crocolisk
 1694	Loslor Rudge
 1696	Targorr the Dread
 1698	Frast Dokner
@@ -4019,10 +4172,13 @@ ns.NAMES.n = [[
 1700	Paxton Ganter
 1702	Bronk Guzzlegear
 1703	Uthrar Threx
+1713	Elder Shadowmaw Panther
 1716	Bazil Thredd
 1717	Hamhock
+1718	Rockjaw Raider
 1719	Warden Thelwater
 1720	Bruegal Ironknuckle
+1727	Defias Worker
 1733	Zggi
 1738	Deathguard Terrence
 1740	Deathguard Saltain
@@ -4033,32 +4189,77 @@ ns.NAMES.n = [[
 1754	Lord Gregor Lescovar
 1755	Marzon the Silent Blade
 1763	Gilnid
+1765	Worg
+1767	Vile Fin Shredder
+1768	Vile Fin Tidehunter
 1769	Moonrage Whitescalp
+1770	Moonrage Darkrunner
+1772	Rot Hide Gladerunner
 1776	Magtoor
+1780	Moss Stalker
+1781	Mist Creeper
+1782	Moonrage Darksoul
 1783	Skeletal Flayer
+1784	Skeletal Sorcerer
+1785	Skeletal Terror
+1787	Skeletal Executioner
 1791	Slavering Ghoul
+1793	Rotting Ghoul
+1796	Freezing Ghoul
+1802	Hungering Wraith
+1804	Wailing Death
+1806	Vile Slime
+1808	Devouring Ooze
+1812	Rotting Behemoth
+1815	Diseased Black Bear
 1816	Diseased Grizzly
 1817	Diseased Wolf
+1822	Venom Mist Lurker
 1826	Scarlet Mage
 1831	Scarlet Hunter
 1833	Scarlet Knight
 1842	Highlord Taelan Fordring
 1854	High Priest Thel'danis
 1855	Tirion Fordring
+1865	Ravenclaw Raider
+1866	Ravenclaw Slave
+1867	Dalaran Apprentice
+1868	Ravenclaw Servant
+1869	Ravenclaw Champion
 1872	Tharek Blackstone
+1883	Scarlet Worker
+1884	Scarlet Lumberjack
 1888	Dalaran Watcher
 1889	Dalaran Wizard
 1890	Rattlecage Skeleton
 1907	Naga Explorer
+1908	Vile Fin Oracle
+1909	Vile Fin Lakestalker
+1912	Dalaran Protector
+1913	Dalaran Warder
+1914	Dalaran Mage
+1915	Dalaran Conjuror
 1922	Gray Forest Wolf
+1923	Bloodsnout Worg
 1931	Captured Scarlet Zealot
+1934	Tirisfal Farmer
+1935	Tirisfal Farmhand
 1937	Apothecary Renferrel
 1938	Dalar Dawnweaver
+1940	Rot Hide Plague Weaver
 1941	Rot Hide Graverobber
+1942	Rot Hide Savage
+1943	Raging Rot Hide
 1946	Lillith Nefara
+1949	Servant of Azora
 1950	Rane Yorick
 1951	Quinn Yorick
 1952	High Executor Hadrec
+1953	Lake Skulker
+1955	Lake Creeper
+1956	Elder Lake Creeper
+1957	Vile Fin Shorecreeper
+1958	Vile Fin Tidecaller
 1959	Mountaineer Barleybrew
 1960	Pilot Hammerfoot
 1963	Vidra Hearthstove
@@ -4069,9 +4270,27 @@ ns.NAMES.n = [[
 1978	Deathstalker Erland
 1984	Young Thistle Boar
 1985	Thistle Boar
+1986	Webwood Spider
 1992	Tarindrella
 1996	Strigid Screecher
 1998	Webwood Lurker
+2002	Rascal Sprite
+2003	Shadow Sprite
+2004	Dark Sprite
+2005	Vicious Grell
+2008	Gnarlpine Warrior
+2009	Gnarlpine Shaman
+2010	Gnarlpine Defender
+2011	Gnarlpine Augur
+2012	Gnarlpine Pathfinder
+2013	Gnarlpine Avenger
+2015	Bloodfeather Harpy
+2017	Bloodfeather Rogue
+2021	Bloodfeather Matriarch
+2022	Timberling
+2027	Timberling Trampler
+2029	Timberling Mire Beast
+2030	Elder Timberling
 2031	Young Nightsaber
 2032	Mangy Nightsaber
 2039	Ursal the Mauler
@@ -4091,6 +4310,7 @@ ns.NAMES.n = [[
 2082	Gilshalan Windwalker
 2083	Syral Bladeleaf
 2086	Valstag Ironjaw
+2089	Giant Wetlands Crocolisk
 2092	Pilot Longbeard
 2093	Einar Stonegrip
 2094	James Halloran
@@ -4117,12 +4337,26 @@ ns.NAMES.n = [[
 2151	Moon Priestess Amara
 2152	Gnarlpine Ambusher
 2155	Sentinel Shayla Nightbreeze
+2156	Cracked Golem
 2164	Rabid Thistle Bear
+2165	Grizzled Thistle Bear
 2167	Blackwood Pathfinder
+2168	Blackwood Warrior
+2169	Blackwood Totemic
+2170	Blackwood Ursa
+2176	Cursed Highborne
+2177	Writhing Highborne
+2178	Wailing Highborne
+2179	Stormscale Wave Rider
+2180	Stormscale Siren
 2181	Stormscale Myrmidon
 2182	Stormscale Sorceress
 2183	Stormscale Warrior
+2187	Elder Darkshore Thresher
+2189	Vile Sprite
+2190	Wild Grell
 2198	Crier Goodman
+2203	Greymist Seer
 2211	Captured Mountaineer
 2214	Deathstalker Lesh
 2215	High Executor Darthalia
@@ -4132,8 +4366,20 @@ ns.NAMES.n = [[
 2228	Lieutenant Farren Orinelle
 2229	Krusk
 2230	Umpi
+2237	Moonstalker Sire
 2240	Syndicate Footpad
 2241	Syndicate Thief
+2242	Syndicate Spy
+2243	Syndicate Sentry
+2244	Syndicate Shadow Mage
+2246	Syndicate Assassin
+2247	Syndicate Enforcer
+2248	Cave Yeti
+2249	Ferocious Yeti
+2250	Mountain Yeti
+2251	Giant Yeti
+2252	Crushridge Ogre
+2253	Crushridge Brute
 2254	Crushridge Mauler
 2260	Syndicate Rogue
 2261	Syndicate Watchman
@@ -4141,7 +4387,10 @@ ns.NAMES.n = [[
 2265	Hillsbrad Apprentice Blacksmith
 2266	Hillsbrad Farmer
 2267	Hillsbrad Peasant
+2268	Hillsbrad Footman
 2269	Hillsbrad Miner
+2270	Hillsbrad Sentry
+2271	Dalaran Shield Guard
 2274	Stanley
 2276	Magistrate Henry Maleb
 2277	Loremaster Dibbs
@@ -4153,32 +4402,46 @@ ns.NAMES.n = [[
 2316	Gol'dir
 2317	Elysa
 2318	Argus Shadow Mage
+2319	Syndicate Wizard
 2324	Blackwood Windtalker
 2326	Thamner Pol
 2329	Michelle Belle
 2333	Henchman Valik
 2335	Magistrate Burnside
+2336	Dark Strand Fanatic
+2339	Twilight Thug
 2344	Dun Garok Mountaineer
 2345	Dun Garok Rifleman
 2346	Dun Garok Priest
+2348	Elder Moss Creeper
+2349	Giant Moss Creeper
+2350	Forest Moss Creeper
 2352	Innkeeper Anderson
 2357	Merideth Carlson
 2358	Dalaran Summoner
 2359	Elemental Slave
 2360	Hillsbrad Farmhand
 2366	Barkeep Kelly
+2368	Daggerspine Shorestalker
 2369	Daggerspine Shorehunter
 2371	Daggerspine Siren
+2372	Mudsnout Gnoll
+2373	Mudsnout Shaman
+2374	Torn Fin Muckdweller
+2375	Torn Fin Coastrunner
 2376	Torn Fin Oracle
 2377	Torn Fin Tidehunter
 2378	Kundric Zanden
 2382	Darren Malvew
+2384	Starving Mountain Lion
+2386	Southshore Guard
 2387	Hillsbrad Councilman
 2388	Innkeeper Shay
 2391	Serge Hinott
 2402	Shara Blazen
 2403	Farmer Getz
 2404	Blacksmith Verringtan
+2405	Tarren Mill Deathguard
 2406	Mountain Lion
 2407	Hulking Mountain Lion
 2410	Magus Wordeen Voidglare
@@ -4188,6 +4451,7 @@ ns.NAMES.n = [[
 2425	Varimathras
 2429	Novice Thaivand
 2430	Chef Jessen
+2431	Jailor Borhuin
 2437	Keeper Bel'varil
 2439	Major Samuelson
 2448	Clerk Horrace Whitesteed
@@ -4210,9 +4474,12 @@ ns.NAMES.n = [[
 2500	Captain Hecklebury Smotts
 2501	"Sea Wolf" MacKinley
 2502	"Shaky" Phillipe
+2503	Hillsbrad Foreman
 2504	Donyal Tovald
 2505	Saltwater Snapjaw
 2519	Kin'weelay
+2521	Skymane Gorilla
+2522	Jaguero Stalker
 2542	Catelyn the Blade
 2543	Archmage Ansirem Runeweaver
 2546	Fleet Master Firallon
@@ -4221,7 +4488,9 @@ ns.NAMES.n = [[
 2554	Witherbark Axe Thrower
 2555	Witherbark Witch Doctor
 2556	Witherbark Headhunter
+2557	Witherbark Shadow Hunter
 2558	Witherbark Berserker
+2561	Highland Fleshstalker
 2562	Boulderfist Ogre
 2564	Boulderfist Enforcer
 2566	Boulderfist Brute
@@ -4229,25 +4498,43 @@ ns.NAMES.n = [[
 2569	Boulderfist Mauler
 2570	Boulderfist Shaman
 2571	Boulderfist Lord
+2572	Drywhisker Kobold
+2573	Drywhisker Surveyor
+2574	Drywhisker Digger
+2581	Dabyrie Militia
+2582	Dabyrie Laborer
 2586	Syndicate Highwayman
+2587	Syndicate Pathstalker
 2588	Syndicate Prowler
 2589	Syndicate Mercenary
 2590	Syndicate Conjuror
+2592	Rumbling Exile
 2594	Sprogger
 2595	Daggerspine Raider
 2596	Daggerspine Sorceress
 2610	Shakes O'Breen
 2616	Privateer Groy
+2618	Hammerfall Peon
+2619	Hammerfall Grunt
+2621	Hammerfall Guardian
 2634	Princess Poobah
+2640	Vilebranch Witch Doctor
 2643	Vilebranch Berserker
 2645	Vilebranch Shadow Hunter
 2646	Vilebranch Blood Drinker
 2647	Vilebranch Soul Eater
 2648	Vilebranch Aman'zasi Guard
+2649	Witherbark Scalper
+2650	Witherbark Zealot
+2651	Witherbark Hideskinner
+2652	Witherbark Venomblood
 2655	Green Sludge
 2656	Jade Ooze
 2670	Xizk Goodstitch
+2686	Witherbark Broodguard
 2687	Gnaz Blunderflame
+2692	Highvale Scout
+2693	Highvale Marksman
 2695	Sara Balloo
 2696	Foggy MacKreel
 2700	Captain Nials
@@ -4258,7 +4545,27 @@ ns.NAMES.n = [[
 2711	Phin Odelic
 2712	Quae
 2713	Kinelory
+2716	Dustbelcher Wyrmhunter
+2717	Dustbelcher Mauler
+2719	Dustbelcher Lord
+2720	Dustbelcher Ogre Mage
+2723	Stone Golem
+2725	Scalding Whelp
+2727	Crag Coyote
+2728	Feral Crag Coyote
+2730	Rabid Crag Coyote
+2731	Ridge Stalker
+2734	Ridge Stalker Patriarch
+2735	Lesser Rock Elemental
+2736	Greater Rock Elemental
+2739	Shadowforge Tunneler
+2740	Shadowforge Darkweaver
+2742	Shadowforge Chanter
+2743	Shadowforge Warrior
 2748	Archaedas
+2760	Burning Exile
+2761	Cresting Exile
+2762	Thundering Exile
 2766	Lolo the Lookout
 2767	First Mate Nilzlix
 2768	Professor Phizzlethorpe
@@ -4275,8 +4582,10 @@ ns.NAMES.n = [[
 2788	Apprentice Kryten
 2789	Skuerto
 2790	Grand Mason Marblesten
+2791	Enraged Rock Elemental
 2792	Gor'mul
 2817	Rigglefuzz
+2831	Giant Buzzard
 2832	Nixxrax Fillamug
 2855	Snang
 2860	Sigrun Ironhew
@@ -4292,6 +4601,7 @@ ns.NAMES.n = [[
 2918	Advisor Belgrum
 2920	Lucien Tosselwrench
 2921	Lotwil Veriatus
+2923	Mangy Silvermane
 2925	Silvermane Howler
 2926	Silvermane Stalker
 2929	Savage Owlbeast
@@ -4303,11 +4613,21 @@ ns.NAMES.n = [[
 2949	Palemane Tanner
 2950	Palemane Skinner
 2951	Palemane Poacher
+2952	Bristleback Quilboar
+2953	Bristleback Shaman
+2954	Bristleback Battleboar
 2956	Adult Plainstrider
 2959	Prairie Stalker
+2962	Windfury Harpy
+2963	Windfury Wind Witch
+2964	Windfury Sorceress
+2965	Windfury Matriarch
+2966	Battleboar
 2967	Galak Centaur
 2968	Galak Outrunner
 2970	Swoop
+2975	Venture Co. Hireling
+2976	Venture Co. Laborer
 2978	Venture Co. Worker
 2979	Venture Co. Supervisor
 2980	Grull Hawkwind
@@ -4318,6 +4638,8 @@ ns.NAMES.n = [[
 2986	Dorn Plainstalker
 2987	Eyahn Eagletalon
 2988	Morin Cloudstalker
+2989	Bael'dun Digger
+2990	Bael'dun Appraiser
 2991	Greatmother Hawkwind
 2993	Baine Bloodhoof
 2994	Ancestral Spirit
@@ -4348,19 +4670,30 @@ ns.NAMES.n = [[
 3066	Narm Skychaser
 3067	Pyall Silentstride
 3069	Chaw Stronghide
+3084	Bluffwatcher
 3098	Mottled Boar
 3099	Dire Mottled Boar
 3101	Vile Familiar
+3102	Felstalker
 3107	Surf Crawler
+3110	Dreadmaw Crocolisk
 3111	Razormane Quilboar
 3112	Razormane Scout
 3113	Razormane Dustrunner
 3114	Razormane Battleguard
+3115	Dustwind Harpy
+3116	Dustwind Pillager
 3117	Dustwind Savage
 3118	Dustwind Storm Witch
+3119	Kolkar Drudge
+3120	Kolkar Outrunner
+3121	Durotar Tiger
+3123	Bloodtalon Scythemaw
 3126	Armored Scorpid
 3128	Kul Tiras Sailor
 3129	Kul Tiras Marine
+3130	Thunder Lizard
+3131	Lightning Hide
 3139	Gar'Thok
 3140	Lar Prowltusk
 3142	Orgnil Soulscar
@@ -4388,6 +4721,11 @@ ns.NAMES.n = [[
 3192	Lieutenant Benedict
 3193	Misha Tor'kren
 3194	Vel'rin Fang
+3195	Burning Blade Thug
+3196	Burning Blade Neophyte
+3197	Burning Blade Fanatic
+3198	Burning Blade Apprentice
+3199	Burning Blade Cultist
 3206	Voodoo Troll
 3207	Hexed Troll
 3208	Margoz
@@ -4398,6 +4736,7 @@ ns.NAMES.n = [[
 3232	Bristleback Interloper
 3233	Lorekeeper Raintotem
 3238	Stormhide
+3252	Silithid Swarmer
 3260	Bristleback Water Seeker
 3261	Bristleback Thornweaver
 3263	Bristleback Geomancer
@@ -4406,10 +4745,20 @@ ns.NAMES.n = [[
 3267	Razormane Water Seeker
 3268	Razormane Thornweaver
 3269	Razormane Geomancer
+3276	Witchwing Harpy
+3277	Witchwing Roguefeather
+3278	Witchwing Slayer
+3280	Witchwing Windcaller
+3282	Venture Co. Mercenary
+3283	Venture Co. Enforcer
+3284	Venture Co. Drudger
+3285	Venture Co. Peon
+3286	Venture Co. Overseer
 3287	Hana'zua
 3292	Brewmaster Drohn
 3293	Rezlak
 3294	Ophek
+3297	Sen'jin Watcher
 3304	Master Vornal
 3309	Karus
 3310	Doras
@@ -4430,8 +4779,16 @@ ns.NAMES.n = [[
 3368	Borstan
 3374	Bael'dun Excavator
 3375	Bael'dun Foreman
+3376	Bael'dun Soldier
+3377	Bael'dun Rifleman
+3378	Bael'dun Officer
+3379	Burning Blade Bruiser
+3380	Burning Blade Acolyte
 3381	Southsea Brigand
 3382	Southsea Cannoneer
+3383	Southsea Cutthroat
+3384	Southsea Privateer
+3385	Theramore Marine
 3387	Jorn Skyseer
 3388	Mahren Skyseer
 3389	Regthar Deathgate
@@ -4443,6 +4800,7 @@ ns.NAMES.n = [[
 3404	Jandi
 3407	Sian'dur
 3412	Nogg
+3416	Savannah Matriarch
 3418	Kirge Sternhorn
 3419	Apothecary Zamah
 3421	Feegly the Exiled
@@ -4460,6 +4818,11 @@ ns.NAMES.n = [[
 3453	Wharfmaster Dizzywig
 3454	Cannoneer Smythe
 3455	Cannoneer Whessan
+3456	Razormane Pathfinder
+3457	Razormane Stalker
+3458	Razormane Seer
+3459	Razormane Warfrenzy
+3461	Oasis Snapjaw
 3464	Gazrog
 3465	Gilthares Firebough
 3483	Jahan Hawkwing
@@ -4476,6 +4839,7 @@ ns.NAMES.n = [[
 3539	Ott
 3546	Bernie Heisten
 3549	Shelene Rhobart
+3566	Flatland Prowler
 3567	Tallonkai Swiftroot
 3568	Mist
 3583	Barithras Moonshade
@@ -4525,6 +4889,12 @@ ns.NAMES.n = [[
 3702	Alanndarian Nightsong
 3706	Tai'jin
 3707	Ken'jai
+3711	Wrathtail Myrmidon
+3712	Wrathtail Razortail
+3713	Wrathtail Wave Rider
+3717	Wrathtail Sorceress
+3725	Dark Strand Cultist
+3732	Forsaken Seeker
 3743	Foulweald Warrior
 3746	Foulweald Den Watcher
 3749	Foulweald Ursa
@@ -4533,6 +4903,18 @@ ns.NAMES.n = [[
 3754	Xavian Betrayer
 3755	Xavian Felsworn
 3757	Xavian Hellcaller
+3763	Felmusk Shadowstalker
+3767	Bleakheart Trickster
+3770	Bleakheart Shadowstalker
+3772	Lesser Felguard
+3774	Felslayer
+3780	Shadethicket Moss Eater
+3783	Shadethicket Raincaller
+3789	Terrowulf Fleshripper
+3799	Severed Druid
+3806	Forsaken Infiltrator
+3807	Forsaken Assassin
+3808	Forsaken Dark Stalker
 3809	Ashenvale Bear
 3817	Shadowhorn Stag
 3836	Mountaineer Pebblebitty
@@ -4553,7 +4935,11 @@ ns.NAMES.n = [[
 3914	Rethilgore
 3916	Shael'dryn
 3917	Befouled Water Elemental
+3919	Withered Ancient
 3920	Anilia
+3921	Thistlefur Ursa
+3922	Thistlefur Totemic
+3923	Thistlefur Den Watcher
 3924	Thistlefur Shaman
 3925	Thistlefur Avenger
 3927	Wolf Master Nandos
@@ -4563,6 +4949,7 @@ ns.NAMES.n = [[
 3940	Taneel Darkwood
 3941	Uthil Mooncall
 3942	Mavoris Cloudsbreak
+3944	Wrathtail Priestess
 3945	Caravaneer Ruzzgot
 3955	Shandrina
 3961	Maliynn
@@ -4578,19 +4965,31 @@ ns.NAMES.n = [[
 3994	Keeper Albagorm
 3995	Witch Doctor Jin'Zil
 3996	Faldreas Goeth'Shael
+3999	Windshear Digger
+4003	Windshear Geomancer
+4004	Windshear Overlord
 4005	Deepmoss Creeper
+4006	Deepmoss Webspinner
 4007	Deepmoss Venomspitter
+4008	Cliff Stormer
+4013	Pridewing Skyhunter
+4020	Sap Beast
 4022	Bloodfury Harpy
 4023	Bloodfury Roguefeather
 4024	Bloodfury Slayer
 4025	Bloodfury Ambusher
+4026	Bloodfury Windcaller
+4027	Bloodfury Storm Witch
+4040	Cave Stalker
 4046	Magatha Grimtotem
 4047	Zor Lonetree
 4048	Falfindel Waywarder
 4049	Seereth Stonebreak
 4051	Cenarion Botanist
 4053	Daughter of Cenarius
+4054	Laughing Sister
 4057	Son of Cenarius
+4067	Twilight Runner
 4073	XT:4
 4074	XT:9
 4077	Gaxim Rustfizzle
@@ -4604,10 +5003,16 @@ ns.NAMES.n = [[
 4092	Lariia
 4093	Galak Wrangler
 4094	Galak Scout
+4095	Galak Mauler
 4096	Galak Windchaser
+4097	Galak Stormer
+4099	Galak Marauder
 4100	Screeching Harpy
 4101	Screeching Roguefeather
 4104	Screeching Windcaller
+4107	Highperch Wyvern
+4119	Elder Cloud Serpent
+4126	Crag Stalker
 4128	Hecklefang Stalker
 4130	Silithid Searcher
 4131	Silithid Invader
@@ -4628,7 +5033,10 @@ ns.NAMES.n = [[
 4217	Mathrengyl Bearwalker
 4218	Denatharion
 4241	Mydrannul
+4248	Pesterhide Hyena
+4249	Pesterhide Snarler
 4256	Golnir Bouldertoe
+4262	Darnassus Sentinel
 4274	Fenrus the Devourer
 4275	Archmage Arugal
 4276	Piznik
@@ -4639,6 +5047,27 @@ ns.NAMES.n = [[
 4328	Firemane Scalebane
 4329	Firemane Scout
 4331	Firemane Ash Tail
+4341	Drywallow Crocolisk
+4344	Mottled Drywallow Crocolisk
+4351	Bloodfen Raptor
+4352	Bloodfen Screecher
+4356	Bloodfen Razormaw
+4357	Bloodfen Lashtail
+4358	Mirefin Puddlejumper
+4359	Mirefin Murloc
+4360	Mirefin Warrior
+4361	Mirefin Muckdweller
+4362	Mirefin Coastrunner
+4363	Mirefin Oracle
+4376	Darkmist Spider
+4377	Darkmist Lurker
+4378	Darkmist Recluse
+4379	Darkmist Silkspinner
+4393	Acidic Swamp Ooze
+4402	Muckshell Snapclaw
+4403	Muckshell Pincer
+4405	Muckshell Razorclaw
+4415	Giant Darkfang Spider
 4420	Overlord Ramtusk
 4421	Charlga Razorflank
 4422	Agathelos the Raging
@@ -4651,8 +5080,13 @@ ns.NAMES.n = [[
 4454	Fizzle Brassbolts
 4455	Red Jack Flint
 4456	Fiora Longears
+4461	Murkgill Warrior
+4463	Blackrock Summoner
 4466	Vilebranch Scalper
 4467	Vilebranch Soothsayer
+4472	Haunting Vision
+4474	Rotting Cadaver
+4475	Blighted Zombie
 4483	Moktar Krin
 4484	Feero Ironhand
 4485	Belgrom Rockmaul
@@ -4690,6 +5124,13 @@ ns.NAMES.n = [[
 4632	Kolkar Centaur
 4633	Kolkar Scout
 4634	Kolkar Mauler
+4636	Kolkar Battle Lord
+4649	Gelkis Windchaser
+4651	Gelkis Earthcaller
+4652	Gelkis Mauler
+4653	Gelkis Marauder
+4657	Maraudine Windchaser
+4661	Gelkis Rumbler
 4663	Burning Blade Augur
 4664	Burning Blade Reaver
 4665	Burning Blade Adept
@@ -4700,12 +5141,14 @@ ns.NAMES.n = [[
 4673	Hatefury Betrayer
 4674	Hatefury Shadowstalker
 4675	Hatefury Hellcaller
+4695	Carrion Horror
 4700	Aged Kodo
 4706	Razzeric
 4708	Shreev
 4711	Slitherblade Naga
 4712	Slitherblade Sorceress
 4714	Slitherblade Myrmidon
+4719	Slitherblade Sea Witch
 4721	Zangen Stonehoof
 4722	Rau Cliffrunner
 4730	Lelanai
@@ -4745,12 +5188,15 @@ ns.NAMES.n = [[
 4966	Private Hendel
 4967	Archmage Tervosh
 4968	Lady Jaina Proudmoore
+4979	Theramore Guard
 4982	Thomas
 4983	Ogron
 4984	Argos Nightwhisper
+5057	Theramore Deserter
 5081	Connor Rivers
 5082	Vincent Hyal
 5083	Clerk Lendry
+5085	Sentry Point Guard
 5087	Do'gol
 5089	Balos Jacken
 5111	Innkeeper Firebrew
@@ -4761,14 +5207,36 @@ ns.NAMES.n = [[
 5149	Brandur Ironhammer
 5165	Hulfdan Blackbeard
 5172	Briarthorn
+5184	Theramore Sentry
 5204	Apothecary Zinge
 5229	Gordunni Ogre
 5232	Gordunni Brute
 5234	Gordunni Mauler
 5236	Gordunni Shaman
 5237	Gordunni Ogre Mage
+5238	Gordunni Battlemaster
 5240	Gordunni Warlock
+5245	Zukk'ash Wasp
+5246	Zukk'ash Worker
+5247	Zukk'ash Tunneler
+5249	Woodpaw Mongrel
+5251	Woodpaw Trapper
+5253	Woodpaw Brute
+5254	Woodpaw Mystic
+5255	Woodpaw Reaver
 5258	Woodpaw Alpha
+5260	Groddoc Ape
+5272	Grizzled Ironfur Bear
+5292	Feral Scar Yeti
+5293	Hulking Feral Scar
+5295	Enraged Feral Scar
+5300	Frayfeather Hippogryph
+5304	Frayfeather Stagwing
+5305	Frayfeather Skystormer
+5333	Hatecrest Serpent Guard
+5334	Hatecrest Myrmidon
+5335	Hatecrest Screamer
+5336	Hatecrest Sorceress
 5353	Itharius
 5362	Northspring Harpy
 5363	Northspring Roguefeather
@@ -4792,6 +5260,13 @@ ns.NAMES.n = [[
 5414	Apothecary Faustin
 5416	Infiltrator Marksen
 5418	Deathstalker Zraedus
+5428	Roc
+5430	Searing Roc
+5452	Hazzali Worker
+5454	Hazzali Sandreaver
+5455	Centipaar Wasp
+5456	Centipaar Stinger
+5458	Centipaar Worker
 5464	Watchmaster Sorigal
 5472	Dunemaul Enforcer
 5474	Dunemaul Brute
@@ -4816,6 +5291,7 @@ ns.NAMES.n = [[
 5592	Tok'Kar
 5593	Katar
 5594	Alchemist Pestlezugg
+5595	Ironforge Guard
 5598	Atal'ai Exile
 5601	Khan Jehn
 5615	Wastewander Rogue
@@ -4823,6 +5299,7 @@ ns.NAMES.n = [[
 5617	Wastewander Shadow Mage
 5618	Wastewander Bandit
 5623	Wastewander Assassin
+5624	Undercity Guardian
 5634	Rhapsody Shindigger
 5635	Falstad Wildhammer
 5636	Gryphon Master Talonaxe
@@ -4850,6 +5327,7 @@ ns.NAMES.n = [[
 5759	Nurse Neela
 5760	Lord Azrethoc
 5765	Ruzan
+5766	Savannah Cub
 5769	Arch Druid Hamuul Runetotem
 5770	Nara Wildmane
 5771	Jugkar Grim'rod
@@ -4862,6 +5340,8 @@ ns.NAMES.n = [[
 5844	Dark Iron Slaver
 5846	Dark Iron Taskmaster
 5854	Heavy War Golem
+5855	Magma Elemental
+5857	Searing Lava Spider
 5858	Searing Lava Spider
 5875	Gan'rul Bloodeye
 5878	Thun'grim Firegaze
@@ -4888,20 +5368,36 @@ ns.NAMES.n = [[
 5939	Vira Younghoof
 5941	Lau'Tiki
 5943	Rawrk
+5952	Den Grunt
+5953	Razor Hill Grunt
 5955	Tooga
+5974	Dreadmaul Ogre
+5976	Dreadmaul Brute
+5977	Dreadmaul Mauler
+5978	Dreadmaul Warlock
+5982	Black Slayer
+5984	Starving Snickerfang
+5988	Scorpok Stinger
 5993	Helboar
 5994	Zayus
+5996	Nethergarde Miner
+5997	Nethergarde Engineer
+5999	Nethergarde Soldier
 6004	Shadowsworn Cultist
 6005	Shadowsworn Thug
 6006	Shadowsworn Adept
 6015	Torta
 6018	Ur'kyo
 6019	Hornizz Brimbuzzle
+6020	Slimeshell Makrura
 6031	Tormus Deepforge
+6073	Searing Infernal
+6087	Astranaar Sentinel
 6089	Harry Burlguard
 6090	Bartleby
 6094	Byancie
 6114	Muren Stormpike
+6115	Felguard
 6116	Highborne Apparition
 6117	Highborne Lichling
 6120	Lago Blackwrench
@@ -4912,6 +5408,9 @@ ns.NAMES.n = [[
 6126	Haldarr Trickster
 6127	Haldarr Felsworn
 6134	Lord Arkkoroc
+6135	Arkkoran Clacker
+6137	Arkkoran Pincer
+6138	Arkkoran Oracle
 6142	Mathiel
 6166	Yorus Barleybrew
 6168	Roogug
@@ -4927,6 +5426,9 @@ ns.NAMES.n = [[
 6179	Tiza Battleforge
 6181	Jordan Stilwell
 6182	Daphne Stilwell
+6185	Timbermaw Warrior
+6188	Timbermaw Shaman
+6189	Timbermaw Ursa
 6190	Spitelash Warrior
 6193	Spitelash Screamer
 6198	Blood Elf Surveyor
@@ -4934,6 +5436,7 @@ ns.NAMES.n = [[
 6200	Legashi Satyr
 6201	Legashi Rogue
 6202	Legashi Hellcaller
+6221	Addled Leper
 6228	Dark Iron Ambassador
 6229	Crowd Pummeler 9-60
 6235	Electrocutioner 6000
@@ -4958,6 +5461,7 @@ ns.NAMES.n = [[
 6300	Elisa Steelhand
 6301	Gorbold Steelhand
 6306	Helene Peltskinner
+6375	Thunderhead Hippogryph
 6382	Jubahl Corpseseeker
 6389	Deathguard Podrig
 6390	Ulag the Cleaver
@@ -4972,21 +5476,32 @@ ns.NAMES.n = [[
 6489	Ironspine
 6490	Azshir the Sleepless
 6498	Devilsaur
+6506	Ravasaur Runner
+6507	Ravasaur Hunter
+6508	Venomhide Ravasaur
 6509	Bloodpetal Lasher
 6510	Bloodpetal Flayer
 6511	Bloodpetal Thresher
 6512	Bloodpetal Trapper
+6513	Un'Goro Stomper
+6514	Un'Goro Gorilla
+6516	Un'Goro Thunderer
+6518	Tar Lurker
+6521	Living Blaze
 6522	Andron Gant
 6546	Tabetha
 6548	Magus Tirth
 6549	Demon of the Orb
 6550	Mana Surge
+6553	Gorishi Reaver
+6555	Gorishi Tunneler
 6569	Gnoarn
 6577	Bingles Blastenheimer
 6579	Shoni the Shilent
 6626	"Plucky" Johnson
 6667	Gelkak Gyromast
 6669	The Threshwackonator 4100
+6670	Westfall Woodworker
 6707	Fahrad
 6727	Innkeeper Brianna
 6734	Innkeeper Hearthstove
@@ -5026,15 +5541,24 @@ ns.NAMES.n = [[
 7010	Zilzibin Drumlore
 7023	Obsidian Sentinel
 7024	Agent Kearnen
+7027	Blackrock Slayer
+7028	Blackrock Warlock
+7029	Blackrock Battlemaster
 7033	Firegut Ogre
 7034	Firegut Ogre Mage
 7035	Firegut Brute
+7039	War Reaver
 7040	Black Dragonspawn
 7041	Black Wyrmkin
 7044	Black Drake
 7047	Black Broodling
 7079	Viscous Fallout
+7086	Cursed Ooze
 7088	Thuwd
+7092	Tainted Ooze
+7093	Vile Ooze
+7100	Warpwood Moss Flayer
+7105	Jadefire Satyr
 7106	Jadefire Rogue
 7107	Jadefire Trickster
 7108	Jadefire Betrayer
@@ -5044,7 +5568,10 @@ ns.NAMES.n = [[
 7112	Jaedenar Cultist
 7113	Jaedenar Guardian
 7115	Jaedenar Adept
+7118	Jaedenar Darkweaver
 7125	Jaedenar Hound
+7132	Toxic Horror
+7139	Irontree Stomper
 7153	Deadwood Warrior
 7154	Deadwood Gardener
 7155	Deadwood Pathfinder
@@ -5076,22 +5603,30 @@ ns.NAMES.n = [[
 7357	Mordresh Fire Eye
 7358	Amnennar the Coldbringer
 7363	Kum'isha the Collector
+7370	Restless Shade
+7371	Deadwind Mauler
 7406	Oglethorpe Obnoticus
 7407	Chief Engineer Bilgewhizzle
 7408	Spigot Operator Luglunket
+7431	Frostsaber
+7433	Frostsaber Huntress
 7438	Winterfall Ursa
 7439	Winterfall Shaman
 7440	Winterfall Den Watcher
 7441	Winterfall Totemic
 7442	Winterfall Pathfinder
 7445	Elder Shardtooth
+7446	Rabid Shardtooth
 7449	Chillwind Ravager
 7450	Ragged Owlbeast
 7451	Raging Owlbeast
 7453	Moontouched Owlbeast
 7454	Berserk Owlbeast
+7460	Ice Thistle Patriarch
 7505	Bloodmage Drazial
 7506	Bloodmage Lynnore
+7523	Suffering Highborne
+7524	Anguished Highborne
 7564	Marin Noggenfogger
 7572	Fallen Hero of the Horde
 7583	Sprinkle
@@ -5108,6 +5643,7 @@ ns.NAMES.n = [[
 7726	Grimtotem Naturalist
 7727	Grimtotem Shaman
 7729	Spirit of Kirith
+7730	Stonetalon Grunt
 7731	Innkeeper Jayka
 7733	Innkeeper Fizzgrimble
 7736	Innkeeper Shyria
@@ -5141,6 +5677,7 @@ ns.NAMES.n = [[
 7856	Southsea Freebooter
 7857	Southsea Dock Worker
 7858	Southsea Swashbuckler
+7865	Wildhammer Sentry
 7875	Hadoken Swiftstrider
 7876	Tran'rek
 7877	Latronicus Moonspear
@@ -5157,6 +5694,7 @@ ns.NAMES.n = [[
 7916	Erelas Ambersky
 7918	Stone Watcher of Norgannon
 7937	High Tinker Mekkatorque
+7939	Feathermoon Sentinel
 7941	Mardrack Greenwell
 7952	Zjolnir
 7953	Xar'Ti
@@ -5164,13 +5702,18 @@ ns.NAMES.n = [[
 7955	Milli Featherwhistle
 7956	Kindal Moonweaver
 7957	Jer'kai Moonweaver
+7975	Mulgore Protector
 7995	Vile Priestess Hexx
 7999	Tyrande Whisperwind
+8016	Barrens Guard
 8021	Orwin Gizzmick
 8022	Thadius Grimshade
 8026	Thyn'tel Bladeweaver
 8115	Witch Doctor Uzer'i
 8127	Antu'sul
+8147	Camp Mojache Brave
+8151	Nijel's Point Guard
+8155	Kargath Grunt
 8256	Curator Thorius
 8284	Dorius Stonetender
 8359	Ahanu
@@ -5195,6 +5738,19 @@ ns.NAMES.n = [[
 8509	Squire Maltrake
 8517	Xiggs Fuselighter
 8518	Rynthariel the Keymaster
+8520	Plague Ravager
+8526	Dark Caster
+8527	Scourge Guard
+8541	Hate Shrieker
+8542	Death Singer
+8546	Dark Adept
+8548	Vile Tutor
+8550	Shadowmage
+8555	Crypt Fiend
+8557	Crypt Horror
+8558	Crypt Slayer
+8560	Mossflayer Scout
+8561	Mossflayer Shadowhunter
 8563	Woodsman
 8564	Ranger
 8565	Pathstrider
@@ -5212,10 +5768,12 @@ ns.NAMES.n = [[
 8600	Plaguebat
 8601	Noxious Plaguebat
 8602	Monstrous Plaguebat
+8606	Living Decay
 8612	Screecher Spirit
 8659	Jes'rimon
 8679	Knaz Blunderflame
 8737	Linken
+8837	Muck Splash
 8879	Royal Historian Archesonus
 8923	Panzor the Invincible
 8929	Princess Moira Bronzebeard
@@ -5248,6 +5806,7 @@ ns.NAMES.n = [[
 9119	Muigin
 9136	Sha'ni Proudtusk
 9156	Ambassador Flamelash
+9165	Fledgling Pterrordax
 9166	Pterrordax
 9167	Frenzied Pterrordax
 9177	Oralius
@@ -5278,6 +5837,7 @@ ns.NAMES.n = [[
 9502	Phalanx
 9516	Lord Banehollow
 9518	Rakaiah
+9525	Freewind Brave
 9528	Arathandris Silversky
 9529	Maybess Riverbreeze
 9536	Maxwort Uberglint
@@ -5297,16 +5857,20 @@ ns.NAMES.n = [[
 9660	Agnar Beastamer
 9718	Ghok Bashguud
 9736	Quartermaster Zigris
+9778	Flamekin Torcher
+9779	Flamekin Rager
 9796	Galgar
 9816	Pyroguard Emberseer
 9860	Salia
 9861	Moora
 9878	Entropic Beast
 9879	Entropic Horror
+9916	Jarquia
 9938	Magmus
 9996	Winna Hazzard
 9997	Spraggle Frock
 9998	Shizzle
+10036	Brackenwall Enforcer
 10079	Brave Moonhorn
 10080	Sandarr Dunereaver
 10081	Dustwraith
@@ -5314,6 +5878,8 @@ ns.NAMES.n = [[
 10090	Belia Thundergranite
 10118	Nessa Shadowsong
 10136	Chemist Fuely
+10158	Moonkin
+10160	Raging Moonkin
 10176	Kaltunk
 10181	Lady Sylvanas Windrunner
 10182	Rexxar
@@ -5375,14 +5941,20 @@ ns.NAMES.n = [[
 10666	Gordo
 10667	Chromie
 10668	Beaten Corpse
+10696	Refuge Pointe Defender
 10717	Temporal Parasite
 10720	Galak Assassin
 10737	Shy-Rotam
 10738	High Chief Winterfall
 10739	Mulgris Deepriver
+10757	Boiling Elemental
+10759	Grimtotem Stomper
+10760	Grimtotem Geomancer
+10761	Grimtotem Reaver
 10778	Janice Felstone
 10781	Royal Overseer Bauhaus
 10782	Royal Factor Bathrilor
+10801	Jabbering Ghoul
 10806	Ursius
 10807	Brumeran
 10809	Stonespine
@@ -5450,12 +6022,15 @@ ns.NAMES.n = [[
 11106	Innkeeper Sikewa
 11116	Innkeeper Abeqwa
 11118	Innkeeper Vizzie
+11180	Bloodvenom Post Brave
 11188	Evie Whirlbrew
 11218	Kerlonian Evershade
 11219	Liladris Moonriver
 11259	Nataka Longhorn
 11261	Doctor Theolen Krastinov
 11286	Magistrate Marduke
+11290	Mossflayer Zombie
+11291	Unliving Mossflayer
 11378	Foreman Thazz'ril
 11401	Priestess Alathea
 11406	High Priest Rohan
@@ -5469,6 +6044,7 @@ ns.NAMES.n = [[
 11492	Alzzin the Wildshaper
 11496	Immol'thar
 11501	King Gordok
+11516	Timbermaw Warder
 11517	Oggleflint
 11518	Jergosh the Invoker
 11519	Bazzalan
@@ -5480,6 +6056,7 @@ ns.NAMES.n = [[
 11558	Kernda
 11559	Outcast Necromancer
 11561	Undead Ravager
+11562	Drysnap Crawler
 11596	Smeed Scrabblescrew
 11610	Kirsta Deepshadow
 11611	Cavalier Durgen
@@ -5491,12 +6068,18 @@ ns.NAMES.n = [[
 11625	Cork Gizelton
 11626	Rigger Gizelton
 11629	Jessica Redpath
+11681	Horde Deforester
+11682	Horde Grunt
+11683	Horde Shaman
+11697	Mannoroc Lasher
 11701	Mor'vek
 11706	Adon
 11711	Sentinel Aynasha
 11718	Sar Browneye
 11740	Dredge Striker
 11741	Dredge Crusher
+11744	Dust Stormer
+11746	Desert Rumbler
 11751	Rilan Howard
 11752	Blaise Montgomery
 11754	Meggi Peppinrocker
@@ -5526,11 +6109,16 @@ ns.NAMES.n = [[
 11877	Roon Wildmane
 11878	Nathanos Blightcaller
 11881	Twilight Geolord
+11882	Twilight Stonecaller
 11896	Borelgore
 11898	Crusader Lord Valdelmar
 11910	Grimtotem Ruffian
 11911	Grimtotem Mercenary
 11912	Grimtotem Brute
+11913	Grimtotem Sorcerer
+11915	Gogger Rock Keeper
+11917	Gogger Geomancer
+11918	Gogger Stonepounder
 11920	Goggeroc
 11936	Artist Renfray
 11937	Demon Portal Guardian
@@ -5541,6 +6129,7 @@ ns.NAMES.n = [[
 12046	Gor'marok the Ravager
 12126	Lord Tirion Fordring
 12144	Lunaclaw Spirit
+12160	Shadowglen Sentinel
 12178	Tortured Druid
 12179	Tortured Sentinel
 12196	Innkeeper Kaylisk
@@ -5555,8 +6144,13 @@ ns.NAMES.n = [[
 12296	Sickly Gazelle
 12298	Sickly Deer
 12336	Brother Crowley
+12338	Shadowprey Guardian
 12339	Demetria
 12340	Drulzegar Skraghook
+12352	Scarlet Trooper
+12377	Wailing Spectre
+12378	Damned Soul
+12380	Unliving Resident
 12384	Augustus the Touched
 12423	Guard Roberts
 12425	Flint Shadowmore
@@ -5565,6 +6159,7 @@ ns.NAMES.n = [[
 12429	Sentinel Shaya
 12430	Grunt Kor'ja
 12576	Grish Longrunner
+12580	Reginald Windsor
 12696	Senani Thunderheart
 12717	Muglash
 12719	Marukai
@@ -5582,9 +6177,13 @@ ns.NAMES.n = [[
 12863	Warsong Runner
 12867	Kuray'bin
 12877	Ertog Ragetusk
+12896	Silverwing Sentinel
+12897	Silverwing Warrior
 12902	Lorgus Jett
+12903	Splintertree Guard
 12920	Doctor Gregory Victor
 12940	Vorsha the Lasher
+13076	Dun Morogh Mountaineer
 13085	Myrokos Silentform
 13155	Deathstalker Agent
 13220	Layo Starstrike
@@ -5595,6 +6194,7 @@ ns.NAMES.n = [[
 13601	Tinkerer Gizlock
 13936	Ravenholdt
 14242	Sulhasa
+14304	Kor'kron Elite
 14321	Guard Fengus
 14322	Stomper Kreeg
 14323	Guard Slip'kik
@@ -5617,6 +6217,7 @@ ns.NAMES.n = [[
 14627	Hansel Heavyhands
 14634	Lookout Captain Lolo Longstriker
 14637	Zorbin Fandazzle
+14640	Zapped Cliff Giant
 14722	Clavicus Knavingham
 14723	Mistina Steelshield
 14724	Bubulo Acerbus
@@ -5625,6 +6226,7 @@ ns.NAMES.n = [[
 14727	Vehena
 14728	Rumstag Proudstrider
 14729	Ralston Farnsley
+14730	Revantusk Watcher
 14731	Lard
 14736	Primal Torntusk
 14737	Smith Slagtree
@@ -5636,6 +6238,9 @@ ns.NAMES.n = [[
 14828	Gelvas Grimegate
 14842	Melnan Darkstone
 14843	Kruban Darkblade
+14990	Defilers Emissary
+15105	Warsong Emissary
+15106	Frostwolf Emissary
 15165	Haughty Modiste
 15170	Rutgar Glyphshaper
 15171	Frankal Stonebridge
@@ -5649,12 +6254,15 @@ ns.NAMES.n = [[
 15190	Noggle Ficklespragg
 15191	Windcaller Proudhorn
 15194	Hermit Ortell
+15201	Twilight Flamereaver
 15215	Mistress Natalia Mar'alith
 15270	Huum Wildmane
 15306	Bor Wildmane
 15350	Horde Warbringer
 15351	Alliance Brigadier General
 15395	Nafien
+15466	Minion of Omen
+15692	Dark Iron Kidnapper
 15991	Lady Dena Kennedy
 16012	Mokvar
 16013	Deliana
@@ -5662,6 +6270,10 @@ ns.NAMES.n = [[
 16016	Anthion Harmon
 16033	Bodley
 16256	Jessica Chambers
+16422	Skeletal Soldier
+16423	Spectral Apparition
+16437	Spectral Spirit
+16438	Skeletal Trooper
 16458	Innkeeper Faralia
 16479	Polymorph Clone
 17804	Squire Rowe
@@ -5673,6 +6285,7 @@ ns.NAMES.n = [[
 41861	Fayran Elthas
 49808	Grenhild Darktalon
 185335	Summoned Incubus
+185336	Jezelle's Incubus
 205729	Boarton Shadetotem
 211022	Owen Thadd
 211033	Garion Wendell
@@ -5770,8 +6383,12 @@ ns.NAMES.n = [[
 249968	Hnaz Blunderflame
 250282	Vile Fin Seer
 250283	Vile Fin Attacker
+250539	Paladin Trainee
+250541	Paladin Trainee
 250873	Juvenile Vuldren
 250874	Vuldren Alpha
+250926	Scrawny Ursera
+250927	Shadowgale Ursera
 250929	Malfunctioning Cyclone Construct
 250937	Ursera Scavenger
 251096	Bitter Spirit
@@ -5795,8 +6412,10 @@ ns.NAMES.n = [[
 251376	Tai'ree Farsight
 251379	Dorii Brightwhisper
 251389	Akeri Duskblade
+251402	Cirrusfly Soldier
 251404	Cirrusfly Queen
 251448	Al'Aketh Neophyte
+251451	Al'Aketh Ambusher
 251487	Ventaari Brightwish
 251493	Captain McManus
 251507	Josephine Carson
@@ -5839,13 +6458,18 @@ ns.NAMES.n = [[
 252457	Mazzogore
 252475	Elaadrin Evengale
 252476	Talaanis Shadowsong
+252664	Al'Aketh Stormchaser
+252665	Al'Aketh Footsoldier
 252666	Commander Belguilos
 252762	Al'Aketh Guardian
 252763	Al'Aketh Spiritcaller
+252764	Al'Aketh Skypriest
 252765	Al'Aketh Blademaster
+252767	Al'Aketh Honor Guard
 252800	Aamelia Windfield
 252802	Hungry Bandit
 252863	Ferauu the Bludgeon
+252875	Bandit Henchman
 253002	Fillion Flamebreeze
 253004	Iaadaria Bitterwind
 253066	Umarak
@@ -5860,6 +6484,8 @@ ns.NAMES.n = [[
 253204	Dondallion Whisperwind
 253215	Ravasaur Matriarch
 253279	Alba Fairmoon
+253282	Shriekling Fledgling
+253283	Shriekling Matriarch
 253284	Fillion Flamebreeze
 253285	Fillion Flamebreeze
 253372	Dead Cultist
@@ -5867,6 +6493,7 @@ ns.NAMES.n = [[
 253431	Gelkis Captive
 253446	Haggard Bones
 253471	Mordent Evenshade
+253511	Al'Aketh Pillager
 253524	Bristleback Nomad
 253525	Bristleback Thornweaver
 253526	Bristleback Skullcrusher
@@ -5874,6 +6501,7 @@ ns.NAMES.n = [[
 253576	Hyusaa Quickbreeze
 253590	Valennia Stormfist
 253754	[DNT] Kill Credit: Dispel the Accursed Skull
+253782	Al'Aketh Attacker
 253844	Valennia Stormfist
 253851	Hagiak
 254040	Rokren
@@ -5885,6 +6513,8 @@ ns.NAMES.n = [[
 254151	Vayn Moongaze
 254283	Outcast Scout
 254284	Outcast Marauder
+254294	High Order Mage
+254296	Windshaper Shaman
 254344	Endaria Mistgaze
 254345	Syriel Nightrain
 254357	Khan Jehn
@@ -5920,6 +6550,7 @@ ns.NAMES.n = [[
 255771	Whisperfur
 255773	Brie
 255829	Clugfist
+255830	Malevolent Storm
 255853	Urs'endris
 255894	Innkeeper Zizplink
 255897	Friz Frazzlespark
@@ -5927,14 +6558,19 @@ ns.NAMES.n = [[
 255940	Donaal Downbreeze
 255995	Strashaz Soldier
 256083	Riaani Nightwind
+256108	Shadowgale Shrieker
 256222	Ketharas
 256247	Belathaan Brightwish
+256250	Living Storm
+256359	Dalaran Wizard
 256383	Meadowsbrook Farmhand
 256386	Dokimi
 256390	Marcy Baker
 256418	Krom'rosh
 256438	Halligan Turner
 256507	Belann Windwood
+256618	Windshaper Shaman
+256619	High Order Mage
 256626	Fennar Mossmane
 256627	Elder Mistpaw
 256629	Dala Fairmaw
@@ -5950,6 +6586,7 @@ ns.NAMES.n = [[
 256935	Malduko Cloudcrush
 256966	Skypriest Aanders
 256978	Brerufa
+256996	Al'Aketh Warrior
 257006	Nyalah Brightfire
 257018	Naleeia Tattermend
 257019	Nyassa Swiftdraught
@@ -6002,6 +6639,8 @@ ns.NAMES.n = [[
 259023	Veyric Thunderhame
 259046	Freshwater Crocolisk
 259057	Dunston Willis
+259058	Windshaper Shaman
+259060	High Order Mage
 259084	Denaaris Stargale
 259118	Muln Earthfury
 259119	Alaana Stormwalker
@@ -6027,6 +6666,7 @@ ns.NAMES.n = [[
 260070	Bertrand Ironbrow
 260080	Ember Bladewhisper
 260093	Garen Largo
+260101	Paladin Trainee
 260146	Sully McCleary
 260231	Argo Brinewhistle
 260271	Sully McCleary
@@ -6035,6 +6675,10 @@ ns.NAMES.n = [[
 260390	Captain Bentcoin
 260405	Wharfmaster Steamfizzle
 260422	Ashen Acolyte
+260428	Shadowvale Lurcher
+260430	Shadowvale Mystic
+260431	Shadowvale Lurcher
+260432	Shadowvale Mystic
 260440	Brashann Grimdark
 260540	Jasper Geartoggle
 260661	Suma Mossmane
@@ -6072,6 +6716,7 @@ ns.NAMES.n = [[
 264083	Gloomrise Soldier
 264089	Eluneth
 264265	Magus Olvek
+264287	Galestrider Handler
 264306	Awakened Fel Ash Slime
 264508	Blackthorne Courier
 264521	Daythor Brellan
@@ -6081,6 +6726,7 @@ ns.NAMES.n = [[
 265375	Veteran of the Third War
 265472	Riding Striped Dawnsaber
 265586	Thylaen
+265675	High Order Mage
 265756	Genn Fairweather
 265788	Kal'tinzan
 265809	Brakk
@@ -6162,9 +6808,11 @@ ns.NAMES.n = [[
 268679	Brazier of Eternal Flame
 268682	Migi
 268684	Thra
+268685	Mogra
 268701	Thatog
 268705	Aka'rai
 268762	Brazier of Offering
+268765	Lava Spout Totem
 268925	Night Elf Courier
 268992	Zimmix Sputterspark
 269068	Eylah Sunhorn
@@ -6177,6 +6825,7 @@ ns.NAMES.n = [[
 269255	[DNT] Kill Credit: Spread Incense
 269577	Dorgaron
 269647	Mus'hale
+269730	Risen Charger
 270038	Calder Gray
 270054	Tove Redstone
 270112	Saera Wirraway
@@ -6192,6 +6841,7 @@ ns.NAMES.n = [[
 270727	Gizzix Grimegurgle
 270780	Qujo
 270844	Sylessa Duskwhisper
+271034	Gragtharr
 271167	Guard Jameson
 271181	Eye of Kilrogg
 271346	Dragonmaw Infiltrator
@@ -6202,21 +6852,38 @@ ns.NAMES.n = [[
 271546	Mountaineer Gretchen
 271613	Unfinished Abomination
 271961	Webbed Forsaken
+271968	Forsaken Adventurer
 272054	Avatar of Saeyleenan
 272096	Befouled Webwood
 272203	Perith Stormhoof
 272526	Glix Xizzix
 272633	Nuara Tremorhoof
 273017	Fendaal Windstone
+273127	Finaida Earthbore
+273967	High Order Messenger
+274734	Yiyo Nightwalker
+274833	An'drak
+274834	Evermore
+274844	Culli Springwind
+274845	Pallwick Boneset
+274868	Gabbel Shattergale
+274873	Battlesmith Vaelgrim
+274912	Relreo Emberlight
+274916	Vigilant Deathguard
+274930	Lyvia Stormsinger
+274934	Amandriel
 275044	Dragonmaw Warder
 275045	Dragonmaw Saboteur
+275103	Deathguard Veteran
 275273	Brelinda McFarry
 275276	Nizook Boof
+275353	Merleaux
 275437	Dark Enforcer
 275491	Randal Emerson
 275657	Heglan Shadeeye
 275683	Sentinel Eralya Leafshadow
 275744	Sentinel Lynessa Duskblossom
+275767	Herak the Pillager
 275789	Malah Longwind
 275811	Pal'juh
 275954	Bareth Dawnstone
@@ -6224,21 +6891,32 @@ ns.NAMES.n = [[
 276110	Knight of Mourning
 276170	Belanaa Windveil
 276171	Oura Stormspinner
+276215	Kirin Tor Enforcer
 276401	Nascent Pylon Protector
+276415	Windshaper Guardian
+276416	Windshaper Elementalist
 276730	Swift Stormsaber
 276731	Swift Mistsaber
 276732	Swift Frostsaber
 276737	Swift Gray Ram
 276779	Swift Brown Ram
 276783	Swift White Ram
+276795	Anya Rince
+276798	Malus
+276804	Deelio
 276805	Swift Gray Wolf
 276832	Swift Timber Wolf
 276833	Swift Brown Wolf
 276876	Great Brown Kodo
 276877	Great Gray Kodo
 276879	Great White Kodo
+277062	Ancelina
+277067	Vela El'wyth
 277154	Kyle the Frenzied
 277182	Ahab Wheathoof
+277402	Xephos Lehparsi
+277723	Jaekal Galeshot
+278116	Adem Spiresong
 278305	Velician
 ]]
 ns.NAMES.o = [[

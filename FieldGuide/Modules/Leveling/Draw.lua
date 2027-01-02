@@ -10,7 +10,7 @@ ns.Draw = Draw
 local COLOR = {
     walk = { 0.98, 0.80, 0.20 }, fly = { 0.35, 0.75, 1.00 }, ride = { 0.35, 0.75, 1.00 }, hearth = { 0.60, 0.90, 0.60 },
 }
-Draw.KIND = { accept = { 1.00, 0.82, 0.10 }, objective = { 0.95, 0.45, 0.30 }, turnin = { 0.35, 0.85, 0.40 }, grind = { 0.80, 0.55, 0.95 }, flight = { 0.40, 0.75, 1.00 }, boss = { 0.90, 0.25, 0.25 } }
+Draw.KIND = { accept = { 1.00, 0.82, 0.10 }, objective = { 0.95, 0.45, 0.30 }, turnin = { 0.35, 0.85, 0.40 }, grind = { 0.80, 0.55, 0.95 }, flight = { 0.40, 0.75, 1.00 }, bind = { 0.55, 0.85, 0.95 }, dungeon = { 0.95, 0.30, 0.55 }, boss = { 0.90, 0.25, 0.25 } }
 
 Draw.NODE = { herb = { 0.45, 0.95, 0.35 }, ore = { 1.00, 0.62, 0.25 } }
 
@@ -103,19 +103,35 @@ end
 Draw.ClipBox, Draw.ClipCircle, Draw.Lines = ClipBox, ClipCircle, Lines
 
 -- Every piece of the trip still ahead: fn(x1, y1, x2, y2, kind, map)
+local AHEAD = 12          -- yards ahead on the way the line from the player aims at
 local function Pieces(fn)
     local legs, at = Guide.legs, Guide.at or 1
     local x, y, m = State.x, State.y, State.pos and State.pos.m
     if not m then return end
+    -- In the area of the quest (creatures to kill, things to pick up): nowhere to go, no line on the maps
+    if Guide.AtWork() then return end
     for i = at, #legs do
         local leg = legs[i]
         if leg.how == "walk" and leg.path then
             local p, from = leg.path.pts, 1
             if i == at then
                 if Guide.seg and Guide.leg == leg then
-                    fn(x, y, Guide.sx, Guide.sy, "walk", m)
-                    fn(Guide.sx, Guide.sy, p[Guide.seg + 2], p[Guide.seg + 3], "walk", m)
-                    from = Guide.seg + 2
+                    -- From the player to a point a little ahead on the way, not square to it: a player beside the line
+                    -- is led on along it rather than sideways back onto it
+                    local ax, ay, k = Guide.sx, Guide.sy, Guide.seg + 2
+                    local left = AHEAD
+                    while left > 0 and k <= #p - 1 do
+                        local d = sqrt((p[k] - ax) ^ 2 + (p[k + 1] - ay) ^ 2)
+                        if d > left then
+                            ax, ay = ax + (p[k] - ax) * left / d, ay + (p[k + 1] - ay) * left / d
+                            left = 0
+                        else
+                            ax, ay, left, k = p[k], p[k + 1], left - d, k + 2
+                        end
+                    end
+                    fn(x, y, ax, ay, "walk", m)
+                    if k <= #p - 1 then fn(ax, ay, p[k], p[k + 1], "walk", m) end
+                    from = k
                 end
             end
             for k = from, #p - 3, 2 do fn(p[k], p[k + 1], p[k + 2], p[k + 3], "walk", m) end

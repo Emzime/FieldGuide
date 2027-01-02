@@ -1757,6 +1757,7 @@ ns.NAMES.q_loc = [[
 4883	Geheimnisse bewahren
 4901	Wächter des Altars
 4902	Wildekin von Elune
+4903	Befehl des Kriegsherrn
 4904	Endlich frei
 4906	Weitere Verderbnis
 4921	In der Schlacht vermisst
@@ -1772,6 +1773,7 @@ ns.NAMES.q_loc = [[
 4969	Wissen der Kugel von Orahil
 4971	Eine Frage der Zeit
 4972	Tempus fugit
+4974	Für die Horde!
 4975	Die fertig gestellte Kugel von Noh'Orahil
 4976	Ablieferung der gesäuberten Kugel
 4984	Die Tierwelt leidet auch
@@ -2068,6 +2070,8 @@ ns.NAMES.q_loc = [[
 6394	Thazz'rils Hacke
 6395	Marlas letzter Wunsch
 6401	Kaya lebt
+6402	Treffen in Stormwind
+6403	Die große Maskerade
 6421	Steinschlagklamm
 6441	Satyrhörner
 6442	Die Naga am Zoramstrand
@@ -2075,6 +2079,8 @@ ns.NAMES.q_loc = [[
 6462	Troll-Glücksbringer
 6481	Der Irdene erhebt sich
 6482	Freiheit für Ruul
+6501	Das Großdrachenauge
+6502	Drachenfeueramulett
 6503	Die Kundschafter von Ashenvale
 6523	Schützt Kaya
 6541	Meldung bei Kadrak
@@ -2085,9 +2091,15 @@ ns.NAMES.q_loc = [[
 6566	Was der Wind erzählt
 6567	Der Champion der Horde
 6568	Nachricht von Rexxar
+6569	Oculus-Illusionen
 6570	Aschenschwinge
 6571	Warsongnachschub
+6582	Die Prüfung der Schädel, Scryer
+6583	Die Prüfung der Schädel, Somnus
+6584	Die Prüfung der Schädel, Chronalis
+6585	Die Prüfung der Schädel, Axtroz
 6601	Aufstieg...
+6602	Blut des schwarzen Großdrachen-Helden
 6603	Probleme in Winterspring
 6604	Wütende Wildekin
 6605	Eine seltsame Person
@@ -3550,15 +3562,27 @@ ns.NAMES.q_loc = [[
 99670	Rückkehr zu Jereman
 ]]
 ns.NAMES.n_loc = [[
+3	Fleischfresser
 6	Koboldgezücht
+36	Erntegolem
+38	Rohling der Defias
+40	Koboldminenarbeiter
+46	Murlocfutterwühler
 48	Skelettkrieger
+68	Stadtwache von Stormwind
 80	Koboldhilfsarbeiter
 92	Felselementar
+94	Taschendieb der Defias
 95	Schmuggler der Defias
+97	Wicht der Flusspfoten
+98	Zuchtmeister der Flusspfoten
 114	Erntebehüter
+115	Ernteschnitter
+117	Gnoll der Flusspfoten
 118	Streuner
 121	Pfadpirscher der Defias
 122	Straßenräuber der Defias
+124	Schläger der Flusspfoten
 126	Murlocküstenläufer
 127	Murlocgezeitenjäger
 171	Murlockrieger
@@ -3566,8 +3590,10 @@ ns.NAMES.n_loc = [[
 203	Skelettmagier
 205	Dunkelläufer der Nachtheuler
 206	Faulreißer der Nachtheuler
+210	Knochenkauer
 212	Krieger der Splitterfäuste
 213	Ausgehungerter Terrorwolf
+215	Nachtläufer der Defias
 219	Burgwart Lomar
 228	Avette Felwood
 232	Bauer Ray
@@ -3598,33 +3624,70 @@ ns.NAMES.n_loc = [[
 376	Hohepriesterin Laurena
 377	Priesterin Josetta
 381	Dockmeister Baren
+422	Murlocfleischfresser
 423	Bastard der Rotkammgnolle
 424	Wilderer der Rotkammgnolle
 426	Schläger der Rotkammgnolle
+429	Dunkelwirker der Schattenfelle
 430	Mystiker der Rotkammgnolle
+431	Töter der Schattenfelle
+432	Schläger der Schattenfelle
+433	Gnoll der Schattenfelle
+434	Tollwütiger Gnoll der Schattenfelle
 435	Held der Blackrock
+437	Renegat der Blackrock
+440	Grunzer der Blackrock
+442	Tarantel
+445	Alpha der Rotkammgnolle
+446	Berster der Rotkammgnolle
 449	Knöchelhauer der Defias
+452	Bandit der Flusspfoten
+453	Mystiker der Flusspfoten
+456	Schwaches Murlocorakel
+458	Murlocjäger
 464	Wache Parker
 467	Der Verräter der Defias
 474	Abtrünniger Hexer der Defias
+475	Koboldtunnelgräber
 476	Koboldgeomant
+478	Kundschafter der Flusspfoten
+480	Rostiger Erntegolem
+485	Kundschafter der Blackrock
 491	Rüstmeister Lewis
+500	Späher der Flusspfoten
+501	Kräuterkundiger der Flusspfoten
 504	Fallensteller der Defias
 505	Große Tarantel
+513	Murlocnetzer
 514	Schmied Argus
+515	Murlocräuber
 517	Murlocorakel
 524	Felsnischeneber
 531	Skelettsatanskreatur
 533	Schattenwirker der Nachtheuler
 539	Zwerggiftweberspinne
+545	Murlocgezeitenrufer
+548	Schwacher Murlocgezeitenrufer
 565	Tollwütiger Terrorwolf
+568	Krieger der Schattenfelle
+570	Hirnfresser
 576	Behüterin Ladimore
+578	Murlocspäher
+580	Zwangsarbeiter der Rotkammgnolle
+588	Späher der Bloodscalp
 589	Plünderer der Defias
 590	Ausplünderer der Defias
+595	Jäger der Bloodscalp
+597	Berserker der Bloodscalp
 604	Seuchenverbreiter
+615	Fährtenleser der Blackrock
 628	Schwarzer Verheerer
 639	Edwin van Cleef
+660	Hexendoktor der Bloodscalp
 669	Jäger der Skullsplitter
+670	Hexendoktor der Skullsplitter
+671	Kopfjäger der Bloodscalp
+674	Akkordminenarbeiter der Venture Co.
 678	Raufer der Mosh'Ogg
 679	Schamane der Mosh'Ogg
 681	Junger Schlingendorntiger
@@ -3634,32 +3697,50 @@ ns.NAMES.n_loc = [[
 685	Schlingendornraptor
 686	Schmetterschwanz
 687	Dschungelpirscher
+689	Kristallrückenbasilisk
+690	Kaltaugenbasilisk
+691	Geringer Wasserelementar
+701	Mystiker der Bloodscalp
+702	Aasfresser der Bloodscalp
 706	Trollwelpe der Frostmane
 707	Trogg der Felsenkiefer
 708	Kleiner Klippeneber
 709	Kriegstreiber der Mosh'Ogg
 710	Zauberkundiger der Mosh'Ogg
+712	Hauer der Rotkammgnolle
 718	Sire S. J. Erlgadin
 724	Bulliger Trogg der Felsenkiefer
+732	Murloclauerer
 735	Murlocbachläufer
 738	Gefreiter Thorsen
 739	Bruder Nimetz
+740	Halbwüchsiger Welpe
+744	Grüne Bannschuppe
 747	Marschenmurloc
 750	Marschentintenspucker
 751	Marschenfleischfresser
 752	Marschenorakel
+755	Matschlauerer der Verirrten
 759	Jäger der Verirrten
+760	Matschkrabbler der Verirrten
+764	Sumpfwandler
 767	Sumpfjaguar
+769	Todesstoßtarantel
 781	Kopfjäger der Skullsplitter
 783	Berserker der Skullsplitter
 785	Skelettwärter
 787	Skelettheiler
+819	Diener von Ilgalar
 822	Junger Waldbär
+824	Buddler der Defias
 840	Behüter Backus
+853	Gebirgsjäger von Coldridge
 858	Trauerspinner
 878	Späher Galiaan
 888	Behüter Dodds
+889	Oger der Splitterfäuste
 892	Zuchtmeister der Splitterfäuste
+898	Worg der Nachtheuler
 900	Büttel Conacher
 903	Wache Howe
 909	Nachtklinge der Defias
@@ -3672,58 +3753,103 @@ ns.NAMES.n_loc = [[
 937	Kurzens Dschungelkämpfer
 938	Kurzens Kommandosoldat
 939	Kurzens Elitesoldat
+940	Kurzens Medizinmann
 941	Kurzens Kopfschrumpfer
+946	Novize der Frostmane
+950	Sumpfredner
 951	Bruder Paxton
 952	Bruder Neals
 978	Kurzens Stabschef
 1007	Gnoll der Moosfelle
 1008	Bastard der Moosfelle
+1010	Moorläufer der Moosfelle
+1011	Fallensteller der Moosfelle
+1012	Schläger der Moosfelle
+1015	Hochlandraptor
+1016	Hochlandschmetterschwanz
+1017	Hochlandsensenklaue
+1018	Hochlandscharfzahn
+1019	Alter Scharfzahn
 1020	Scheckiger Raptor
 1021	Scheckiger Kreischer
 1022	Scheckige Sensenklaue
 1023	Scheckiger Scharfzahn
 1024	Murloc der Blaukiemen
+1025	Pfützenspringer der Blaukiemen
+1028	Matschkrabbler der Blaukiemen
+1031	Purpurroter Brühschlammer
+1033	Monströser Brühschlammer
+1034	Räuber der Dragonmaw
 1040	Moorkrabbler
+1043	Verirrter Welpe
 1051	Dunkeleisenzwerg
 1052	Saboteur der Dunkeleisenzwerge
 1053	Tunnelgräber der Dunkeleisenzwerge
 1054	Demolierer der Dunkeleisenzwerge
+1057	Knochenwärter der Dragonmaw
+1064	Grunzer von Grom'gol
+1069	Purpurroter Welpe
 1071	Longbraid der Grimmige
 1077	Ausgrabungsleiter Whelgar
+1082	Sägezahnkrokilisk
+1083	Murlocküstenschläger
 1084	Junger Sägezahnkrokilisk
 1085	Alter Schlingendorntiger
 1089	Gebirgsjäger Cobbleflint
 1090	Gebirgsjäger Wallbang
 1091	Gebirgsjäger Gravelgaw
 1093	Chefingenieur Hinderweir VII.
+1094	Minenarbeiter der Venture Co.
+1096	Geologe der Venture Co.
+1108	Nebeltalgorilla
 1110	Skeletträuber
+1111	Egelpirscher
 1115	Schädelhauer der Felsenkiefer
+1116	Wegelagerer der Felsenkiefer
 1117	Knochenknacker der Felsenkiefer
+1118	Kreuzbrecher der Felsenkiefer
+1120	Troll der Frostmane
+1122	Balgabzieher der Frostmane
 1123	Kopfjäger der Frostmane
 1126	Großer Klippeneber
 1127	Alter Klippeneber
+1131	Winterwolf
+1134	Junger Wendigo
 1139	Magistrat Bluntnose
 1142	Schläger der Mosh'Ogg
 1144	Hexendoktor der Mosh'Ogg
+1151	Salzwasserkrokilisk
 1157	Verfluchter Seemann
 1158	Verfluchter Marinesoldat
 1161	Splittersteintrogg
 1162	Späher der Splittersteintroggs
 1163	Schädelhauer der Splittersteintroggs
 1164	Knochenknacker der Splittersteintroggs
+1165	Geomant der Splittersteintroggs
 1166	Seher der Splittersteintroggs
+1167	Buddler der Splittersteintroggs
+1169	Aufrührer der Dunkeleisenzwerge
+1172	Gezücht der Tunnelratten
+1173	Späher der Tunnelratten
+1174	Geomant der Tunnelratten
+1175	Buddler der Tunnelratten
 1178	Oger der Mo'grosh
 1179	Vollstrecker der Mo'grosh
 1180	Schläger der Mo'grosh
 1182	Bruder Anton
+1185	Holzlauerer
 1187	Daryl der Jüngling
+1188	Ergrauter Schwarzbär
 1192	Alter Bergeber
+1193	Lochfrenzy
 1194	Bergbussard
 1196	Eisklauenbär
 1197	Schamane der Splittersteintroggs
+1199	Halbwüchsiger Schneeleopard
 1201	Schneeleopard
 1206	Knirscher
 1207	Muskelprotz
+1211	Lepragnom
 1212	Bischof Farthing
 1215	Alchimist Mallory
 1218	Kräuterkundige Pomeroy
@@ -3731,10 +3857,12 @@ ns.NAMES.n_loc = [[
 1239	Erster Maat Fitzsimmons
 1244	Rethiel der Sumpfhüter
 1247	Gastwirt Belm
+1251	Feuertreiber der Splitterfäuste
 1253	Vater Gavin
 1254	Großknecht Stonebrow
 1256	Steinbruchmeister Thesten
 1267	Ragnar Donnerbräu
+1270	Stinkender Leichnam
 1284	Erzbischof Benedictus
 1340	Gebirgsjäger Kadrell
 1342	Gebirgsjäger Rockgar
@@ -3743,7 +3871,11 @@ ns.NAMES.n_loc = [[
 1356	Ausgrabungsleiter Stormpike
 1374	Rejold Gerstenbräu
 1375	Marleth Gerstenbräu
+1397	Seher der Frostmane
+1418	Räuber der Blaukiemen
+1423	Wache von Stormwind
 1426	Minenarbeiter der Flusspfoten
+1434	Wachposten von Menethil
 1435	Zardeth von den Blackclaw
 1442	Helgrum der Hurtige
 1444	Bruder Kristoff
@@ -3755,9 +3887,16 @@ ns.NAMES.n_loc = [[
 1502	Elender Zombie
 1504	Junger Nachtweber
 1505	Nachtweber
+1506	Scharlachroter Konvertit
+1507	Scharlachroter Initiand
 1515	Exekutor Zygand
 1518	Apotheker Johaan
 1519	Todeswache Simmer
+1520	Klappernder Skelettsoldat
+1523	Trümmerschädelsoldat
+1525	Faulender Toter
+1526	Verheerter Kadaver
+1527	Hungernder Toter
 1529	Blutender Schrecken
 1530	Faulender Vorfahr
 1532	Wandernder Geist
@@ -3766,42 +3905,102 @@ ns.NAMES.n_loc = [[
 1536	Scharlachroter Missionar
 1537	Scharlachroter Zelot
 1538	Scharlachrotes Ordensmitglied
+1540	Scharlachroter Vorposten
+1543	Pfützenspringer der Finsterflossen
+1548	Verfluchter Schattenhund
+1549	Gefräßiger Schattenhund
+1550	Donnerschwanzbasilisk
+1551	Eisenkieferbasilisk
+1554	Vampirnachtsauger
+1555	Heimtückischer Nachtweber
+1557	Alter Nebeltalgorilla
+1558	Silberrückenpatriarch
 1563	Schwadroneur der Blutsegelbukaniere
+1564	Hexenmeister der Blutsegelbukaniere
 1568	Totengräber Mordo
 1569	Schattenpriester Sarvis
 1570	Exekutor Arren
 1652	Todeswache Burgess
 1660	Scharlachrote Leibwache
 1661	Novize Elreth
+1674	Gnoll der Moderfelle
 1675	Bastard der Moderfelle
+1693	Lochkrokilisk
 1696	Targorr der Schreckliche
+1713	Alter Schattentatzenpanther
+1718	Räuber der Felsenkiefer
 1719	Aufseher Thelwater
 1720	Bruegal Eisenfaust
+1727	Tagelöhner der Defias
 1738	Todeswache Terrence
 1740	Todeswache Saltain
 1742	Todeswache Bartholomew
 1746	Todeswache Cyrus
 1748	Hochlord Bolvar Fordragon
 1755	Marzon die Stille Klinge
+1767	Schredder der Finsterflossen
+1768	Gezeitenjäger der Finsterflossen
 1769	Moonrage-Weißskalp
+1770	Moonrage-Dunkelläufer
+1772	Lichtungsläufer der Moderfelle
+1780	Moospirscher
+1781	Nebelkrabbler
+1782	Moonrage-Dunkelseele
 1783	Skelettschinder
+1784	Skelettzauberhexer
+1785	Skelettschrecker
+1787	Skeletthenker
 1791	Sabbernder Ghul
+1793	Faulender Ghul
+1796	Eiskalter Ghul
+1802	Hungerndes Gespenst
+1804	Klagender Tod
+1806	Böser Brühschleimer
+1808	Verschlingender Brühschlammer
+1812	Faulendes Ungetüm
+1815	Kranker Schwarzbär
 1816	Kranker Grizzly
 1817	Kranker Wolf
+1822	Giftnebellauerer
 1826	Scharlachroter Magier
 1831	Scharlachroter Jäger
 1833	Scharlachroter Ritter
 1842	Hochlord Taelan Fordring
 1854	Hohepriester Thel'danis
+1865	Räuber von Rabenklaue
+1866	Sklave von Rabenklaue
+1867	Lehrling von Dalaran
+1868	Diener von Rabenklaue
+1869	Held von Rabenklaue
+1883	Scharlachroter Tagelöhner
+1884	Scharlachroter Holzfäller
 1888	Behüter von Dalaran
 1889	Hexer von Dalaran
 1890	Klapperndes Skelett
 1907	Forscher der Naga
+1908	Orakel der Finsterflossen
+1909	Seepirscher der Finsterflossen
+1912	Beschützer von Dalaran
+1913	Wärter von Dalaran
+1914	Magier von Dalaran
+1915	Herbeizauberer von Dalaran
 1922	Grauer Forstwolf
+1923	Blutschnauzenworg
 1931	Gefangener Scharlachroter Zelot
+1934	Bauer von Tirisfal
+1935	Landarbeiter von Tirisfal
 1937	Apotheker Renferrel
+1940	Seuchenwirker der Moderfelle
 1941	Grabräuber der Moderfelle
+1942	Wilder der Moderfelle
+1943	Tobendes Moderfell
+1949	Diener von Azora
 1952	Hochexekutor Hadrec
+1953	Seeschleicher
+1955	Seekrabbler
+1956	Alter Seekrabbler
+1957	Küstenkrabbler der Finsterflossen
+1958	Gezeitenrufer der Finsterflossen
 1959	Gebirgsjäger Gerstenbräu
 1965	Gebirgsjäger Thalos
 1973	Wächter von Rabenklaue
@@ -3809,8 +4008,26 @@ ns.NAMES.n_loc = [[
 1978	Todespirscher Erland
 1984	Junger Disteleber
 1985	Disteleber
+1986	Waldweberspinne
 1996	Strigidkreischer
 1998	Waldweberlauerer
+2002	Frecher Grimmling
+2003	Schattengrimmling
+2004	Dunkler Grimmling
+2005	Heimtückischer Grell
+2008	Krieger der Knarzklauen
+2009	Schamane der Knarzklauen
+2010	Verteidiger der Knarzklauen
+2011	Augur der Knarzklauen
+2012	Pfadfinder der Knarzklauen
+2013	Rächer der Knarzklauen
+2015	Harpyie der Blutfedern
+2017	Schurkin der Blutfedern
+2021	Matriarchin der Blutfedern
+2022	Bäumling
+2027	Bäumlingtrampler
+2029	Morastbäumling
+2030	Alter Bäumling
 2031	Junger Nachtsäbler
 2032	Räudiger Nachtsäbler
 2039	Ursal der Raufer
@@ -3822,6 +4039,7 @@ ns.NAMES.n_loc = [[
 2060	Ratsherr Smithers
 2079	Konservator Ilthalaine
 2081	Schildwache Kyra Starsong
+2089	Riesiger Sumpflandkrokilisk
 2102	Grunzer der Dragonmaw
 2103	Späher der Dragonmaw
 2121	Schattenpriester Allister
@@ -3830,25 +4048,54 @@ ns.NAMES.n_loc = [[
 2151	Mondpriesterin Amara
 2152	Wegelagerer der Knarzklauen
 2155	Schildwache Shayla Nightbreeze
+2156	Gesprungener Golem
 2164	Tollwütiger Distelbär
+2165	Ergrauter Distelbär
 2167	Pfadfinder der Schwarzfelle
+2168	Krieger der Schwarzfelle
+2169	Totemiker der Schwarzfelle
+2170	Ursa der Schwarzfelle
+2176	Verfluchte Hochgeborene
+2177	Zuckender Hochgeborener
+2178	Klagende Hochgeborene
+2179	Wellenreiter der Sturmschuppen
+2180	Sirene der Sturmschuppen
 2181	Myrmidone der Sturmschuppen
 2182	Zauberhexerin der Sturmschuppen
 2183	Krieger der Sturmschuppen
+2187	Alter Dunkelküstendrescher
+2189	Übler Grimmling
+2190	Wilder Grell
 2198	Ausrufer Goodman
+2203	Seher der Grauflossen
 2211	Gefangener Gebirgsjäger
 2214	Todespirscherin Lesh
 2215	Hochexekutorin Darthalia
 2216	Apotheker Lydon
+2237	Mondpirscherpatriarch
 2240	Schleicher des Syndikats
 2241	Dieb des Syndikats
+2242	Spion des Syndikats
+2243	Wachposten des Syndikats
+2244	Schattenmagier des Syndikats
+2246	Auftragsmörder des Syndikats
+2247	Vollstrecker des Syndikats
+2248	Höhlenyeti
+2249	Wilder Yeti
+2250	Bergyeti
+2251	Riesenyeti
+2252	Crushridge-Oger
+2253	Crushridge-Schläger
 2254	Crushridge-Raufer
 2260	Schurke des Syndikats
 2261	Wachmann des Syndikats
 2265	Schmiedelehrling von Hillsbrad
 2266	Bauer von Hillsbrad
 2267	Arbeiter von Hillsbrad
+2268	Fußsoldat von Hillsbrad
 2269	Minenarbeiter von Hillsbrad
+2270	Wachposten von Hillsbrad
+2271	Schildwache von Dalaran
 2276	Magistrat Henry Maleb
 2277	Meister der Lehren Dibbs
 2285	Graf Remington Ridgewell
@@ -3856,31 +4103,46 @@ ns.NAMES.n_loc = [[
 2304	Captain Eisenberg
 2305	Großknecht Bonds
 2318	Schattenmagier der Arguswacht
+2319	Hexer des Syndikats
 2324	Windsprecher der Schwarzfelle
 2333	Handlanger Valik
 2335	Magistrat Burnside
+2336	Fanatikerin des dunklen Strangs
+2339	Twilight-Rohling
 2344	Gebirgsjäger von Dun Garok
 2345	Scharfschütze von Dun Garok
 2346	Priester von Dun Garok
+2348	Alter Mooskrabbler
+2349	Riesiger Mooskrabbler
+2350	Waldmooskrabbler
 2352	Gastwirt Anderson
 2358	Beschwörer von Dalaran
 2359	Elementarsklave
 2360	Landarbeiter von Hillsbrad
 2366	Barkeeper Kelly
+2368	Küstenpirscher der Säbelflossen
 2369	Küstenjäger der Säbelflossen
 2371	Sirene der Säbelflossen
+2372	Gnoll der Morastschnauzen
+2373	Schamane der Morastschnauzen
+2374	Matschkrabbler der Fetzenflossen
+2375	Küstenläufer der Fetzenflossen
 2376	Orakel der Fetzenflossen
 2377	Gezeitenjäger der Fetzenflossen
+2384	Verhungernder Berglöwe
+2386	Wache von Southshore
 2387	Ratsherr von Hillsbrad
 2388	Gastwirt Shay
 2403	Bauer Getz
 2404	Schmied Verringtan
+2405	Todeswache von Tarrens Mühle
 2406	Berglöwe
 2407	Titanischer Berglöwe
 2418	Todeswache Samsa
 2419	Todeswache Humbert
 2429	Novize Thaivand
 2430	Küchenchef Jessen
+2431	Kerkermeister Borhuin
 2437	Bewahrer Bel'varil
 2448	Amtmann Horatio Whitesteed
 2449	Bürger Wilkes
@@ -3894,7 +4156,10 @@ ns.NAMES.n_loc = [[
 2500	Kapitän Hecklebury Smotts
 2501	Seewolf MacKinley
 2502	Zitterhand Phillipe
+2503	Großknecht von Hillsbrad
 2505	Salzwasserschnappkiefer
+2521	Blaumähnengorilla
+2522	Jagueropirscher
 2542	Catelyn die Klinge
 2543	Erzmagier Ansirem Runeweaver
 2546	Flottenmeister Firallon
@@ -3903,7 +4168,9 @@ ns.NAMES.n_loc = [[
 2554	Axtwerfer der Witherbark
 2555	Hexendoktor der Witherbark
 2556	Kopfjäger der Witherbark
+2557	Schattenjäger der Witherbark
 2558	Berserker der Witherbark
+2561	Hochlandfleischpirscher
 2562	Oger der Felsfäuste
 2564	Vollstrecker der Felsfäuste
 2566	Schläger der Felsfäuste
@@ -3911,23 +4178,61 @@ ns.NAMES.n_loc = [[
 2569	Raufer der Felsfäuste
 2570	Schamane der Felsfäuste
 2571	Lord der Felsfäuste
+2572	Kobold der Trockenstoppel
+2573	Feldvermesser der Trockenstoppel
+2574	Buddler der Trockenstoppel
+2581	Miliz der Dabyries
+2582	Hilfsarbeiter der Dabyries
 2586	Straßenräuber des Syndikats
+2587	Pfadpirscher des Syndikats
 2588	Streuner des Syndikats
 2589	Söldner des Syndikats
 2590	Herbeizauberer des Syndikats
+2592	Rumpelnder Verbannter
 2595	Räuber der Säbelflossen
 2596	Zauberhexerin der Säbelflossen
 2616	Freibeuter Groy
+2618	Peon von Hammerfall
+2619	Grunzer von Hammerfall
+2621	Wächter von Hammerfall
 2634	Prinzessin Poobah
+2640	Hexendoktor der Vilebranch
 2643	Berserker der Vilebranch
 2645	Schattenjäger der Vilebranch
 2646	Bluttrinker der Vilebranch
 2647	Seelenfresser der Vilebranch
 2648	Aman'zasiwache der Vilebranch
+2649	Skalpierer der Witherbark
+2650	Zelot der Witherbark
+2651	Balgabzieher der Witherbark
+2652	Giftmischer der Witherbark
 2655	Grüner Schlamm
 2656	Jadegrüner Brühschlammer
+2686	Brutwache der Witherbark
+2692	Hochtalspäher
+2693	Hochtalschütze
 2705	Braumeister Bilger
 2708	Erzmagier Malin
+2716	Wyrmjäger der Staubspeier
+2717	Raufer der Staubspeier
+2719	Lord der Staubspeier
+2720	Ogermagier der Staubspeier
+2723	Steingolem
+2725	Brühender Welpe
+2727	Klippenkojote
+2728	Wilder Klippenkojote
+2730	Tollwütiger Klippenkojote
+2731	Kammpirscher
+2734	Kammpirscherpatriarch
+2735	Kleiner Felselementar
+2736	Großer Felselementar
+2739	Tunnelgräber der Schattenschmiede
+2740	Dunkelwirker der Schattenschmiede
+2742	Sänger der Schattenschmiede
+2743	Krieger der Schattenschmiede
+2760	Brennender Verbannter
+2761	Schäumender Verbannter
+2762	Donnernder Verbannter
 2766	Lolo der Ausguck
 2767	Erster Maat Nilzlix
 2769	Kapitän Steelgut
@@ -3937,6 +4242,8 @@ ns.NAMES.n_loc = [[
 2785	Theldurin der Verirrte
 2788	Lehrling Kryten
 2790	Großsteinmetz Marblesten
+2791	Wütender Felselementar
+2831	Riesenbussard
 2893	Knochenknacker der Steingrufttroggs
 2910	Ausgrabungsleiter Ryedol
 2911	Archäologe Flagongut
@@ -3945,6 +4252,7 @@ ns.NAMES.n_loc = [[
 2916	Historiker Karnik
 2917	Ausgrabungsleiter Remtravel
 2918	Berater Belgrum
+2923	Räudige Silbermähne
 2925	Silbermähnenheuler
 2926	Silbermähnenpirscher
 2929	Wilde Eulenbestie
@@ -3953,35 +4261,63 @@ ns.NAMES.n_loc = [[
 2949	Gerber der Bleichmähnen
 2950	Kürschner der Bleichmähnen
 2951	Wilderer der Bleichmähnen
+2952	Stacheleber der Borstennacken
+2953	Schamane der Borstennacken
+2954	Kampfeber der Borstennacken
 2956	Erwachsener Ebenenschreiter
 2959	Präriepirscher
+2962	Harpyie der Windfurien
+2963	Windhexe der Windfurien
+2964	Zauberhexerin der Windfurien
+2965	Matriarchin der Windfurien
+2966	Kampfeber
 2967	Zentaur der Galak
 2968	Kundschafter der Galak
 2970	Sturzflieger
+2975	Mietling der Venture Co.
+2976	Hilfsarbeiter der Venture Co.
 2978	Tagelöhner der Venture Co.
 2979	Vorsteher der Venture Co.
 2981	Häuptling Hawkwind
 2982	Seher Graytongue
 2984	Seher Wiserunner
+2989	Buddler von Bael'dun
+2990	Gutachter von Bael'dun
 2991	Großmutter Hawkwind
 2994	Vorfahrengeist
 3047	Erzmagier Shymm
+3084	Behüter von Thunder Bluff
 3098	Scheckiger Eber
 3099	Scheckiger Terroreber
 3101	Übler Familiar
+3102	Teufelspirscher
 3107	Brandungskriecher
+3110	Schaudermagenkrokilisk
 3111	Stacheleber der Grimmhauer
 3112	Späher der Grimmhauer
 3113	Staubläufer der Grimmhauer
 3114	Schlachtwache der Grimmhauer
+3115	Harpyie der Staubschwingen
+3116	Plünderin der Staubschwingen
 3117	Wilde der Staubschwingen
 3118	Sturmhexe der Staubschwingen
+3119	Zwangsarbeiter der Kolkar
+3120	Kundschafter der Kolkar
+3121	Durotar-Tiger
+3123	Blutkrallensensenschlund
 3126	Gepanzerter Skorpid
 3128	Matrose von Kul Tiras
 3129	Marinesoldat von Kul Tiras
+3130	Donnerechse
+3131	Blitzechse
 3144	Etrigg
 3188	Meister Gadrin
 3191	Koch Torka
+3195	Rohling der Burning Blade
+3196	Neophyt der Burning Blade
+3197	Fanatiker der Burning Blade
+3198	Lehrling der Burning Blade
+3199	Kultist der Burning Blade
 3206	Voodootroll
 3207	Verhexter Troll
 3209	Kriegerheldin Windfeather
@@ -3989,6 +4325,7 @@ ns.NAMES.n_loc = [[
 3232	Eindringling der Borstennacken
 3233	Hüter des Wissens Raintotem
 3238	Sturmechse
+3252	Silithidschwärmer
 3260	Wassersucher der Borstennacken
 3261	Dornenwirker der Borstennacken
 3263	Geomant der Borstennacken
@@ -3997,14 +4334,33 @@ ns.NAMES.n_loc = [[
 3267	Wassersucher der Grimmhauer
 3268	Dornenwirker der Grimmhauer
 3269	Geomant der Grimmhauer
+3276	Harpyie der Hexenschwingen
+3277	Wildfeder der Hexenschwingen
+3278	Töterin der Hexenschwingen
+3280	Windruferin der Hexenschwingen
+3282	Söldner der Venture Co.
+3283	Vollstrecker der Venture Co.
+3284	Zwangsarbeiter der Venture Co.
+3285	Peon der Venture Co.
+3286	Vorarbeiter der Venture Co.
 3292	Braumeister Drohn
+3297	Behüter von Sen'jin
 3304	Meister Vornal
 3374	Ausgräber von Bael'dun
 3375	Großknecht von Bael'dun
+3376	Soldat von Bael'dun
+3377	Scharfschütze von Bael'dun
+3378	Offizier von Bael'dun
+3379	Haudrauf der Burning Blade
+3380	Akolyt der Burning Blade
 3381	Brigant der Südmeerfreibeuter
 3382	Kanonier der Südmeerfreibeuter
+3383	Halsabschneider der Südmeerfreibeuter
+3384	Kaperer der Südmeerfreibeuter
+3385	Marinesoldat von Theramore
 3390	Apotheker Helbrim
 3393	Captain Hellstieg
+3416	Savannenmatriarchin
 3419	Apothekerin Zamah
 3421	Feegly der Verbannte
 3430	Quetschzahn
@@ -4012,9 +4368,15 @@ ns.NAMES.n_loc = [[
 3453	Werftmeister Dizzywig
 3454	Kanonier Hecksler
 3455	Kanonier Knoch
+3456	Pfadfinder der Grimmhauer
+3457	Schleicher der Grimmhauer
+3458	Seher der Grimmhauer
+3459	Kriegsberserker der Grimmhauer
+3461	Oasenschnappkiefer
 3516	Erzdruide Fandral Staghelm
 3519	Schildwache Arynia Cloudsbreak
 3520	Alte Emma
+3566	Flachlandstreuner
 3568	Nebel
 3586	Minenarbeiter Johnson
 3639	Schildwache Tysha Moonblade
@@ -4024,6 +4386,12 @@ ns.NAMES.n_loc = [[
 3665	Kranführer Bigglefuzz
 3669	Lord Kobrahn
 3694	Schildwache Selarin
+3711	Myrmidone der Rächerflossen
+3712	Klingenschwanz der Rächerflossen
+3713	Wellenreiter der Rächerflossen
+3717	Zauberhexerin der Rächerflossen
+3725	Kultist des dunklen Strangs
+3732	Sucher der Verlassenen
 3743	Krieger der Fäulnisklauen
 3746	Höhlenbehüter der Fäulnisklauen
 3749	Ursa der Fäulnisklauen
@@ -4032,6 +4400,18 @@ ns.NAMES.n_loc = [[
 3754	Verräter von Xavian
 3755	Teufelsanbeter von Xavian
 3757	Höllenrufer von Xavian
+3763	Schattenpirscher der Teufelshufe
+3767	Schwindler der Herzschinder
+3770	Schattenpirscher der Herzschinder
+3772	Geringe Teufelswache
+3774	Teufelstöter
+3780	Schattendickichtmoosfresser
+3783	Schattendickichtregenrufer
+3789	Terrowulf-Fleischreißer
+3799	Abtrünniger Druide
+3806	Spitzel der Verlassenen
+3807	Auftragsmörder der Verlassenen
+3808	Dunkelpirscher der Verlassenen
 3809	Ashenvalebär
 3817	Schattenhornhirsch
 3836	Gebirgsjägerin Pebblebitty
@@ -4041,11 +4421,16 @@ ns.NAMES.n_loc = [[
 3886	Klingenklaue der Metzger
 3891	Teronis' Leichnam
 3917	Beschmutzter Wasserelementar
+3919	Welkes Urtum
+3921	Ursa der Distelfelle
+3922	Totemiker der Distelfelle
+3923	Höhlenbehüter der Distelfelle
 3924	Schamane der Distelfelle
 3925	Rächer der Distelfelle
 3927	Wolfmeister Nandos
 3932	Wache von Blutreißer
 3934	Gastwirt Boorand Plainswind
+3944	Priesterin der Rächerflossen
 3945	Karawanenführer Ruzzgot
 3974	Hundemeister Loksey
 3977	Hochinquisitor Whitemane
@@ -4055,23 +4440,41 @@ ns.NAMES.n_loc = [[
 3991	Roder der Venture Co.
 3994	Bewahrer Albagorm
 3995	Hexendoktor Jin'Zil
+3999	Buddler der Scherwindmine
+4003	Geomant der Scherwindmine
+4004	Oberanführer der Scherwindmine
 4005	Kluftmooskrabbler
+4006	Kluftmoosnetzweber
 4007	Kluftmoosgiftspucker
+4008	Klippenstürmer
+4013	Prachtschwingenhimmelsjäger
+4020	Blutsaftbestie
 4022	Harpyie der Blutfurien
 4023	Wildfeder der Blutfurien
 4024	Töterin der Blutfurien
 4025	Wegelagerin der Blutfurien
+4026	Windruferin der Blutfurien
+4027	Sturmhexe der Blutfurien
+4040	Höhlenpirscher
 4046	Magatha Grimmtotem
 4051	Cenarischer Botaniker
 4053	Tochter des Cenarius
+4054	Lachende Schwester
 4057	Cenarius Sohn
+4067	Mondlichtläufer
 4079	Schildwache Thenysil
 4093	Zänker der Galak
 4094	Späher der Galak
+4095	Raufer der Galak
 4096	Windhetzerin der Galak
+4097	Sturmruferin der Galak
+4099	Marodeur der Galak
 4100	Kreischende Harpyie
 4101	Kreischende Wildfeder
 4104	Kreischende Windruferin
+4107	Steilhangflügeldrache
+4119	Alte Wolkenschlange
+4126	Klippenpirscher
 4128	Fleischreißerpirscher
 4130	Silithidsucher
 4131	Silithideindringling
@@ -4079,6 +4482,9 @@ ns.NAMES.n_loc = [[
 4147	Salzsteinbasilisk
 4150	Salzsteinstarrer
 4151	Salzsteinkristallhaut
+4248	Pestfleckenhyäne
+4249	Pestfleckenkläffer
+4262	Schildwache von Darnassus
 4274	Fenrus der Verschlinger
 4275	Erzmagier Arugal
 4278	Kommandant Springvale
@@ -4088,14 +4494,40 @@ ns.NAMES.n_loc = [[
 4328	Bannschuppe der Feuermähnen
 4329	Späher der Feuermähnen
 4331	Aschenschweif der Feuermähnen
+4341	Staubsuhlerkrokilisk
+4344	Scheckiger Staubsuhlerkrokilisk
+4351	Blutsumpfraptor
+4352	Blutsumpfkreischer
+4356	Blutsumpfscharfzahn
+4357	Blutsumpfschmetterschwanz
+4358	Pfützenspringer der Schlammflossen
+4359	Murloc der Schlammflossen
+4360	Krieger der Schlammflossen
+4361	Matschkrabbler der Schlammflossen
+4362	Küstenläufer der Schlammflossen
+4363	Orakel der Schlammflossen
+4376	Graunebelspinne
+4377	Graunebellauerer
+4378	Graunebelremit
+4379	Graunebelseidenspinner
+4393	Säurehaltiger Sumpfbrühschlammer
+4402	Matschpanzerschnappklaue
+4403	Matschpanzerzange
+4405	Matschpanzerklingenklaue
+4415	Riesige Dunkelzahnspinne
 4420	Oberanführer Rammhauer
 4422	Agathelos der Tobende
 4424	Aggem Dornfluch
 4425	Blinder Jäger
 4428	Todessprecher Jargba
 4438	Speerbalg von Razorfen
+4461	Krieger der Düsterkiemen
+4463	Beschwörer der Blackrock
 4466	Skalpierer der Vilebranch
 4467	Sterndeuter der Vilebranch
+4472	Spukvision
+4474	Faulender Kadaver
+4475	Verseuchter Zombie
 4495	Gnomen-Boxenboss
 4496	Goblin-Boxenboss
 4500	Oberanführer Mok'Morokk
@@ -4108,6 +4540,13 @@ ns.NAMES.n_loc = [[
 4632	Zentaur der Kolkar
 4633	Späher der Kolkar
 4634	Raufer der Kolkar
+4636	Kampflord der Kolkar
+4649	Windhetzer der Gelkis
+4651	Erdenrufer der Gelkis
+4652	Raufer der Gelkis
+4653	Marodeur der Gelkis
+4657	Windhetzer der Maraudine
+4661	Rumpler der Gelkis
 4663	Augur der Burning Blade
 4664	Häscher der Burning Blade
 4665	Adept der Burning Blade
@@ -4118,10 +4557,12 @@ ns.NAMES.n_loc = [[
 4673	Verräter der Zornsäer
 4674	Schattenpirscher der Zornsäer
 4675	Höllenrufer der Zornsäer
+4695	Aasschrecken
 4700	Gealterter Kodo
 4711	Naga der Zackenkämme
 4712	Zauberhexerin der Zackenkämme
 4714	Myrmidone der Zackenkämme
+4719	Meerhexe der Zackenkämme
 4792	Sumpfauge Jarl
 4832	Twilight-Lord Kelris
 4834	Spitzel von Theramore
@@ -4133,16 +4574,41 @@ ns.NAMES.n_loc = [[
 4964	Kommandant Samaul
 4966	Gefreiter Hendel
 4967	Erzmagier Tervosh
+4979	Wache von Theramore
+5057	Deserteur von Theramore
 5083	Amtmann Lendry
+5085	Wache der Späherwacht
 5111	Gastwirt Firebrew
+5184	Wachposten von Theramore
 5204	Apothekerin Zinge
 5229	Oger der Gordunni
 5232	Schläger der Gordunni
 5234	Raufer der Gordunni
 5236	Schamane der Gordunni
 5237	Ogermagier der Gordunni
+5238	Kampfmeister der Gordunni
 5240	Hexenmeister der Gordunni
+5245	Wespe der Zukk'ash
+5246	Arbeiter der Zukk'ash
+5247	Tunnelgräber der Zukk'ash
+5249	Bastard der Waldpfoten
+5251	Fallensteller der Waldpfoten
+5253	Schläger der Waldpfoten
+5254	Mystiker der Waldpfoten
+5255	Häscher der Waldpfoten
 5258	Alpha der Waldpfoten
+5260	Groddoc-Affe
+5272	Grauer Eisenfellbär
+5292	Wildschrammyeti
+5293	Titanischer Wildschrammyeti
+5295	Wütender Wildschrammyeti
+5300	Fransenfederhippogryph
+5304	Fransenfederflügler
+5305	Fransenfederhimmelsstürmer
+5333	Schlangenwache der Hasskämme
+5334	Myrmidone der Hasskämme
+5335	Kreischer der Hasskämme
+5336	Zauberhexerin der Hasskämme
 5362	Harpyie der Nordschwingen
 5363	Wildfeder der Nordschwingen
 5364	Töterin der Nordschwingen
@@ -4155,6 +4621,12 @@ ns.NAMES.n_loc = [[
 5414	Apotheker Faustin
 5416	Spitzel Marksen
 5418	Todespirscher Zraedus
+5430	Sengender Roc
+5452	Arbeiter der Hazzali
+5454	Sandhäscher der Hazzali
+5455	Wespe der Centipaar
+5456	Stecher der Centipaar
+5458	Arbeiter der Centipaar
 5464	Wachhauptmann Sorigal
 5472	Vollstrecker der Dünenbrecher
 5474	Schläger der Dünenbrecher
@@ -4164,12 +4636,14 @@ ns.NAMES.n_loc = [[
 5490	Knorriger Distelwandler
 5492	Katharina die Reine
 5594	Alchimist Pestlezugg
+5595	Wache von Ironforge
 5598	Verbannter der Atal'ai
 5615	Schurke der Wüstenläufer
 5616	Dieb der Wüstenläufer
 5617	Schattenmagier der Wüstenläufer
 5618	Bandit der Wüstenläufer
 5623	Auftragsmörder der Wüstenläufer
+5624	Wächter von Undercity
 5636	Greifenmeister Talonaxe
 5676	Beschworener Leerwandler
 5677	Beschworener Sukkubus
@@ -4178,6 +4652,7 @@ ns.NAMES.n_loc = [[
 5709	Eranikus' Schemen
 5710	Jammal'an der Prophet
 5759	Schwester Neela
+5766	Savannenjunges
 5769	Erzdruide Hamuul Runetotem
 5775	Verdan der Ewiglebende
 5814	Gastwirt Thulbek
@@ -4185,6 +4660,8 @@ ns.NAMES.n_loc = [[
 5844	Sklavenhändler der Dunkeleisenzwerge
 5846	Zuchtmeister der Dunkeleisenzwerge
 5854	Schwerer Kriegsgolem
+5855	Magmaelementar
+5857	Sengende Lavaspinne
 5858	Große Lavaspinne
 5888	Seherin Ravenfeather
 5891	Schwache Erdmanifestation
@@ -4192,10 +4669,26 @@ ns.NAMES.n_loc = [[
 5908	Grunzer Dogran
 5911	Grunzer Logmar
 5912	Deviatfeendrache
+5952	Grunzer des Höhlenbaus
+5953	Grunzer von Klingenhügel
+5974	Schreckensfelsoger
+5976	Schläger der Schreckensfelsoger
+5977	Raufer der Schreckensfelsoger
+5978	Hexenmeister der Schreckensfelsoger
+5982	Schwarzer Töter
+5984	Verhungernder Kicherfang
+5988	Skorpokstecher
 5993	Hölleneber
+5996	Minenarbeiter von Nethergarde
+5997	Ingenieur von Nethergarde
+5999	Soldat von Nethergarde
 6004	Kultist der Schattenanbeter
 6005	Rohling der Schattenanbeter
 6006	Adept der Schattenanbeter
+6020	Schleimschalenmakrura
+6073	Sengende Höllenbestie
+6087	Schildwache von Astranaar
+6115	Teufelswache
 6116	Erscheinung einer Hochgeborenen
 6117	Lichling eines Hochgeborenen
 6122	Gakin der Dunkelbinder
@@ -4203,8 +4696,14 @@ ns.NAMES.n_loc = [[
 6125	Satyr der Haldarr
 6126	Schwindler der Haldarr
 6127	Teufelsanbeter der Haldarr
+6135	Arkkoranklacker
+6137	Arkkoranzange
+6138	Arkkoranorakel
 6166	Yorus Gerstenbräu
 6176	Bath'rah der Windbehüter
+6185	Krieger der Holzschlundfeste
+6188	Schamane der Holzschlundfeste
+6189	Ursa der Holzschlundfeste
 6190	Krieger der Grollflossen
 6193	Kreischerin der Grollflossen
 6198	Blutelfenfeldmesser
@@ -4212,6 +4711,7 @@ ns.NAMES.n_loc = [[
 6200	Satyr der Legashi
 6201	Schurke der Legashi
 6202	Höllenrufer der Legashi
+6221	Verwirrter Aussätziger
 6228	Botschafter der Dunkeleisenzwerge
 6229	Meute-Verprügler 9-60
 6235	Elektrokutionator 6000
@@ -4220,6 +4720,7 @@ ns.NAMES.n_loc = [[
 6254	Akolyt Wytula
 6268	Beschworener Teufelsjäger
 6272	Gastwirtin Janene
+6375	Donnerkopfhippogryph
 6382	Jubaal Corpseseeker
 6389	Todeswache Podrig
 6390	Ulag der Spalter
@@ -4228,15 +4729,26 @@ ns.NAMES.n_loc = [[
 6489	Eisenrücken
 6490	Azshir der Schlaflose
 6498	Teufelssaurier
+6506	Ravasaurusläufer
+6507	Ravasaurusjäger
+6508	Gifthautravasaurus
 6509	Blutblütenpeitscher
 6510	Blutblütenschinder
 6511	Blutblütendrescher
 6512	Blutblütenfalle
+6513	Un'Goro-Stampfer
+6514	Un'Goro-Gorilla
+6516	Un'Goro-Donnerer
+6518	Teerlauerer
+6521	Lebendiges Feuer
 6549	Dämon der Kugel
 6550	Manawoge
+6553	Häscher der Gorishi
+6555	Tunnelgräber der Gorishi
 6579	Shoni die Schtille
 6626	Eisenherz Johnson
 6669	Der Dreschonator 4100
+6670	Westfall-Holzarbeiter
 6727	Gastwirtin Brianna
 6734	Gastwirt Hearthstove
 6735	Gastwirtin Saelienne
@@ -4258,14 +4770,23 @@ ns.NAMES.n_loc = [[
 6946	Renzik "Das Messer"
 7023	Obsidianschildwache
 7024	Agentin Kearnen
+7027	Töter der Blackrock
+7028	Hexenmeister der Blackrock
+7029	Kampfmeister der Blackrock
 7033	Oger der Feuermägen
 7034	Ogermagier der Feuermägen
 7035	Schläger der Feuermägen
+7039	Kriegshäscher
 7040	Schwarze Großdrachenbrut
 7041	Schwarzwyrmkin
 7044	Schwarzdrache
 7047	Schwarzer Brutling
 7079	Verflüssigte Ablagerung
+7086	Verfluchter Brühschlammer
+7092	Besudelter Brühschlammer
+7093	Übler Brühschlammer
+7100	Wucherborkenschinder
+7105	Jadefeuersatyr
 7106	Jadefeuerschurke
 7107	Jadefeuerschwindler
 7108	Jadefeuerverräter
@@ -4275,7 +4796,10 @@ ns.NAMES.n_loc = [[
 7112	Kultist von Jaedenar
 7113	Wächter von Jaedenar
 7115	Adept von Jaedenar
+7118	Dunkelwirker von Jaedenar
 7125	Hund von Jaedenar
+7132	Toxinschrecken
+7139	Donnerstampfer der Eisenstämme
 7153	Krieger der Totenwaldfelle
 7154	Gärtner der Totenwaldfelle
 7155	Pfadfinder der Totenwaldfelle
@@ -4301,21 +4825,29 @@ ns.NAMES.n_loc = [[
 7357	Mordresh Feuerauge
 7358	Amnennar der Kältebringer
 7363	Kum'isha der Sammler
+7370	Ruheloser Schemen
+7371	Raufer der Totenwindoger
 7407	Chefingenieur Bilgewhizzle
 7408	Leitungshahnmaschinist Luglunket
+7431	Frostsäbler
+7433	Frostsäblerjägerin
 7438	Ursa der Winterfelle
 7439	Schamane der Winterfelle
 7440	Höhlenbehüter der Winterfelle
 7441	Totemiker der Winterfelle
 7442	Pfadfinder der Winterfelle
 7445	Alter Splitterzahn
+7446	Tollwütiger Splitterzahn
 7449	Eiswindverheerer
 7450	Struppige Eulenbestie
 7451	Tobende Eulenbestie
 7453	Mondbestrahlte Eulenbestie
 7454	Berserkereulenbestie
+7460	Eisdistelpatriarch
 7505	Blutmagier Drazial
 7506	Blutmagierin Lynnore
+7523	Leidender Hochgeborener
+7524	Gepeinigter Hochgeborener
 7572	Gefallener Held der Horde
 7623	Zentralen-Kommandant Ruag
 7668	Diener von Razelikh
@@ -4328,6 +4860,7 @@ ns.NAMES.n_loc = [[
 7726	Naturalist der Grimmtotem
 7727	Schamane der Grimmtotem
 7729	Geist von Kirith
+7730	Grunzer des Steinkrallengebirges
 7731	Gastwirt Jayka
 7733	Gastwirt Fizzgrimble
 7736	Gastwirtin Shyria
@@ -4345,13 +4878,20 @@ ns.NAMES.n_loc = [[
 7856	Seeräuber der Südmeerfreibeuter
 7857	Dockarbeiter der Südmeerfreibeuter
 7858	Schwadroneur der Südmeerfreibeuter
+7865	Wachposten der Wildhammer
 7882	Sicherheitchef Bilgewhizzle
 7885	Kampfmeister der Grollflossen
 7886	Verzauberin der Grollflossen
 7918	Steinbehüter von Norgannon
 7937	Hochtüftler Mekkatorque
+7939	Feathermoon-Schildwache
+7975	Beschützer von Mulgore
 7995	Üble Priesterin Hexx
+8016	Wache des Brachlandes
 8115	Hexendoktor Uzer'i
+8147	Kriegerheld von Camp Mojache
+8151	Wache der Nijelspitze
+8155	Grunzer von Kargath
 8256	Kurator Thorius
 8379	Erzmagier Xylem
 8390	Chemiker Cuely
@@ -4360,6 +4900,19 @@ ns.NAMES.n_loc = [[
 8479	Kalaran Windblade
 8509	Knappe Maltrake
 8518	Rynthariel die Schlüsselmeisterin
+8520	Seuchenverheerer
+8526	Dunkler Zauberer
+8527	Wache der Geißel
+8541	Hassschriller
+8542	Todessänger
+8546	Dunkler Adept
+8548	Übler Tutor
+8550	Schattenmagier
+8555	Gruftsatanskreatur
+8557	Gruftschrecken
+8558	Grufttöter
+8560	Späher der Moosschinder
+8561	Schattenjäger der Moosschinder
 8563	Waldmann
 8564	Waldläufer
 8565	Pfadschreiter
@@ -4371,7 +4924,9 @@ ns.NAMES.n_loc = [[
 8600	Seuchenfledermaus
 8601	Giftige Seuchenfledermaus
 8602	Monströse Seuchenfledermaus
+8606	Lebender Verfall
 8612	Kreischergeist
+8837	Dreckplatscher
 8879	Königliche Historikerin Archesonus
 8923	Panzor der Unbesiegbare
 8929	Prinzessin Moira Bronzebeard
@@ -4387,6 +4942,7 @@ ns.NAMES.n_loc = [[
 9077	Kriegsherr Goretooth
 9079	Hierophantin Theodora Mulvadania
 9156	Botschafter Flammenschlag
+9165	Pterrordaxjunges
 9167	Rasender Pterrordax
 9196	Hochlord Omokk
 9217	Maguslord der Felsspitzoger
@@ -4400,18 +4956,23 @@ ns.NAMES.n_loc = [[
 9376	Sturmflamme
 9465	Golhine der Kapuzenträger
 9501	Gastwirt Adegwa
+9525	Kriegerheld des Freiwindpostens
 9563	Struppiger John
 9568	Oberanführer Wyrmthalak
 9596	Bannok Grimmaxt
 9718	Ghok Haudrauf
 9736	Rüstmeister Zigris
+9778	Flammkinfackler
+9779	Flammkinwüterich
 9816	Feuerwache Glutseher
 9878	Entropische Bestie
 9879	Entropischer Schrecken
+10036	Vollstrecker von Brackenwall
 10079	Kriegerheld Moonhorn
 10080	Sandarr der Wüstenräuber
 10081	Karaburan
 10136	Chemiker Fuely
+10160	Tobender Moonkin
 10181	Fürstin Sylvanas Windrunner
 10307	Hexendoktorin Mau'ari
 10321	Aschenschwinge
@@ -4434,12 +4995,18 @@ ns.NAMES.n_loc = [[
 10616	Vorsteherin Raelen
 10665	Jungapotheker Holland
 10668	Geschlagener Kadaver
+10696	Verteidiger der Zuflucht
 10717	Temporaler Parasit
 10720	Auftragsmörder der Galak
 10738	Oberhäuptling der Winterfelle
+10757	Siedender Elementar
+10759	Donnerstampfer der Grimmtotem
+10760	Geomant der Grimmtotem
+10761	Häscher der Grimmtotem
 10778	Janice Teufelsstein
 10781	Königlicher Vorarbeiter Bauhaus
 10782	Königlicher Disponent Bathrilor
+10801	Plappernder Ghul
 10809	Steinbuckel
 10811	Archivar Galford
 10837	Hochexekutor Derrington
@@ -4473,8 +5040,11 @@ ns.NAMES.n_loc = [[
 11106	Gastwirtin Sikewa
 11116	Gastwirt Abeqwa
 11118	Gastwirt Vizzie
+11180	Kriegerheld des Blutgiftpostens
 11261	Doktor Theolen Krastinov
 11286	Magistrat Marduke
+11290	Zombie der Moosschinder
+11291	Untoter der Moosschinder
 11378	Großknecht Thazz'ril
 11401	Priesterin Alathea
 11406	Hohepriester Rohan
@@ -4484,33 +5054,47 @@ ns.NAMES.n_loc = [[
 11490	Zevrim Dornhuf
 11492	Alzzin der Wildformer
 11501	König Gordok
+11516	Wärter der Holzschlundfeste
 11517	Flintauge
 11518	Jergosh der Herbeirufer
 11520	Taragaman der Hungerleider
 11555	Gorn Einauge
 11559	Ausgestoßener Totenbeschwörer
 11561	Untoter Verheerer
+11562	Kaltschnappkriecher
 11611	Chevalier Durgen
 11613	Jägerin Radley
 11622	Blutrippe
+11681	Roder der Horde
+11682	Grunzer der Horde
+11683	Schamane der Horde
+11697	Mannoroc-Peitscher
 11711	Schildwache Aynasha
 11740	Baggerschläger
 11741	Baggerbrecher
+11744	Staubstürmer
+11746	Wüstenrumpler
 11806	Schildwache Onaeya
 11858	Grundig Finsterwolke
 11872	Myranda die Vettel
 11881	Geolord der Twilight
+11882	Steinrufer der Twilight
 11896	Blutschlinger
 11898	Kreuzzüglerlord Valdelmar
 11910	Grobian der Grimmtotem
 11911	Söldner der Grimmtotem
 11912	Schläger der Grimmtotem
+11913	Zauberhexer der Grimmtotem
+11915	Felsbewahrer der Gogger
+11917	Geomant der Gogger
+11918	Steinklopfer der Gogger
 11936	Grafiker Renfray
 11937	Dämonenportalwächter
 11957	Großer Katzengeist
 12031	Mail'Lahii
 12046	Gor'marok der Verheerer
 12144	Geist von Mondklaue
+12160	Shadowglen-Schildwache
 12178	Gequälter Druide
 12179	Gequälte Schildwache
 12196	Gastwirtin Kaylisk
@@ -4524,6 +5108,11 @@ ns.NAMES.n_loc = [[
 12296	Kränkliche Gazelle
 12298	Kränkliches Reh
 12336	Bruder Crowley
+12338	Shadowprey-Wächter
+12352	Scharlachroter Reitersoldat
+12377	Klagendes Schreckgespenst
+12378	Verdammte Seele
+12380	Untoter Einwohner
 12384	Augustus der Meschuggene
 12423	Wache Roberts
 12427	Gebirgsjäger Dolf
@@ -4532,12 +5121,17 @@ ns.NAMES.n_loc = [[
 12430	Grunzer Kor'ja
 12856	Kundschafter von Ashenvale
 12863	Warsongläufer
+12896	Schildwache der Silverwing
+12897	Krieger der Silverwing
+12903	Splintertree-Wache
 12920	Doktor Gregory Victor
 12940	Vorsha die Peitscherin
+13076	Gebirgsjäger von Dun Morogh
 13155	Todespirscheragent
 13280	Hydrobrut
 13596	Faulschnapper
 13601	Tüftler Gizlock
+14304	Elitesoldat der Kor'kron
 14321	Wache Fengus
 14322	Stampfer Kreeg
 14323	Wache Slip'kik
@@ -4550,11 +5144,16 @@ ns.NAMES.n_loc = [[
 14624	Meisterschmied Burninate
 14626	Zuchtmeister Scrange
 14634	Ausguck Captain Lolo Longstriker
+14640	Geschrumpfter Klippenriese
+14730	Behüter der Revantusk
 14737	Schmied Slagtree
 14739	Mystikerin Yayo'jin
 14740	Katoom der Angler
 14741	Jäger Markhor
 14757	Älterer Torntusk
+14990	Abgesandter der Entweihten
+15105	Abgesandter der Warsong
+15106	Abgesandter der Frostwolf
 15165	Eingebildete Modeschöpferin
 15181	Kommandant Mar'alith
 15183	Geologin Larksbane
@@ -4562,9 +5161,16 @@ ns.NAMES.n_loc = [[
 15188	Abgesandter Blackhoof
 15191	Windruferin Proudhorn
 15194	Ortell der Einsiedler
+15201	Flammenhäscher der Twilight
 15215	Herrin Natalia Mar'alith
 15350	Kriegshetzer der Horde
 15351	Brigadegeneral der Allianz
+15466	Diener von Omen
+15692	Entführer der Dunkeleisenzwerge
+16422	Skelettsoldat
+16423	Spektrale Erscheinung
+16437	Spektraler Geist
+16438	Skelettreitsoldat
 16458	Gastwirtin Faralia
 16479	Verwandelte Kopie
 17804	Knappe Rowe
@@ -4574,6 +5180,7 @@ ns.NAMES.n_loc = [[
 34365	Waisenmatrone Aria
 40833	Tiala Weißmähne
 185335	Beschworener Inkubus
+185336	Jezelles Inkubus
 205729	Eberton Schattentotem
 212753	Gequälte Seele
 214529	Kriegerheld Stonetorch
@@ -4620,8 +5227,12 @@ ns.NAMES.n_loc = [[
 249853	Hüter des Wissens Nok
 250282	Seher der Finsterflossen
 250283	Angreifer der Finsterflossen
+250539	Paladinschüler
+250541	Paladinschüler
 250873	Junger Vuldren
 250874	Vuldrenalpha
+250926	Magerer Ursera
+250927	Schattenwindursera
 250929	Fehlerhaftes Wirbelsturmkonstrukt
 250937	Urseraplünderer
 251096	Verbitterter Geist
@@ -4639,8 +5250,10 @@ ns.NAMES.n_loc = [[
 251366	Aetheen von den Winden
 251373	Xyton Silberwind
 251374	Windformer Boro
+251402	Zirrusfliegensoldat
 251404	Zirrusfliegenkönigin
 251448	Neophyt der Al'Aketh
+251451	Wegelagerin der Al'Aketh
 251523	Wachtmeisterin Aonda
 251662	Lebendiger Blitz
 251676	Windhülle
@@ -4656,23 +5269,34 @@ ns.NAMES.n_loc = [[
 252096	Teufelspfleger der Totenwaldfelle
 252116	Totemiker der Totenwaldfelle
 252155	Friedensbewahrer Vaaniel
+252664	Sturmjäger der Al'Aketh
+252665	Fußsoldat der Al'Aketh
 252666	Kommandantin Belguilos
 252762	Wächter der Al'Aketh
 252763	Geistrufer der Al'Aketh
+252764	Himmelspriester der Al'Aketh
 252765	Klingenmeister der Al'Aketh
+252767	Ehrenwache der Al'Aketh
 252802	Hungriger Bandit
 252863	Ferauu der Knüttel
+252875	Banditenhandlanger
+253282	Kreischlingjunges
+253283	Kreischlingmatriarchin
 253372	Toter Kultist
 253431	Gefangener der Gelkis
 253446	Verwahrloste Knochen
+253511	Plünderer der Al'Aketh
 253524	Nomade der Borstennacken
 253525	Dornenwirker der Borstennacken
 253526	Schädelbrecher der Borstennacken
 253527	Kog'thug der Tapfere
+253782	Angreifer der Al'Aketh
 254078	Tom "Halbfisch" Wilson
 254131	Himmelsfürst Omnuron
 254283	Ausgestoßener Späher
 254284	Ausgestoßener Marodeur
+254294	Magier des Hohen Ordens
+254296	Schamane der Windformer
 254501	Ast
 254588	Windweisenkriecher
 254596	Heiler der Al'Aketh
@@ -4688,10 +5312,16 @@ ns.NAMES.n_loc = [[
 255597	Vater Tuttle
 255678	Quolga die Weise
 255771	Flüsterfell
+255830	Bösartiger Sturm
 255894	Gastwirtin Zizplink
 255898	Murlocorakel
 255995	Soldat der Strashaz
+256108	Schattenwindkreischer
+256250	Lebendiger Sturm
+256359	Hexer von Dalaran
 256383	Landarbeiter von Wiesenbach
+256618	Schamane der Windformer
+256619	Magier des Hohen Ordens
 256627	Älteste Mistpaw
 256650	Ältester Pinespeaker
 256675	Gastwirtin Toka
@@ -4699,6 +5329,7 @@ ns.NAMES.n_loc = [[
 256809	Räuberischer Hyjalhirsch
 256831	Lehrling Claire
 256966	Himmelspriester Aanders
+256996	Krieger der Al'Aketh
 257065	Missionar Jasaan
 257521	Lehrling des Hohen Ordens
 257532	Sehernovize der Windformer
@@ -4717,6 +5348,8 @@ ns.NAMES.n_loc = [[
 258697	Bauer Elbrim
 258785	Hohepriesterin Mims
 259046	Süßwasserkrokilisk
+259058	Schamane der Windformer
+259060	Magier des Hohen Ordens
 259254	Verirrtes Pferd
 259352	Behüter Cornelius
 259377	Verletzte Todeswache
@@ -4726,8 +5359,13 @@ ns.NAMES.n_loc = [[
 259875	Häuptling Deeproar
 259897	Feuerauge der Alte
 259961	Werftmeister Whizzbuzz
+260101	Paladinschüler
 260405	Werftmeister Steamfizzle
 260422	Aschenakolyth
+260428	Schattentalschlinger
+260430	Schattentalmystiker
+260431	Schattentalschlinger
+260432	Schattentalmystiker
 261529	Gestreifter Frostsäbler
 261578	Gestreifter Nachtsäbler
 261579	Gefleckter Frostsäbler
@@ -4742,12 +5380,14 @@ ns.NAMES.n_loc = [[
 264079	Schlüpfling der Düsteranhöhe
 264082	Brutmutter Valraxx
 264083	Soldat der Düsteranhöhe
+264287	Windschreiterführer
 264306	Erweckter Teufelsascheschleim
 264508	Kurierin der Blackthorne
 264570	Adept der Blackthorne
 264936	Erdseher Farsen
 265375	Veteran des Dritten Krieges
 265472	Gestreifter Dämmersäbler
+265675	Magier des Hohen Ordens
 266524	Leutnant Connar
 266849	Kammschattenlauerer
 266850	Kammschattenkrabbler
@@ -4791,12 +5431,14 @@ ns.NAMES.n_loc = [[
 268623	Erzürnter Plünderer
 268679	Kohlenpfanne der ewigen Flamme
 268762	Kohlenpfanne der Opfergabe
+268765	Totem des Lavaschwalls
 268925	Nachtelfenkurier
 269075	Schneeleopardenpirscher
 269127	Abbild der Erzmagierin Modera
 269153	Gebirgsjägerin Ylva
 269175	Fleischfressendes Unkraut
 269185	Kopfspalter
+269730	Auferstandenes Streitross
 270191	Gefallene Himmelsgeborene
 270201	Muskelprotz der Al'Aketh
 270263	Scharfseherin Maret Firetend
@@ -4812,17 +5454,27 @@ ns.NAMES.n_loc = [[
 271546	Gebirgsjägerin Gretchen
 271613	Unfertige Monstrosität
 271961	Eingesponnener Verlassener
+271968	Abenteurer der Verlassenen
 272054	Avatar von Saeyleenan
 272096	Besudelter Waldweber
+273967	Bote des Hohen Ordens
+274834	Immerdar
+274873	Kampfschmied Vaelgrim
+274916	Achtsame Todeswache
+275103	Veteran der Todeswache
 275437	Dunkler Vollstrecker
 275683	Schildwache Eralya Leafshadow
 275744	Schildwache Lynessa Duskblossom
+275767	Herak der Plünderer
 275954	Bareth Dämmerstein
 276003	Kleiner Eiselementar
 276110	Ritter der Trauer
 276170	Belanaa Windschleier
 276171	Oura Sturmspinner
+276215	Vollstrecker der Kirin Tor
 276401	Entstehender Pylonenbeschützer
+276415	Wächter der Windformer
+276416	Elementarist der Windformer
 276730	Schneller Sturmsäbler
 276731	Schneller Schattensäbler
 276732	Schneller Frostsäbler

@@ -51,6 +51,27 @@ local function Styles(c)
         end)
         card.tabs[i] = b
     end
+    -- With a route computed for the character: solo, in a group (only offered while in one), or quests and dungeons
+    card.rtabs = {}
+    for i, m in ipairs({ "solo", "group", "dungeon" }) do
+        local b = UI.Box(card, "input", "Button")
+        b:SetHeight(28)
+        b.mode = m
+        b.text = UI.Text(b, 13, P.muted, "CENTER")
+        b.text:SetPoint("LEFT", 4, 0)
+        b.text:SetPoint("RIGHT", -4, 0)
+        b.text:SetText(L["ROUTE_" .. m])
+        UI.Tip(b, L["ROUTE_" .. m .. "_DESC"])
+        UI.HoverBorder(b)
+        b:SetScript("OnClick", function()
+            if Guide.chief or (ns.Opt().routeStyle or "solo") == m then return end
+            if m == "group" and not ns.Route.Grouped() then return end
+            ns.Opt().routeStyle = m
+            ns.Fire("options")
+            Page.Update()
+        end)
+        card.rtabs[i] = b
+    end
     card.body:ClearAllPoints()
     card.body:SetPoint("TOPLEFT", 10, -66)
     return card
@@ -203,8 +224,24 @@ function Page.Update()
     local cols = 4
     while cols > 1 and floor((w - 20 - (cols - 1) * 6) / cols) < need do cols = cols / 2 end
     local bw = floor((w - 20 - (cols - 1) * 6) / cols)
-    local under = 28 + (4 / cols) * 34 + 4
+    -- Only the route styles are offered (Solo, In group); the old styles stay hidden, the guide going for the best XP per hour
+    local routed = ns.Route and State.race and ns.Route.Journey(State.race, State.class, 1, 0, 1)
+    local under = 28 + 34
+    local rstyle = ns.Route.Style()
+    local rw = floor((w - 20 - 12) / 3)
+    for i, b in ipairs(st.rtabs) do
+        b:Show()
+        local lit = b.mode == rstyle
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 10 + (i - 1) * (rw + 6), -28)
+        b:SetWidth(rw)
+        local bg = lit and AD or P.input
+        b:SetBackdropColor(bg[1], bg[2], bg[3], 1)
+        if lit then core.LitText(b.text, P.text[1], P.text[2], P.text[3]) else core.PlainText(b.text, P.muted) end
+        b:SetAlpha((Guide.chief or (b.mode == "group" and not ns.Route.Grouped())) and 0.5 or 1)
+    end
     for i, b in ipairs(st.tabs) do
+        b:Hide()
         local lit = b.mode == mode
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", 10 + (i - 1) % cols * (bw + 6), -28 - floor((i - 1) / cols) * 34)
@@ -214,10 +251,17 @@ function Page.Update()
         if lit then core.LitText(b.text, P.text[1], P.text[2], P.text[3]) else core.PlainText(b.text, P.muted) end
         b:SetAlpha(Guide.chief and 0.5 or 1)
     end
-    local about = L["MODE_" .. mode .. "_DESC"]
-    if Guide.chief then about = L["The style of %s applies to the whole group."]:format(Guide.chief)
-    elseif mode == "zone" and on and State.char.zone then about = about .. "\n" .. L["Zone to finish: %s"]:format(core.ZoneName(State.char.zone) or "?") end
-    local all, left = ns.Planner.Journey(mode, State.level or 1, State.level and State.xpMax and State.xpMax > 0 and State.xp / State.xpMax or 0, State.pace or 1, State.level and State.char and State.Fights() or 1)
+    local about = L["MODE_fast_DESC"]
+    if rstyle ~= "solo" then about = about .. "\n" .. L["ROUTE_" .. rstyle .. "_DESC"] end
+    if Guide.chief then about = L["The style of %s applies to the whole group."]:format(Guide.chief) end
+    local frac = State.level and State.xpMax and State.xpMax > 0 and State.xp / State.xpMax or 0
+    local all, left = ns.Planner.Journey(mode, State.level or 1, frac, State.pace or 1, State.level and State.char and State.Fights() or 1)
+    if routed then
+        about = L["Route computed for your race and class: quests, zones and hand-ins in the best order found, finished quests handed in before leaving a zone."]
+        if rstyle ~= "solo" then about = about .. "\n" .. L["ROUTE_" .. rstyle .. "_DESC"] end
+        if Guide.chief then about = about .. "\n" .. L["The style of %s applies to the whole group."]:format(Guide.chief) end
+        all, left = ns.Route.Journey(State.race, State.class, State.level or 1, frac, State.pace or 1)
+    end
     local total = L["Levels 1 to 60: about %s of play"]:format(Hours(all))
     if left > 0 then total = total .. ".  " .. L["From here: about %s (rough estimate)"]:format(Hours(left)) end
     st.body:SetText(HEX.muted .. about .. "|r\n" .. total)
